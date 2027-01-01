@@ -10,6 +10,7 @@ import { fileURLToPath } from "url"
 
 import { adminOnly } from "@/access/adminOnly"
 import { queuedUploads } from "@/endpoints/queuedUploads"
+import { cutRoundPoint } from "@/hooks/cutRoundPoint"
 import { redrawPhotograph, redrawWithoutPhotograph } from "@/hooks/redrawFrame"
 import { rewriteUpload } from "@/hooks/rewriteUpload"
 
@@ -31,7 +32,11 @@ export const Media: CollectionConfig = {
     {
       name: "alt",
       type: "text",
-      required: true,
+      label: "Alt text",
+      admin: {
+        description:
+          "What the photograph shows, for a shopper who can’t see it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden from shoppers.",
+      },
     },
     {
       name: "caption",
@@ -45,11 +50,25 @@ export const Media: CollectionConfig = {
   ],
   endpoints: queuedUploads,
   hooks: {
-    beforeOperation: [rewriteUpload],
+    beforeOperation: [rewriteUpload, cutRoundPoint],
     afterChange: [redrawPhotograph],
     afterDelete: [redrawWithoutPhotograph],
   },
   upload: {
+    // The small copy of each, for emails and lists (CAT-38): an upright JPEG, which every email program shows, cut round
+    // the photograph's marked point. One smaller than that has a copy too, so that none has to be asked for.
+    imageSizes: [
+      {
+        name: "small",
+        width: 320,
+        height: 400,
+        withoutEnlargement: false,
+        formatOptions: { format: "jpeg", options: { quality: 80 } },
+      },
+    ],
+    adminThumbnail: "small",
+    // What Payload fetched by itself would come in after rewriteUpload has looked.
+    pasteURL: false,
     // The tests name a folder of their own (DEV-30). Nobody else sets it.
     staticDir: process.env.MEDIA_DIR || path.resolve(dirname, "../../public/media"),
   },

@@ -25,6 +25,7 @@ import { Pages } from "@/collections/Pages"
 import { Users } from "@/collections/Users"
 import { validateAddress } from "@/fields/link"
 import { LIMITS, WORDS } from "@/lib/photographs/limits"
+import { sharpForPayload } from "@/lib/photographs/payload-sharp"
 import { Business } from "@/globals/Business"
 import { Footer } from "@/globals/Footer"
 import { Header } from "@/globals/Header"
@@ -85,6 +86,7 @@ export default buildConfig({
   endpoints: [],
   globals: [Header, Footer, Business],
   plugins,
+  sharp: sharpForPayload,
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {
     // The tests write none of the repo's files: Payload would write this one after their run.

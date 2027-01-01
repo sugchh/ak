@@ -32,6 +32,18 @@ export const picture = (width = 40, height = 20) =>
     ]
   )
 
+/** Blue, with a red disc whose middle stands at a share of its width and of its height: what a crop must keep. */
+export const discAt = (x: number, y: number, { width, height } = { width: 1200, height: 400 }) =>
+  sharp({ create: { width, height, channels: 3, background: { r: 20, g: 40, b: 200 } } }).composite(
+    [
+      {
+        input: Buffer.from(
+          `<svg width="${width}" height="${height}"><circle cx="${x * width}" cy="${y * height}" r="${height / 10}" fill="rgb(230,20,20)"/></svg>`
+        ),
+      },
+    ]
+  )
+
 /** A picture as a phone keeps it: lying on its side, with the camera's name and the place where it was taken. */
 export const fromPhone = (format: "jpeg" | "png" | "webp", width?: number, height?: number) =>
   picture(width, height)
