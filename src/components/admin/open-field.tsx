@@ -1,11 +1,13 @@
 "use client"
 
-import { useConfig, useDocumentInfo, useFormFields, useFormInitializing } from "@payloadcms/ui"
+import { useDocumentInfo, useFormFields, useFormInitializing } from "@payloadcms/ui"
 import { useEffect, useEffectEvent, useRef } from "react"
 
 import { fieldId, fieldNamedBy } from "@/lib/field-address"
 import type { Place } from "@/lib/verdict"
 import { wayTo } from "@/lib/way-to-field"
+
+import { useFormConfig } from "./use-form-config"
 
 /** The field that somebody asked for, until the form that has it is there: a drawer's comes a moment later. */
 let wanted: Place | null = null
@@ -43,14 +45,10 @@ const rowsOver = (path: string) =>
 
 /** Gives what opens a field of the form that it is called in, whichever tab and row hold it. */
 export function useOpenField() {
-  const { collectionSlug, globalSlug } = useDocumentInfo()
-  const { getEntityConfig } = useConfig()
+  const config = useFormConfig()
   const dispatchFields = useFormFields(([, dispatch]) => dispatch)
 
   return (form: Element | null | undefined, path: string) => {
-    const config = collectionSlug
-      ? getEntityConfig({ collectionSlug })
-      : getEntityConfig({ globalSlug: globalSlug ?? "" })
     const fields = config?.fields ?? []
     const [holder, tab] = (wayTo(fields, path) ?? []).map(({ held }) => held)
     const at = fields.findIndex((field) => field === holder)

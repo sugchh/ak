@@ -3,6 +3,8 @@ import { APIError, type Endpoint } from "payload"
 import { adminOnly } from "@/access/adminOnly"
 import { LIMITS, WORDS } from "@/lib/photographs/limits"
 
+import { payloadsOwn } from "./own"
+
 /**
  * How many photographs are written again side by side. Each one's save keeps one of the store's ten connections to the
  * database, and opening it can take 15 seconds, so the rest of them wait here, before their save starts.
@@ -29,15 +31,10 @@ const queued = (method: "post" | "patch", path: string): Endpoint => ({
   method,
   path,
   handler: async (req) => {
-    const { endpoints } = req.payload.collections.media.config
-    // Payload puts its own after this one.
-    const own = (endpoints || []).findLast((each) => each.method === method && each.path === path)
-    if (!own) throw new Error(`Payload saves no photograph at ${method} ${path} any more`)
+    const save = payloadsOwn("media", method, path)
     const isFile = req.headers.get("content-type")?.startsWith("multipart/")
     // A stranger takes up no place. Payload refuses them by itself.
-    return isFile && (await adminOnly({ req }))
-      ? inTurn(async () => own.handler(req))
-      : own.handler(req)
+    return isFile && (await adminOnly({ req })) ? inTurn(async () => save(req)) : save(req)
   },
 })
 

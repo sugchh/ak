@@ -1,10 +1,6 @@
-import type { NumberField, NumberFieldSingleValidation } from "payload"
+import type { NumberField } from "payload"
 
-import { amountProblem } from "@/lib/money"
-
-/** Holds an amount to ₹0 to ₹10,00,000, with two decimals at most (CAT-51). One that isn't there is no error. */
-const validateAmount: NumberFieldSingleValidation = (paise) =>
-  paise == null || (amountProblem(paise) ?? true)
+import { isAmount } from "@/lib/money"
 
 /**
  * How the admin panel shows and takes an amount, in a form, in a list and its filters, and where two versions are
@@ -24,5 +20,5 @@ export const amount = ({ name, label, description }: Amount): NumberField => ({
   type: "number",
   label,
   admin: { components: IN_RUPEES, description },
-  validate: validateAmount,
+  validate: (paise: unknown) => isAmount(paise),
 })

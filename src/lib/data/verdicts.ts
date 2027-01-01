@@ -1,4 +1,4 @@
-import { sql, type PostgresAdapter } from "@payloadcms/db-postgres"
+import { sql } from "@payloadcms/db-postgres"
 import type {
   CollectionSlug,
   DataFromCollectionSlug,
@@ -11,6 +11,7 @@ import { withImages } from "@/lib/photographs/gone"
 import { verdictOf, type Reason, type Verdict } from "@/lib/verdict"
 import type { Product, Variant } from "@/payload-types"
 
+import { postgresOf, tableOf, transactionOf } from "./postgres"
 import { refusedToPublish } from "./refused"
 
 // What lib/verdict.ts says of each product as the store holds it now. It is worked out at a read and kept in no table,
@@ -35,18 +36,20 @@ const LISTS = [
   "makingMethods",
 ] as const satisfies readonly CollectionSlug[]
 
+/** What is published and not in the trash, of a list that has one. */
+export const PUBLISHED: Where = {
+  and: [{ _status: { equals: "published" } }, { deletedAt: { exists: false } }],
+}
+
 /** The verdict on each published product, by its number. */
 type Verdicts = ReadonlyMap<number, Verdict>
 /** Whoever asks, and the change to the database that they ask in, if they are in one. */
 type Asker = Pick<PayloadRequest, "payload"> & Partial<Pick<PayloadRequest, "transactionID">>
 type Transaction = string | number | undefined
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- payload.config.ts gives Postgres
-const postgresOf = ({ db }: Payload) => db as unknown as PostgresAdapter
-
 /** The tables of those lists: each has one of its own, and one for each of its fields that holds several things. */
 function tablesOf(payload: Payload): string[] {
-  const own = LISTS.map((list) => list.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`))
+  const own = LISTS.map(tableOf)
   return Object.keys(postgresOf(payload).tables).filter((table) =>
     own.some((name) => table === name || table.startsWith(`${name}_`))
   )
@@ -57,7 +60,6 @@ function tablesOf(payload: Payload): string[] {
  * named by the change that wrote it and by its place, so whatever is added, changed or taken away gives another sum.
  */
 async function stateOf(payload: Payload, transaction: Transaction): Promise<string> {
-  const { drizzle, sessions } = postgresOf(payload)
   const sums = tablesOf(payload).map(
     (table) =>
       sql`(select sum(hashtextextended(concat_ws(' ', xmin, ctid), 0)) from ${sql.identifier(table)})`
@@ -66,7 +68,7 @@ async function stateOf(payload: Payload, transaction: Transaction): Promise<stri
     sums.map((sum) => sql`coalesce(${sum}, 0)`),
     sql`, `
   )}) as state`
-  const db = sessions[String(transaction)]?.db ?? drizzle
+  const db = (await transactionOf(payload, transaction)) ?? postgresOf(payload).drizzle
   const [row] = (await db.execute<{ state: string }>(asked)).rows
   if (!row) throw new Error("Postgres didn’t say how the products stand")
   return row.state
@@ -132,7 +134,7 @@ async function judgeAll(payload: Payload, transactionID: Transaction): Promise<V
     req: transactionID === undefined ? {} : { transactionID },
     // They are read beside it, every one of them.
     select: { variants: false },
-    where: { and: [{ _status: { equals: "published" } }, { deletedAt: { exists: false } }] },
+    where: PUBLISHED,
   })
   const products = await filledIn(payload, docs, transactionID)
   return new Map(products.map((product) => [product.id, verdictOf(product)]))
@@ -183,6 +185,15 @@ export async function verdictsNow({ payload, transactionID }: Asker): Promise<Ve
 export async function shownProducts(asker: Asker): Promise<number[]> {
   return [...(await verdictsNow(asker))].flatMap(([id, { state }]) => (state === "shown" ? id : []))
 }
+
+/**
+ * What a shopper finds in a list, as a condition. Whoever runs the store reads a draft too, and a product that is hidden,
+ * and where a link or an address leads is for shoppers, whoever asks.
+ */
+export const seenByShoppers = async (asker: Asker, list: "pages" | "products"): Promise<Where> =>
+  list === "products"
+    ? { and: [PUBLISHED, { id: { in: await shownProducts(asker) } }] }
+    : { _status: { equals: "published" } }
 
 /**
  * The verdict on a product as its form holds it: on its newest version, which is a draft until it is published. A draft

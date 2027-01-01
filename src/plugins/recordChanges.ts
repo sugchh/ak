@@ -10,7 +10,7 @@ import type {
 
 import { checkRole } from "@/access/utilities"
 import { IN_RUPEES } from "@/fields/amount"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 import { mapFields } from "./map-fields"
 

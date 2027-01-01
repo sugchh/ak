@@ -1,4 +1,4 @@
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 /**
  * A field of one of Payload's forms, or what holds fields: a tab, a row, a group, a list, a part of a page. Payload's

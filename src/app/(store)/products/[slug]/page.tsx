@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation"
 import { ProductPage } from "@/components/product/product-page"
 import { curly } from "@/lib/curly"
 import { readMovedProduct, readProduct } from "@/lib/data/products"
+import { addressIn } from "@/lib/folders"
 
 // A product's page. It is drawn at each visit, so its price and its count are those of that moment: an order takes
 // stock off with no hook that could have the page drawn again. There is no loader for it, or an address that names no
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // The SEO tab's title stands as it was written, and the product's own goes before the store's name.
     title: title ? { absolute: title } : curly(product.title),
     description: description || curly(product.description ?? "") || undefined,
-    alternates: { canonical: `/products/${product.slug}` },
+    alternates: { canonical: addressIn("products", product.slug) },
   }
 }
 

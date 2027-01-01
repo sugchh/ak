@@ -1,23 +1,17 @@
 import { Pill } from "@payloadcms/ui"
-import type {
-  BeforeListTableServerProps,
-  DefaultServerCellComponentProps,
-  UIFieldServerProps,
-} from "payload"
+import type { BeforeListTableServerProps, UIFieldServerProps } from "payload"
 import { formatAdminURL } from "payload/shared"
 
 import { readPhotographUses } from "@/lib/data/photograph-uses"
+
+import type { ServerCellProps } from "./server-cell"
 
 // Where the store uses a photograph, in the admin panel's list of them and on the form of each (CAT-58).
 
 const NOT_USED = "Not used"
 
-type CellProps = Pick<DefaultServerCellComponentProps, "payload"> &
-  Partial<Pick<DefaultServerCellComponentProps, "rowData">>
-
 /** The places that use it, or the mark of one that nothing uses. */
-export async function UsesCell({ payload, rowData }: CellProps) {
-  // Payload draws each part of such a field in the form too, where there is no row.
+export async function UsesCell({ payload, rowData }: ServerCellProps) {
   if (!rowData) return null
   const id: unknown = rowData["id"]
   const uses = typeof id === "number" ? (await readPhotographUses(payload)).get(id) : undefined

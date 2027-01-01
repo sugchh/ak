@@ -3,9 +3,7 @@
 import {
   ConfirmationModal,
   useAuth,
-  useConfig,
   useDocumentDrawerContext,
-  useDocumentInfo,
   useFormModified,
   useFormSubmitted,
   useModal,
@@ -26,6 +24,8 @@ import {
   startNewIn,
   useUnsaved,
 } from "@/lib/unsaved"
+
+import { useFormConfig } from "./use-form-config"
 
 import "./leave-guard.css"
 
@@ -209,12 +209,8 @@ export function UnsavedForm() {
   // What a refused save leaves in the form is as unsaved as before, though Payload may take it for unchanged.
   const isRefused = useFormSubmitted()
   const { clearDoc, drawerSlug } = useDocumentDrawerContext()
-  const { collectionSlug, globalSlug } = useDocumentInfo()
   const { user } = useAuth()
-  const { getEntityConfig } = useConfig()
-  const config = collectionSlug
-    ? getEntityConfig({ collectionSlug })
-    : getEntityConfig({ globalSlug: globalSlug ?? "" })
+  const config = useFormConfig()
   useUnsaved({
     drawer: drawerSlug ?? null,
     isUnsaved: isModified || isRefused,

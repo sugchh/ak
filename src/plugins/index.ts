@@ -4,6 +4,7 @@ import type { GenerateTitle, GenerateURL } from "@payloadcms/plugin-seo/types"
 import { ecommercePlugin } from "@payloadcms/plugin-ecommerce"
 
 import type { Order, Page, Product } from "@/payload-types"
+import { addressIn, isMoving } from "@/lib/folders"
 import { RUPEES } from "@/lib/money"
 import { getServerSideURL } from "@/utilities/getURL"
 import { CartsCollection } from "@/collections/Carts"
@@ -31,9 +32,9 @@ const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
 
 const generateURL: GenerateURL<Product | Page> = ({ collectionConfig, doc }) => {
   const url = getServerSideURL()
-  const folder = collectionConfig?.slug === "products" ? "/products" : ""
-
-  return doc?.slug ? `${url}${folder}/${doc.slug}` : url
+  if (!doc?.slug) return url
+  const list = collectionConfig?.slug ?? ""
+  return `${url}${isMoving(list) ? addressIn(list, doc.slug) : `/${doc.slug}`}`
 }
 
 export const plugins: Plugin[] = [

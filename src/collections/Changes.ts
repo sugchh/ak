@@ -1,8 +1,8 @@
-import { Forbidden, NotFound, type CollectionConfig, type Endpoint } from "payload"
+import { NotFound, type CollectionConfig, type Endpoint } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { nobody } from "@/access/nobody"
-import { checkRole } from "@/access/utilities"
+import { forOwner } from "@/endpoints/own"
 import type { LastChange } from "@/lib/panel-checks"
 import { recordedFieldsOf } from "@/plugins/recordChanges"
 
@@ -10,8 +10,7 @@ import { recordedFieldsOf } from "@/plugins/recordChanges"
 const last: Endpoint = {
   path: "/last",
   method: "get",
-  handler: async (req) => {
-    if (!checkRole(["admin"], req.user)) throw new Forbidden(req.t)
+  handler: forOwner(async (req) => {
     const { of, document = null } = req.query
     if (typeof of !== "string") throw new NotFound(req.t)
     const found = await Promise.all(
@@ -28,7 +27,7 @@ const last: Endpoint = {
       })
     )
     return Response.json(Object.fromEntries(found.flat()))
-  },
+  }),
 }
 
 /**

@@ -1,71 +1,58 @@
 "use client"
 
 import {
-  useConfig,
   useDocumentInfo,
   useField,
   useFormFields,
   useFormProcessing,
   useModal,
 } from "@payloadcms/ui"
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef } from "react"
 
-import type { Offer } from "@/lib/data/offers"
+import type { Suggestion } from "@/lib/data/suggestions"
 import { addressProblem } from "@/lib/product-address"
 import { skuProblem } from "@/lib/sku"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 import { TextButton } from "./text-button"
+import { useAnswer } from "./use-answer"
 import { useWhyNot, WhyNot } from "./why-not"
 
 import "./product-form.css"
 
-// What the store offers under a field of a product's form, before anything is saved: the next SKU of the craft and the
-// item type (CAT-19), and an address that no other product has (CAT-24). An offer goes into its field by itself while
+// What the store suggests under a field of a product's form, before anything is saved: the next SKU of the craft and the
+// item type (CAT-19), and an address that no other product has (CAT-24). Such an offer goes into its field by itself while
 // nobody has typed there, and waits under it otherwise.
 
 const isTextOrNull = (value: unknown) => value === null || typeof value === "string"
-const isOffer = (value: unknown): value is Offer =>
+const isSuggestion = (value: unknown): value is Suggestion =>
   isObject(value) && [value["start"], value["sku"], value["address"]].every(isTextOrNull)
 
-const NOTHING: Offer = { start: null, sku: null, address: null }
+const NOTHING: Suggestion = { start: null, sku: null, address: null }
 /** How long somebody has to pause before the store is asked. */
 const PAUSE = 300
 
 /**
- * What the store offers for a product of which this is known. It is asked again a moment after any of that changes, and
- * the last answer stands until then. So it is once a drawer over the form has closed, where a craft may have got its
- * word, and after each save: one that was refused says that somebody else has the last offer now. A store that isn't
- * reached offers nothing, and the field takes what is typed.
+ * What the store suggests for a product of which this is known. It is asked again a moment after any of that changes,
+ * and the last answer stands until then. So it is once a drawer over the form has closed, where a craft may have got its
+ * word, and after each save: one that was refused says that somebody else has the last suggestion now. A store that
+ * isn't reached suggests nothing, and the field takes what is typed.
  */
-function useOffer(known: Readonly<Record<string, unknown>>): Offer {
-  const { config } = useConfig()
+function useSuggestion(known: Readonly<Record<string, unknown>>): Suggestion {
   const { modalState } = useModal()
   const isSaving = useFormProcessing()
-  const open = Object.values(modalState).filter((modal) => modal?.isOpen).length
-  const [offer, setOffer] = useState(NOTHING)
   const asked = new URLSearchParams(
     Object.entries(known).flatMap(([name, value]) =>
       typeof value === "string" || typeof value === "number" ? [[name, String(value)]] : []
     )
   ).toString()
-  const address = `${config.serverURL}${config.routes.api}/products/offer?${asked}`
-
-  useEffect(() => {
-    if (isSaving) return
-    const controller = new AbortController()
-    const ask = async () => {
-      const answer = await fetch(address, { credentials: "include", signal: controller.signal })
-      const offered: unknown = answer.ok ? await answer.json() : null
-      if (isOffer(offered) && !controller.signal.aborted) setOffer(offered)
-    }
-    const pause = setTimeout(() => void ask().catch(() => undefined), PAUSE)
-    return () => {
-      clearTimeout(pause)
-      controller.abort()
-    }
-  }, [address, isSaving, open])
-  return offer
+  const { now, before } = useAnswer({
+    path: isSaving ? null : `/products/offer?${asked}`,
+    isRight: isSuggestion,
+    about: Object.values(modalState).filter((modal) => modal?.isOpen).length,
+    pause: PAUSE,
+  })
+  return now ?? before ?? NOTHING
 }
 
 /** A field of the form, and whether somebody has chosen something else in it since the form was opened. */
@@ -128,7 +115,7 @@ export function SkuOffer({ path }: Readonly<{ path: string }>) {
     collectionSlug === "variants"
       ? { product: product.value }
       : { craft: craft.value, itemType: itemType.value }
-  const { start, sku } = useOffer(known)
+  const { start, sku } = useSuggestion(known)
   const isChosenNow = id === undefined || craft.isChanged || itemType.isChanged
   const { take, isRefused, value } = useFilled(path, sku, isChosenNow)
   const isWanted = sku !== value && (isRefused || skuProblem(value, start) !== null)
@@ -140,7 +127,7 @@ export function AddressOffer({ path }: Readonly<{ path: string }>) {
   const { id, hasPublishedDoc } = useDocumentInfo()
   const [title, craft] = [useValue("title"), useValue("craft")]
   const [itemType, sku] = [useValue("itemType"), useValue("sku")]
-  const { address } = useOffer({
+  const { address } = useSuggestion({
     id,
     title: title.value,
     craft: craft.value,

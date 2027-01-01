@@ -1,11 +1,13 @@
 "use client"
 
 import { SelectInput, useConfig, useDocumentInfo, useForm, useFormFields } from "@payloadcms/ui"
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 
 import type { Product } from "@/payload-types"
 import { wayTo } from "@/lib/way-to-field"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
+
+import { useAnswer } from "./use-answer"
 
 import "./product-form.css"
 
@@ -23,6 +25,8 @@ type Source = Readonly<{ id: number; title: string } & Record<string, unknown>>
 
 const isSource = (value: unknown): value is Source =>
   isObject(value) && typeof value["id"] === "number" && typeof value["title"] === "string"
+const areDocs = (answer: unknown): answer is Readonly<{ docs: unknown[] }> =>
+  isObject(answer) && Array.isArray(answer["docs"])
 const isEmpty = (value: unknown) =>
   value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length)
 const isSame = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
@@ -32,8 +36,6 @@ const MANY = 10
 
 /** The newest products of a craft, or of all while none is chosen, but for this one. */
 function useLast(craft: unknown, own: string | number | undefined): readonly Source[] {
-  const { config } = useConfig()
-  const [last, setLast] = useState<readonly Source[]>([])
   const query = new URLSearchParams({
     depth: "0",
     draft: "true",
@@ -43,20 +45,11 @@ function useLast(craft: unknown, own: string | number | undefined): readonly Sou
     ...(own !== undefined && { "where[id][not_equals]": String(own) }),
   })
   for (const name of ["title", ...COPIED]) query.set(`select[${name}]`, "true")
-  const address = `${config.serverURL}${config.routes.api}/products?${query.toString()}`
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const ask = async () => {
-      const answer = await fetch(address, { credentials: "include", signal: controller.signal })
-      const found: unknown = answer.ok ? await answer.json() : null
-      const docs: unknown = isObject(found) ? found["docs"] : null
-      if (!controller.signal.aborted) setLast(Array.isArray(docs) ? docs.filter(isSource) : [])
-    }
-    void ask().catch(() => undefined)
-    return () => controller.abort()
-  }, [address])
-  return last
+  const { now, before } = useAnswer({
+    path: `/products?${query.toString()}`,
+    isRight: areDocs,
+  })
+  return (now ?? before)?.docs.filter(isSource) ?? []
 }
 
 /**

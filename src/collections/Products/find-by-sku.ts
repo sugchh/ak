@@ -1,7 +1,7 @@
 import type { CollectionBeforeOperationHook, PayloadRequest, Where, WhereField } from "payload"
 
 import { checkRole } from "@/access/utilities"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 import { numberOf } from "@/utilities/number-of"
 
 const isFilter = (asked: Where[] | WhereField): asked is WhereField => isObject(asked)

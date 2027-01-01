@@ -1,9 +1,10 @@
 import type { Payload, PayloadRequest } from "payload"
 
+import { addressIn, nameAt } from "@/lib/folders"
 import { OWN_PAGES, WRITTEN_PAGES } from "@/lib/own-pages"
 
 import { addressNow } from "./old-addresses"
-import { shownProducts } from "./verdicts"
+import { seenByShoppers } from "./verdicts"
 
 /** Who asks: a page of the store, or a save in the admin panel, whose own transaction the questions then join. */
 export type Asking = Readonly<{ payload: Payload; req?: PayloadRequest }>
@@ -14,16 +15,15 @@ async function namesIn(
   collection: "pages" | "products",
   names: string[]
 ): Promise<string[]> {
-  // Whoever runs the store reads a draft too, and a product that is hidden. A link of theirs is for shoppers.
-  const shown =
-    collection === "products" ? [{ id: { in: await shownProducts(req ?? { payload }) } }] : []
   const { docs } = await payload.find({
     collection,
     depth: 0,
     overrideAccess: false,
     pagination: false,
     select: { slug: true },
-    where: { and: [{ slug: { in: names } }, { _status: { equals: "published" } }, ...shown] },
+    where: {
+      and: [{ slug: { in: names } }, await seenByShoppers(req ?? { payload }, collection)],
+    },
     ...(req && { req }),
   })
   return docs.map(({ slug }) => slug)
@@ -43,11 +43,11 @@ async function movedAmong(asking: Asking, paths: string[]): Promise<string[]> {
  */
 export async function pagesAmong(asking: Asking, paths: string[]): Promise<Set<string>> {
   const written = paths.filter((path) => WRITTEN_PAGES.has(path)).map((path) => path.slice(1))
-  const ofProducts = paths.filter((path) => /^\/products\/[^/]+$/.test(path))
-  const names = ofProducts.map((path) => path.slice("/products/".length))
+  const names = paths.flatMap((path) => nameAt("products", path) ?? [])
   const pages = await namesIn(asking, "pages", written)
-  const products = (await namesIn(asking, "products", names)).map((name) => `/products/${name}`)
-  const moved = ofProducts.filter((path) => !products.includes(path))
+  const inFolder = (name: string) => addressIn("products", name)
+  const products = (await namesIn(asking, "products", names)).map(inFolder)
+  const moved = names.map(inFolder).filter((path) => !products.includes(path))
   return new Set([
     ...paths.filter((path) => OWN_PAGES.has(path) || path.startsWith("/api/media/file/")),
     ...pages.map((name) => `/${name}`),

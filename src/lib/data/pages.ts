@@ -3,7 +3,7 @@ import { getPayload, type Payload } from "payload"
 import { cache } from "react"
 
 import type { Page } from "@/payload-types"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 import { isDraftShown } from "./draft-shown"
 

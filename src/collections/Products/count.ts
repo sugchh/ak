@@ -1,17 +1,18 @@
 import {
   APIError,
   commitTransaction,
-  Forbidden,
   initTransaction,
   killTransaction,
+  NotFound,
   type Endpoint,
   type Field,
   type PayloadRequest,
 } from "payload"
 
-import { checkRole } from "@/access/utilities"
+import { forOwner } from "@/endpoints/own"
 import { waitForDocument } from "@/lib/data/one-at-a-time"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
+import { numberOf } from "@/utilities/number-of"
 
 const WRONG = "Type how many there are: a whole number, 0 or more."
 
@@ -46,10 +47,10 @@ async function countIn(req: PayloadRequest): Promise<number> {
 export const saveCount: Endpoint = {
   path: "/:id/count",
   method: "patch",
-  handler: async (req) => {
-    if (!checkRole(["admin"], req.user)) throw new Forbidden(req.t)
+  handler: forOwner(async (req) => {
     const { payload } = req
-    const id = Number(req.routeParams?.["id"])
+    const id = numberOf(req.routeParams?.["id"])
+    if (id === undefined) throw new NotFound(req.t)
     const product = { collection: "products", id, req } as const
     const inventory = await countIn(req)
     await initTransaction(req)
@@ -72,5 +73,5 @@ export const saveCount: Endpoint = {
       await killTransaction(req)
       throw error
     }
-  },
+  }),
 }

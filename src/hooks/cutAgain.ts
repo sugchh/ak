@@ -2,12 +2,11 @@ import type { CollectionBeforeOperationHook, File, PayloadRequest } from "payloa
 
 import { adminOnly } from "@/access/adminOnly"
 import type { Media } from "@/payload-types"
+import { isObject } from "@/utilities/is-object"
 
 /** Where the form's edits of a picture are: what it is cut to, and its marked point. */
 const EDITS = "uploadEdits"
 
-const isFilled = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null
 const shareOf = (value: unknown) => Math.min(Math.max(Number(value), 0), 100)
 
 /**
@@ -15,7 +14,7 @@ const shareOf = (value: unknown) => Math.min(Math.max(Number(value), 0), 100)
  * photograph, and Payload would take the point's for shares of the part.
  */
 function pointInPart(edits: unknown) {
-  if (!isFilled(edits) || !isFilled(edits["crop"]) || !isFilled(edits["focalPoint"])) return
+  if (!isObject(edits) || !isObject(edits["crop"]) || !isObject(edits["focalPoint"])) return
   const { crop, focalPoint: point } = edits
   const along = (at: unknown, start: unknown, length: unknown) =>
     String(shareOf(((Number(at) - Number(start)) / Number(length)) * 100))

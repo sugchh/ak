@@ -4,7 +4,7 @@ import { addressIn, isMoving } from "@/lib/folders"
 import { isRead } from "@/lib/product"
 
 import type { Asking } from "./answered"
-import { shownProducts } from "./verdicts"
+import { seenByShoppers } from "./verdicts"
 
 /** What was once published at this address, as hooks/keepAddress.ts wrote it down, or undefined. */
 export async function keptAt({ payload, req }: Asking, address: string) {
@@ -37,9 +37,7 @@ export async function addressNow(asking: Asking, address: string): Promise<strin
     where: {
       and: [
         { id: { equals: leadsTo.value } },
-        { _status: { equals: "published" } },
-        // Whoever runs the store reads a hidden one too, and the address is for shoppers.
-        { id: { in: await shownProducts(req ?? { payload }) } },
+        await seenByShoppers(req ?? { payload }, leadsTo.relationTo),
       ],
     },
     ...(req && { req }),

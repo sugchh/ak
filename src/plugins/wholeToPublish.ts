@@ -4,7 +4,7 @@ import { relationship, richText, text, upload } from "payload/shared"
 import { linkProblem, type Holder } from "@/fields/leads-nowhere"
 import { validateAddress } from "@/fields/link"
 import { listInWords } from "@/lib/copy"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 import { mapFields } from "./map-fields"
 
@@ -73,7 +73,7 @@ const partsOf = (node: unknown): Record<string, unknown>[] => {
   const inside: unknown = node["children"]
   return [node, ...(Array.isArray(inside) ? inside.flatMap(partsOf) : [])]
 }
-const wordsOf = (node: unknown) =>
+const textIn = (node: unknown) =>
   partsOf(node)
     .map((part) => wordsAt(part, "text"))
     .join("")
@@ -89,7 +89,7 @@ const writtenWords: Check = async (value, options) => {
     if ((part["type"] !== "link" && part["type"] !== "autolink") || !isObject(fields)) continue
     const to =
       fields["linkType"] === "internal" ? { reference: fields["doc"] } : { url: fields["url"] }
-    problems.push(await linkProblem(wordsOf(part), to, holderOf(options)))
+    problems.push(await linkProblem(textIn(part), to, holderOf(options)))
   }
   return problems.filter((problem) => problem !== null).join(" ") || null
 }

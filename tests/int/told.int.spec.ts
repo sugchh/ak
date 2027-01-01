@@ -84,9 +84,7 @@ describe("the message of a save", () => {
       enableVariants: true,
       variantTypes: [colour.doc.id],
     })
-    expect(product.message).toBe(
-      "Saved, but shoppers can’t see this product: “Options”: missing"
-    )
+    expect(product.message).toBe("Saved, but shoppers can’t see this product: “Options”: missing")
     const option = await save(POST, "variants", optionOf(product.doc.id, [red]))
     expect(option.message).toBe("Saved. This product is on sale")
     const route = `variants/${option.doc.id}`

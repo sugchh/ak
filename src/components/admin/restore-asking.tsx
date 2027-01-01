@@ -6,7 +6,7 @@ import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
 
 import { addressIn, isMoving } from "@/lib/folders"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 import { useAnswer } from "./use-answer"
 

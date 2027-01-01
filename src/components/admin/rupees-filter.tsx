@@ -6,7 +6,7 @@ import { transformWhereQuery, validateWhereQuery } from "payload/shared"
 import { useEffect, useRef, useState } from "react"
 
 import { paiseTyped, rupeesTyped } from "@/lib/money"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 /** How long somebody has to pause before the list is narrowed, as in Payload's own filters. */
 const PAUSE = 300

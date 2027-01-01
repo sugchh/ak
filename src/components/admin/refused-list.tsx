@@ -2,7 +2,6 @@
 
 import {
   Banner,
-  useConfig,
   useDocumentInfo,
   useFormModified,
   useFormSubmitted,
@@ -14,6 +13,7 @@ import { inLine, namesOnWay, wayTo } from "@/lib/way-to-field"
 
 import { useOpenField } from "./open-field"
 import { TextButton } from "./text-button"
+import { useFormConfig } from "./use-form-config"
 
 type Reason = Readonly<{ path: string; message: string; held: string }>
 
@@ -28,8 +28,7 @@ export function RefusedList() {
   const { fields } = useWatchForm()
   const isRefused = useFormSubmitted()
   const isModified = useFormModified()
-  const { collectionSlug, globalSlug, data } = useDocumentInfo()
-  const { getEntityConfig } = useConfig()
+  const { data } = useDocumentInfo()
   const openField = useOpenField()
   const [kept, setKept] = useState<readonly Reason[]>([])
 
@@ -39,9 +38,7 @@ export function RefusedList() {
       ? [{ path, message: errorMessage, held: heldAt(path) }]
       : []
   )
-  const config = collectionSlug
-    ? getEntityConfig({ collectionSlug })
-    : getEntityConfig({ globalSlug: globalSlug ?? "" })
+  const config = useFormConfig()
   const hasDrafts = Boolean(config?.versions && config.versions.drafts)
   const isDone = !isRefused && !isModified && (!hasDrafts || data?.["_status"] === "published")
 

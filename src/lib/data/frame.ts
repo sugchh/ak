@@ -68,7 +68,7 @@ function itemsOf<Row extends { link: FrameLink }>(
 /** A field as it was typed. An emptied one is kept in the admin panel as no words or as nothing. */
 const typedIn = (field: string | null | undefined) => field?.trim() || null
 /** A field that a shopper reads. */
-const wordsOf = (field: string | null | undefined) => curly(typedIn(field) ?? "") || null
+const curlyOrNone = (field: string | null | undefined) => curly(typedIn(field) ?? "") || null
 
 /** The frame's links and words. A page reads them once, however many of its parts ask. */
 export const readFrame = cache(async () => {
@@ -109,14 +109,14 @@ export const readFrame = cache(async () => {
       .map((column) => ({ ...column, links: itemsShown(column.links) }))
       .filter((column) => column.links.length > 0),
     legal: itemsShown(legal),
-    signOff: wordsOf(footer.signOff),
-    lastSentence: wordsOf(footer.lastSentence),
+    signOff: curlyOrNone(footer.signOff),
+    lastSentence: curlyOrNone(footer.lastSentence),
     business: {
-      projectOf: wordsOf(business.projectOf),
-      legalName: wordsOf(business.legalName),
+      projectOf: curlyOrNone(business.projectOf),
+      legalName: curlyOrNone(business.legalName),
       gstin: typedIn(business.gstin),
-      blurb: wordsOf(business.blurb),
-      supportHours: wordsOf(business.supportHours),
+      blurb: curlyOrNone(business.blurb),
+      supportHours: curlyOrNone(business.supportHours),
       whatsApp: typedIn(business.whatsApp),
     },
     /** Which of the links that the frame places by itself have a page. */

@@ -13,7 +13,6 @@ import { adminOrShownOption, adminOrShownProduct } from "@/access/shownProducts"
 import { keepAddress } from "@/hooks/keepAddress"
 import { noMoveAmongMany } from "@/hooks/noMoveAmongMany"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
-import { addressIn } from "@/lib/folders"
 import type { Product } from "@/payload-types"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 
@@ -110,10 +109,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
       ...withHiddenProducts(defaultCollection.admin?.components),
       edit: {
         ...defaultCollection.admin?.components?.edit,
-        PublishButton: {
-          path: "@/components/admin/publish-asking#PublishAsking",
-          clientProps: { folder: addressIn("products", "").slice(0, -1) },
-        },
+        PublishButton: "@/components/admin/publish-asking#PublishAsking",
       },
     },
     defaultColumns: [

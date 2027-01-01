@@ -10,24 +10,12 @@ import {
 } from "payload"
 
 import { labelIn } from "@/lib/data/label"
-import {
-  isStillWaiting,
-  waitForDocument,
-  waitForList,
-  waitForSetting,
-} from "@/lib/data/one-at-a-time"
+import { waitForDocument, waitForList, waitForSetting } from "@/lib/data/one-at-a-time"
 import { NEVER, OPENED_AT } from "@/lib/opened-at"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 const refusal = (words: string) => new APIError(words, 409, null, true)
 
-/** Says in plain words that the save before this one doesn't end. */
-const inTurn = (turn: Promise<void>) =>
-  turn.catch((error: unknown) => {
-    throw isStillWaiting(error)
-      ? refusal("Another save of this is still at work. Wait a moment, then try again.")
-      : error
-  })
 /**
  * One save at a time. So what the check below reads is what the save will replace. Whoever waits keeps a connection to
  * the database, so nobody waits who may not save at all: Payload refuses them next.
@@ -37,14 +25,14 @@ const waitForTurn: CollectionBeforeOperationHook = async ({ args, collection, re
   if (!("data" in args) || !("id" in args || "where" in args)) return
   const { data, overrideAccess }: { data?: unknown; overrideAccess?: boolean | undefined } = args
   if (!overrideAccess && !(await collection.access.update({ data, req }))) return
-  if ("id" in args) await inTurn(waitForDocument(req, collection.slug, args.id))
-  else if ("where" in args) await inTurn(waitForList(req, collection.slug))
+  if ("id" in args) await waitForDocument(req, collection.slug, args.id)
+  else if ("where" in args) await waitForList(req, collection.slug)
 }
 const waitForTurnOfSetting: GlobalBeforeOperationHook = async (asked) => {
   const { global, operation, overrideAccess, req } = asked
   if (operation !== "update") return
   if (overrideAccess || (await global.access.update({ req })))
-    await inTurn(waitForSetting(req, global.slug))
+    await waitForSetting(req, global.slug)
 }
 
 /** Whether the form that this save came from was opened on another state than the newest. */

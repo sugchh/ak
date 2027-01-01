@@ -2,7 +2,7 @@ import type { Field, SelectFieldValidation } from "payload"
 import { select } from "payload/shared"
 
 import { lintClaims, METHOD_CLAIMS, MATERIAL_CLAIMS, type Claim } from "@/lib/claims"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 type Claims = Readonly<{ claims: Readonly<Record<string, string>>; description: string }>
 

@@ -1,9 +1,6 @@
-type Fields = Record<string, unknown>
+import { isObject } from "./is-object"
 
-/** Whether an item is an object with fields, and no array. */
-export function isObject(item: unknown): item is Fields {
-  return Boolean(item) && typeof item === "object" && !Array.isArray(item)
-}
+type Fields = Record<string, unknown>
 
 /** The target with the source's fields on top, object by object. An array is replaced whole. */
 export function deepMerge<T>(target: T, source: unknown): T {

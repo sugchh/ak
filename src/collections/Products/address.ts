@@ -2,7 +2,7 @@ import type { FieldHook } from "payload"
 
 import { inDraftsToo, takenInDraft } from "@/fields/only-one"
 import { nameInAddress } from "@/fields/slug"
-import { addressFor } from "@/lib/data/offers"
+import { addressFor } from "@/lib/data/suggestions"
 import { spelt } from "@/lib/product-address"
 import type { Product } from "@/payload-types"
 import { numberOf } from "@/utilities/number-of"

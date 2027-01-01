@@ -1,7 +1,10 @@
 import { Thumbnail } from "@payloadcms/ui"
-import type { DefaultServerCellComponentProps, Payload } from "payload"
+import type { Payload } from "payload"
 
 import { mainOf } from "@/lib/photographs/main"
+import { isObject } from "@/utilities/is-object"
+
+import type { ServerCellProps } from "./server-cell"
 
 type Row = Readonly<{ image: number; main: boolean }>
 
@@ -9,8 +12,8 @@ type Row = Readonly<{ image: number; main: boolean }>
 function rowsOf(photographs: unknown): Row[] {
   const rows: unknown[] = Array.isArray(photographs) ? photographs : []
   return rows.flatMap((row) =>
-    typeof row === "object" && row !== null && "image" in row && typeof row.image === "number"
-      ? [{ image: row.image, main: "main" in row && row.main === true }]
+    isObject(row) && typeof row["image"] === "number"
+      ? [{ image: row["image"], main: row["main"] === true }]
       : []
   )
 }
@@ -23,12 +26,8 @@ async function mainPhotograph(payload: Payload, photographs: unknown) {
   return payload.findByID({ collection: "media", id, depth: 0, disableErrors: true, select })
 }
 
-type Props = Pick<DefaultServerCellComponentProps, "payload"> &
-  Partial<Pick<DefaultServerCellComponentProps, "rowData">>
-
 /** The small copy of a product's main photograph, in the admin panel's list of products (CAT-26). */
-export async function PhotographCell({ payload, rowData }: Props) {
-  // Payload draws each part of such a field in the form too, where there is no row.
+export async function PhotographCell({ payload, rowData }: ServerCellProps) {
   if (!rowData) return null
   const photograph = await mainPhotograph(payload, rowData["photographs"])
   const address = photograph?.sizes?.small?.url ?? photograph?.url

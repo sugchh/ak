@@ -68,3 +68,7 @@ export function amountProblem(paise: unknown): string | null {
   if (paise > MOST) return `An amount can’t be more than ${formatINR(MOST)}.`
   return null
 }
+
+/** The check of a field for an amount: why it is refused, or true. One that isn't there is no error. */
+export const isAmount = (paise: unknown): string | true =>
+  paise == null || (amountProblem(paise) ?? true)

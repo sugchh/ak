@@ -8,10 +8,8 @@ import {
 } from "payload"
 
 import { checkRole } from "@/access/utilities"
-import type { Cart, Product, User, Variant } from "@/payload-types"
-
-const idOf = (thing: number | User | Product | Variant | null | undefined) =>
-  typeof thing === "object" ? thing?.id : thing
+import type { Cart } from "@/payload-types"
+import { numberOf } from "@/utilities/number-of"
 
 /**
  * Lets nobody name another's account as the owner of a cart, but for an admin. The newest cart of an account
@@ -23,7 +21,7 @@ const ofOwnAccount =
     const { user } = args.req
     const customer = args.data?.customer
     // Whatever isn't the account's own number names another's, or nobody's that the store knows.
-    const isOwn = user != null && String(idOf(customer)) === String(user.id)
+    const isOwn = user != null && numberOf(customer) === user.id
     return customer == null || isOwn || checkRole(["admin"], user)
       ? (access?.(args) ?? false)
       : false
@@ -68,7 +66,7 @@ const withoutGone: CollectionBeforeChangeHook<Cart> = async ({ data, originalDoc
   const { items } = data
   if (!items?.length) return data
   const idsIn = (field: "product" | "variant") =>
-    items.map((line) => idOf(line[field])).filter((id) => id != null)
+    items.flatMap((line) => numberOf(line[field]) ?? [])
   const asked = { depth: 0, pagination: false, req } as const
   const [products, options] = [
     await req.payload.find({
@@ -85,11 +83,13 @@ const withoutGone: CollectionBeforeChangeHook<Cart> = async ({ data, originalDoc
     }),
   ]
   const isLeft = ({ product, variant }: NonNullable<Cart["items"]>[number]) => {
-    const found = products.docs.find(({ id }) => id === idOf(product))
+    const found = products.docs.find(({ id }) => id === numberOf(product))
     if (!found) return false
-    const option = idOf(variant)
+    const option = numberOf(variant)
     // Postgres empties the place of an option that is deleted for good, and no such product is sold without one.
-    return option == null ? !found.enableVariants : options.docs.some(({ id }) => id === option)
+    return option === undefined
+      ? !found.enableVariants
+      : options.docs.some(({ id }) => id === option)
   }
   const isAskedFor = ({ id, quantity }: NonNullable<Cart["items"]>[number]) =>
     quantity > (originalDoc?.items?.find((line) => line.id === id)?.quantity ?? 0)

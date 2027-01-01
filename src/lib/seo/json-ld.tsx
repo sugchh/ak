@@ -3,6 +3,7 @@
 // the store comes with the home (step 3).
 
 import type { Crumb } from "@/components/layout/navigation"
+import { addressIn } from "@/lib/folders"
 import { priceForMachines } from "@/lib/money"
 import { photographAddress } from "@/lib/photograph-address"
 import { offerOf, shownPhotographs, stockLine, type StockMark } from "@/lib/product"
@@ -74,7 +75,7 @@ export function productJsonLd(product: Product, origin: string) {
       offers: {
         "@type": "Offer",
         ...named,
-        url: new URL(`/products/${product.slug}`, origin).href,
+        url: new URL(addressIn("products", product.slug), origin).href,
         price: priceForMachines(price),
         priceCurrency: "INR",
         availability: AVAILABILITY[mark],

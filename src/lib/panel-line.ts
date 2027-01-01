@@ -6,7 +6,7 @@ import { NEVER, OPENED_AT } from "@/lib/opened-at"
 import { isStoreAway } from "@/lib/patience"
 import { isPageUnsaved } from "@/lib/unsaved"
 import { refusalIn } from "@/lib/panel-checks"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 export const NOT_REACHED = "The store wasn’t reached. Check your connection, then try again."
 /** What to do after it depends on what was pressed. */
@@ -80,7 +80,7 @@ function answer({ url, form, method }: Asked, status: number, words: string) {
 }
 
 /** The words of an answer that says what went wrong, or undefined. */
-async function wordsOf(response: Response) {
+async function saidIn(response: Response) {
   return refusalIn(
     await response
       .clone()
@@ -203,12 +203,12 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
     const status = response && refusal !== NOT_REACHED ? response.status : 503
     if (isItself && (refusal || status === 409)) {
       // It tries again at each pause, and would say so each time anew.
-      say(refusal ?? (response && (await wordsOf(response))) ?? NOT_REACHED)
+      say(refusal ?? (response && (await saidIn(response))) ?? NOT_REACHED)
       return Response.json({ errors: [] }, { status })
     }
     // The page of a version says only that there was a problem.
     if (method === "POST" && /\/versions\/\d+$/.test(url.pathname) && !response?.ok)
-      say(refusal ?? (response && (await wordsOf(response))) ?? NOT_REACHED)
+      say(refusal ?? (response && (await saidIn(response))) ?? NOT_REACHED)
     if (refusal) return answer(asked, status, refusal)
     if (!response) throw new Error(NOT_REACHED)
     const newest = isOne && response.ok ? await savedAt(response) : undefined

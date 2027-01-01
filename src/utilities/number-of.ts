@@ -1,4 +1,4 @@
-import { isObject } from "./deepMerge"
+import { isObject } from "./is-object"
 
 /** The number of a document that is given whole, by its number, or by its number as an address writes it. */
 export function numberOf(thing: unknown): number | undefined {

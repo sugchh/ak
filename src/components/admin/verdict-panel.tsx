@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  useConfig,
   useDocumentDrawer,
   useDocumentEvents,
   useDocumentInfo,
@@ -20,10 +19,12 @@ import {
 import { openField } from "@/components/admin/open-field"
 import { Reasons } from "@/components/admin/reasons"
 import { TextButton } from "@/components/admin/text-button"
+import { useAnswer } from "@/components/admin/use-answer"
 import { useComeBack } from "@/components/admin/use-come-back"
 import type { Named, Told } from "@/lib/told"
 import type { Place } from "@/lib/verdict"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
+import { numberOf } from "@/utilities/number-of"
 
 const isText = (value: unknown) => typeof value === "string"
 const isTextOrNull = (value: unknown) => value === null || isText(value)
@@ -46,54 +47,29 @@ const isTold = (value: unknown): value is Told =>
   areNamed(value["needs"]) &&
   areNamed(value["notes"])
 
-/** Asks the store for what shoppers see of a product. It gives nothing when the store isn't reached, or refuses. */
-async function ask(address: string, signal: AbortSignal): Promise<Told | null> {
-  try {
-    const answer = await fetch(address, { credentials: "include", signal })
-    const told: unknown = answer.ok ? await answer.json() : null
-    return isTold(told) ? told : null
-  } catch {
-    return null
-  }
-}
-
 /**
  * What the store says of a product, asked again after whatever may change it: a save of this form, a save or a deletion
  * in a drawer over it, such as an option's, and what somebody did in another tab. `told` is undefined until the newest
  * question has its answer, so nobody reads an older state (CAT-11), and null when there is none.
  */
-function useTold(product: number | null) {
-  const { config } = useConfig()
+function useTold(product: number | undefined) {
   const { data, hasPublishedDoc } = useDocumentInfo()
   const { mostRecentUpdate } = useDocumentEvents()
   const { modalState } = useModal()
   const [again, askAgain] = useReducer((count: number) => count + 1, 0)
   // A deletion in a drawer tells nobody, and closes the drawer.
   const open = Object.values(modalState).filter((modal) => modal?.isOpen).length
-  const question = useMemo(
-    () => ({ product, data, hasPublishedDoc, mostRecentUpdate, open, again }),
-    [product, data, hasPublishedDoc, mostRecentUpdate, open, again]
+  const about = useMemo(
+    () => ({ data, hasPublishedDoc, mostRecentUpdate, open, again }),
+    [data, hasPublishedDoc, mostRecentUpdate, open, again]
   )
-  const [answer, setAnswer] = useState<{ question: object; told: Told | null } | null>(null)
-  const list = `${config.serverURL}${config.routes.api}/products`
-
-  useEffect(() => {
-    if (question.product === null) return
-    const controller = new AbortController()
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])
-    void ask(`${list}/${question.product}/verdict`, signal).then((told) => {
-      if (!controller.signal.aborted) setAnswer({ question, told })
-    })
-    return () => controller.abort()
-  }, [question, list])
+  const { now: told, before } = useAnswer({
+    path: product === undefined ? null : `/products/${product}/verdict`,
+    isRight: isTold,
+    about,
+  })
   useComeBack(askAgain)
-
-  return {
-    told: answer?.question === question ? answer.told : undefined,
-    /** What was true at the question before. */
-    before: answer?.told ?? null,
-    askAgain,
-  }
+  return { told, before, askAgain }
 }
 
 /** The form of an option or a photograph, over this one. It stays when its reason goes, until somebody closes it. */
@@ -122,8 +98,7 @@ export function VerdictPanel() {
   const { collectionSlug, id } = useDocumentInfo()
   const ofOption = useFormFields(([fields]) => fields["product"]?.value)
   const isOption = collectionSlug === "variants"
-  const named = Number(isOption ? ofOption : id)
-  const product = Number.isInteger(named) && named > 0 ? named : null
+  const product = numberOf(isOption ? ofOption : id)
   const { told, before, askAgain } = useTold(product)
   const [drawer, setDrawer] = useState<Readonly<{ place: Place; count: number }> | null>(null)
   const open = (place: Place) => {
@@ -133,7 +108,7 @@ export function VerdictPanel() {
   }
   // The list stays in its place, paler, while the store is asked again. What shoppers see isn't said until it answers.
   const listed = told ?? before
-  if (product === null) return null
+  if (product === undefined) return null
   const toField: ComponentProps<typeof Reasons>["toField"] = ({ at }, words) => (
     <TextButton onPress={() => open(at)}>{words}</TextButton>
   )

@@ -1,4 +1,4 @@
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 // What a part of the admin panel is told from outside, by the store or by the browser, each with the check that it is
 // what it should be.

@@ -6,8 +6,8 @@ import { skuStart } from "@/lib/sku"
 import { nextFreeSku } from "./skus"
 import { whyTaken } from "./taken"
 
-/** What is known of a product as its form stands, saved or not. */
-export type Known = Readonly<{
+/** What a product's form holds of it so far, saved or not. */
+export type InForm = Readonly<{
   /** Its number, once it has one. */
   id: number | undefined
   title: string
@@ -16,8 +16,12 @@ export type Known = Readonly<{
   sku: string | null
 }>
 
-/** What the store offers in the place of what somebody has yet to type: null where too little is known. */
-export type Offer = Readonly<{ start: string | null; sku: string | null; address: string | null }>
+/** What the store suggests in the place of what somebody has yet to type: null where too little is known. */
+export type Suggestion = Readonly<{
+  start: string | null
+  sku: string | null
+  address: string | null
+}>
 
 /** A craft or an item type as its own form has it, which may be a draft that is newer than what shoppers see; or null. */
 const chosen = <List extends "crafts" | "itemTypes">(
@@ -29,7 +33,7 @@ const chosen = <List extends "crafts" | "itemTypes">(
     ? null
     : req.payload.findByID({ collection, id, depth: 0, disableErrors: true, draft: true, req })
 
-const listsOf = async (req: PayloadRequest, { craft, itemType }: Known) => ({
+const listsOf = async (req: PayloadRequest, { craft, itemType }: InForm) => ({
   craft: await chosen(req, "crafts", craft),
   itemType: await chosen(req, "itemTypes", itemType),
 })
@@ -37,7 +41,7 @@ type Lists = Awaited<ReturnType<typeof listsOf>>
 
 async function freeAddress(
   req: PayloadRequest,
-  { id, title, sku }: Known,
+  { id, title, sku }: InForm,
   { craft, itemType }: Lists
 ) {
   const about = { title, sku, craft: craft?.title ?? null, itemType: itemType?.title ?? null }
@@ -48,11 +52,11 @@ async function freeAddress(
 }
 
 /** An address for a product that is saved without one. Nothing else has it, nor takes it before the save is done. */
-export const addressFor = async (req: PayloadRequest, known: Known) =>
+export const addressFor = async (req: PayloadRequest, known: InForm) =>
   freeAddress(req, known, await listsOf(req, known))
 
 /** The next SKU of its craft and its item type, and an address that nothing else has (CAT-19 and CAT-24). */
-export async function offerFor(req: PayloadRequest, known: Known): Promise<Offer> {
+export async function suggestionFor(req: PayloadRequest, known: InForm): Promise<Suggestion> {
   const lists = await listsOf(req, known)
   const start = skuStart(lists.craft, lists.itemType)
   const sku = start === null ? null : await nextFreeSku(req, start)

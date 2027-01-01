@@ -4,7 +4,7 @@ import { HERE, safeAddress } from "@/lib/address"
 import { pagesAmong } from "@/lib/data/answered"
 import { addressOfLink, type LinkField } from "@/lib/link-address"
 import { inSmallLetters } from "@/lib/small-letters"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 import { numberOf } from "@/utilities/number-of"
 
 // Whether a link of a page leads somewhere, as a shopper would find it on the day that the page is published (CAT-67).

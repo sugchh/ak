@@ -7,31 +7,32 @@ import {
   type RichTextField,
 } from "payload"
 
+import { isObject } from "@/utilities/is-object"
+import { numberOf } from "@/utilities/number-of"
+
 // Which photographs the store uses, and where (CAT-58). The places are read from Payload's config, so a new field that
 // takes a photograph is counted by itself, in whatever list, setting, block or rich text it stands.
 
 const MEDIA = "media"
 
-type Filled = Readonly<Record<string, unknown>>
-const isFilled = (value: unknown): value is Filled => typeof value === "object" && value !== null
 const rowsOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 /** The photograph that a field chose, which is its number, or the whole of it once Payload has read it. */
-function numberOf(chosen: unknown): number[] {
-  const id = isFilled(chosen) ? chosen["id"] : chosen
-  return typeof id === "number" ? [id] : []
+const numberIn = (chosen: unknown): number[] => {
+  const id = numberOf(chosen)
+  return id === undefined ? [] : [id]
 }
 
 /** The photographs that a field chose. One that may take things from several lists says which list each is from. */
 const chosenIn = (relationTo: unknown, value: unknown): number[] =>
   [value].flat().flatMap((each: unknown) => {
-    if (!Array.isArray(relationTo)) return relationTo === MEDIA ? numberOf(each) : []
-    return isFilled(each) && each["relationTo"] === MEDIA ? numberOf(each["value"]) : []
+    if (!Array.isArray(relationTo)) return relationTo === MEDIA ? numberIn(each) : []
+    return isObject(each) && each["relationTo"] === MEDIA ? numberIn(each["value"]) : []
   })
 
 /** The fields of the block that a row is, among those that its field takes. */
 function fieldsOfBlock(field: FlattenedBlocksField, row: unknown, { payload }: PayloadRequest) {
-  const slug = isFilled(row) && row["blockType"]
+  const slug = isObject(row) && row["blockType"]
   // A field may name a block that the whole config shares, in place of holding it.
   const known = [
     ...field.blocks,
@@ -48,9 +49,9 @@ const isLexical = (editor: RichTextField["editor"]): editor is LexicalRichTextAd
 
 /** The photographs in a part of a rich text: the part itself, what its own fields hold, and the parts within it. */
 function inWords(field: RichTextField, part: unknown, req: PayloadRequest): number[] {
-  if (!isFilled(part)) return []
+  if (!isObject(part)) return []
   const { type, version, relationTo, value, fields, children } = part
-  const itself = relationTo === MEDIA ? numberOf(value) : []
+  const itself = relationTo === MEDIA ? numberIn(value) : []
   const own =
     typeof type === "string" && typeof version === "number" && isLexical(field.editor)
       ? field.editor.editorConfig.features.getSubFields?.get(type)?.({
@@ -83,7 +84,7 @@ export function photographsIn(
   data: unknown,
   req: PayloadRequest
 ): number[] {
-  if (!isFilled(data)) return []
+  if (!isObject(data)) return []
   return fields.flatMap((field) => {
     const value = data[field.name]
     switch (field.type) {
@@ -100,7 +101,7 @@ export function photographsIn(
           photographsIn(fieldsOfBlock(field, row, req), row, req)
         )
       case "richText":
-        return isFilled(value) ? inWords(field, value["root"], req) : []
+        return isObject(value) ? inWords(field, value["root"], req) : []
       // They hold words, a number, a date or a choice, and a join shows what another list holds.
       case "checkbox":
       case "code":

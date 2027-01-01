@@ -2,6 +2,8 @@ import type { ArrayField, Field, Where } from "payload"
 
 import { withImages } from "@/lib/photographs/gone"
 import type { Product } from "@/payload-types"
+import { isObject } from "@/utilities/is-object"
+import { numberOf } from "@/utilities/number-of"
 
 import { rights } from "./rights"
 
@@ -18,8 +20,7 @@ const SHOWS = [
 const onlyOneMain: ArrayField["validate"] = (given) => {
   // A form gives the number of its rows, 0, in the place of an empty list.
   const rows: unknown[] = Array.isArray(given) ? given : []
-  const isMain = (row: unknown) =>
-    typeof row === "object" && row !== null && "main" in row && row.main === true
+  const isMain = (row: unknown) => isObject(row) && row["main"] === true
   return (
     rows.filter(isMain).length <= 1 ||
     "Two photographs are marked as the main one. Take the mark off one of them."
@@ -70,7 +71,7 @@ export const photographs: Field = {
         const kinds = (data?.enableVariants && data.variantTypes) || []
         return {
           variantType: {
-            in: kinds.map((kind) => (typeof kind === "object" ? kind.id : kind)),
+            in: kinds.map(numberOf),
           },
         }
       },

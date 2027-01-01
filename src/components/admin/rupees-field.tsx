@@ -5,10 +5,8 @@ import { mergeFieldStyles } from "@payloadcms/ui/shared"
 import type { NumberFieldClientComponent } from "payload"
 import { useState } from "react"
 
-import { amountProblem, paiseTyped, rupeesTyped } from "@/lib/money"
-
-/** The form stops at an amount that the store would refuse, and says why beside it. */
-const validate = (paise: unknown) => paise == null || (amountProblem(paise) ?? true)
+import { fieldId } from "@/lib/field-address"
+import { isAmount, paiseTyped, rupeesTyped } from "@/lib/money"
 
 /**
  * The field of an amount in the admin panel, in Payload's own looks: typed in rupees as people write them, with or
@@ -18,7 +16,8 @@ const validate = (paise: unknown) => paise == null || (amountProblem(paise) ?? t
 export const RupeesField: NumberFieldClientComponent = ({ field, path: ownPath, readOnly }) => {
   const { customComponents, disabled, path, setValue, showError, value } = useField<unknown>({
     potentiallyStalePath: ownPath,
-    validate,
+    // The form stops at an amount that the store would refuse, and says why beside it.
+    validate: isAmount,
   })
   // What is being typed stands as it is until the store owner leaves the field.
   const [typed, setTyped] = useState<string | null>(null)
@@ -31,7 +30,7 @@ export const RupeesField: NumberFieldClientComponent = ({ field, path: ownPath, 
       <div className={`${fieldBaseClass}__wrap`}>
         <FieldError path={path} showError={showError} />
         <input
-          id={`field-${path.replaceAll(".", "__")}`}
+          id={fieldId(path)}
           name={path}
           type="text"
           inputMode="decimal"

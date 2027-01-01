@@ -8,6 +8,7 @@ import { useState } from "react"
 import { OPENED_AT } from "@/lib/opened-at"
 import { isCounted, refusalIn } from "@/lib/panel-checks"
 
+import { hasOptions, IN_ITS_OPTIONS } from "./in-its-options"
 import { useApi } from "./use-answer"
 
 /** Whether these are the digits of a count, or the field was emptied. */
@@ -79,7 +80,7 @@ function CountField({ id, name, saved: count, updatedAt: readAt }: Count) {
 /** The stock count in the list of products, which can be changed there (CAT-29). */
 export function CountCell({ cellData, rowData }: DefaultCellComponentProps<NumberFieldClient>) {
   // Each option has its own count then, and the product's means nothing.
-  if (rowData?.["enableVariants"] === true) return "In its options"
+  if (hasOptions(rowData)) return IN_ITS_OPTIONS
   const { id, title, updatedAt, deletedAt } = (rowData ?? {}) as Record<string, unknown>
   const saved = typeof cellData === "number" ? cellData : 0
   // One in the trash is changed once it is back.

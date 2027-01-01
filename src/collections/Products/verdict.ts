@@ -1,15 +1,9 @@
-import {
-  Forbidden,
-  NotFound,
-  type CollectionConfig,
-  type Endpoint,
-  type PayloadHandler,
-  type UIField,
-} from "payload"
+import { NotFound, type CollectionConfig, type Endpoint, type UIField } from "payload"
 
-import { checkRole } from "@/access/utilities"
+import { forOwner, payloadsOwn } from "@/endpoints/own"
 import { afterSaveOf, toldOf } from "@/lib/data/told"
 import { isSaved } from "@/lib/panel-checks"
+import { numberOf } from "@/utilities/number-of"
 
 // Whether shoppers can see a product, as the admin panel says it: in the message of each save, in the form's panel, in
 // the list's column, and in the list of those that are hidden (CAT-10 to CAT-13). lib/verdict.ts holds the rules.
@@ -61,25 +55,13 @@ export const withHiddenProducts = (
 const tellVerdict: Endpoint = {
   method: "get",
   path: "/:id/verdict",
-  handler: async (req) => {
-    if (!checkRole(["admin"], req.user)) throw new Forbidden(req.t)
-    const id = Number(req.routeParams?.["id"])
-    // Postgres counts its products with such a number.
-    const told = Number.isInteger(id) && id > 0 && id < 2 ** 31 ? await toldOf(req, id) : null
+  handler: forOwner(async (req) => {
+    const id = numberOf(req.routeParams?.["id"])
+    const told = id === undefined ? null : await toldOf(req, id)
     if (!told) throw new NotFound(req.t)
     return Response.json(told, { headers: { "Cache-Control": "no-store" } })
-  },
+  }),
 }
-
-/** Payload's own answer to a request of a list: the last of its endpoints for it, since the store's own stand first. */
-const payloadsOwn =
-  (list: "products" | "variants", method: Endpoint["method"], path: string): PayloadHandler =>
-  (req) => {
-    const endpoints = req.payload.collections[list].config.endpoints || []
-    const own = endpoints.findLast((each) => each.method === method && each.path === path)
-    if (!own) throw new Error(`Payload answers ${method} ${path} another way now`)
-    return own.handler(req)
-  }
 
 /**
  * Saves as Payload does, and says what shoppers now see in place of "Updated successfully." A form that saves itself as

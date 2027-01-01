@@ -1,6 +1,6 @@
 import type { LabelFunction, PayloadRequest } from "payload"
 
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
 
 /** Payload calls each label that is a function with its translations. */
 const isLabelFunction = (label: unknown): label is LabelFunction => typeof label === "function"

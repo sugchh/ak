@@ -2,7 +2,7 @@ import configPromise from "@payload-config"
 import { getPayload } from "payload"
 import { cache } from "react"
 
-import { addressIn } from "@/lib/folders"
+import { addressIn, nameAt } from "@/lib/folders"
 
 import { isDraftShown } from "./draft-shown"
 import { addressNow } from "./old-addresses"
@@ -35,7 +35,6 @@ export const readProduct = cache(async (slug: string) => {
 export async function readMovedProduct(slug: string): Promise<string | null> {
   const payload = await getPayload({ config: configPromise })
   const address = await addressNow({ payload }, addressIn("products", slug))
-  return address && (await readProduct(address.slice(addressIn("products", "").length)))
-    ? address
-    : null
+  const name = address && nameAt("products", address)
+  return name && (await readProduct(name)) ? address : null
 }

@@ -1,40 +1,39 @@
-import { sql, type PostgresAdapter } from "@payloadcms/db-postgres"
-import type { PayloadRequest } from "payload"
+import { sql } from "@payloadcms/db-postgres"
+import { APIError, type PayloadRequest } from "payload"
+
+import { numberOf } from "@/utilities/number-of"
+
+import { tableOf, transactionOf } from "./postgres"
 
 // Payload reads a document, and then writes the whole of it back. So what stands between two changes that come at one
 // moment is a lock in Postgres, which a change takes in its own transaction and gives back as that one ends.
 
 type Statement = ReturnType<typeof sql>
 
+const STILL_AT_WORK = "Another save of this is still at work. Wait a moment, then try again."
 /** What Postgres answers once a lock hasn't come in time. */
 const NO_LOCK = "55P03"
 /** Whether a change was given up because the one before it didn't end. */
-export const isStillWaiting = (error: unknown): boolean =>
+const isStillWaiting = (error: unknown): boolean =>
   error instanceof Error &&
   (("code" in error && error.code === NO_LOCK) || isStillWaiting(error.cause))
 
 /**
  * Runs it in the change's own transaction, which Payload has opened. A change that waits keeps one of the store's ten
  * connections to the database. So it is refused after a while, which ends its transaction, or changes sent one upon
- * the other could keep them all.
+ * the other could keep them all. It says so in plain words, wherever it was pressed.
  */
 async function lock(req: PayloadRequest, statement: Statement) {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- payload.config.ts gives Postgres
-  const { sessions } = req.payload.db as unknown as PostgresAdapter
-  const transaction = sessions[String(await req.transactionID)]?.db
+  const transaction = await transactionOf(req.payload, req.transactionID)
   await transaction?.execute(sql`set local lock_timeout = '3s'`)
-  await transaction?.execute(statement)
+  await transaction?.execute(statement).catch((error: unknown) => {
+    throw isStillWaiting(error) ? new APIError(STILL_AT_WORK, 409, null, true) : error
+  })
 }
 
-/** Postgres counts the documents with such a number. What any other address names is for Payload to answer. */
-const isNumber = (id: unknown) => /^\d{1,9}$/.test(String(id))
-
-/** The name that Payload gives the table of a list, such as item_types. */
-const tableOf = (slug: string) =>
-  sql.identifier(
-    slug.replaceAll("-", "_").replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
-  )
-
+/** The row of a document. What no number names is for Payload to answer. */
+const rowOf = (slug: string, id: number) =>
+  sql`select id from ${sql.identifier(tableOf(slug))} where id = ${id}`
 const listOf = (slug: string) => sql`hashtext(${`list ${slug}`})`
 
 /**
@@ -43,9 +42,10 @@ const listOf = (slug: string) => sql`hashtext(${`list ${slug}`})`
  * two could each hold what the other waits for.
  */
 export async function waitForDocument(req: PayloadRequest, slug: string, id: unknown) {
-  if (!isNumber(id)) return
+  const number = numberOf(id)
+  if (number === undefined) return
   await lock(req, sql`select pg_advisory_xact_lock_shared(${listOf(slug)})`)
-  await lock(req, sql`select id from ${tableOf(slug)} where id = ${Number(id)} for no key update`)
+  await lock(req, sql`${rowOf(slug, number)} for no key update`)
 }
 
 /**
@@ -57,8 +57,8 @@ export const waitForList = (req: PayloadRequest, slug: string) =>
 
 /** The same for a document that is about to go, which waits for each change that names it as well. */
 export async function waitToDelete(req: PayloadRequest, slug: string, id: unknown) {
-  if (isNumber(id))
-    await lock(req, sql`select id from ${tableOf(slug)} where id = ${Number(id)} for update`)
+  const number = numberOf(id)
+  if (number !== undefined) await lock(req, sql`${rowOf(slug, number)} for update`)
 }
 
 /** The same for a setting, which has no row to lock before its first save. */
