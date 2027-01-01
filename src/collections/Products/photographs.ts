@@ -14,11 +14,13 @@ const SHOWS = [
   { label: "In its setting", value: "context" },
 ] as const
 
-const onlyOneMain: ArrayField["validate"] = (rows) => {
+const onlyOneMain: ArrayField["validate"] = (given) => {
+  // A form gives the number of its rows, 0, in the place of an empty list.
+  const rows: unknown[] = Array.isArray(given) ? given : []
   const isMain = (row: unknown) =>
     typeof row === "object" && row !== null && "main" in row && row.main === true
   return (
-    (rows ?? []).filter(isMain).length <= 1 ||
+    rows.filter(isMain).length <= 1 ||
     "Two photographs are marked as the main one. Take the mark off one of them."
   )
 }
