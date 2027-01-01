@@ -4,12 +4,12 @@ The whole design of this store is drawn. The working store follows it closely. W
 
 ## Where the design is
 
-**The canvas "The whole store, with the fixes": [claude.ai/artifact/FkctXfcjqZ6NE1i1XbAz97](https://claude.ai/artifact/FkctXfcjqZ6NE1i1XbAz97)**
+**The canvas "The whole store, with the fixes": [claude.ai/artifact/2uYdQPAeSoqDvwBXjvE1oE](https://claude.ai/artifact/2uYdQPAeSoqDvwBXjvE1oE)**
 
 - It holds every page's layout, sizes, type, colours, words, states, components and movements, on a laptop and on a phone, and in some places on a tablet, on a phone held sideways and with large text.
-- It has 302 boards. 276 are screens of the store and 12 are live parts, which answer to a press as the store must. [The list below](#the-drawings-of-each-step) gives each one to its step. The others say where every interface gap is fixed, and show what the forms in the admin panel do.
+- It has 304 boards. 278 are screens of the store and 12 are live parts, which answer to a press as the store must. [The list below](#the-drawings-of-each-step) gives each one to its step. The others say where every interface gap is fixed, and show what the forms in the admin panel do.
 - It is private: it opens for the store owner's Claude account, and for whom they invite. A Claude session on that account reads a drawing as the file `project/<Drawing>.dc.html` of that artifact.
-- This list was made from version `1798752854-751f`, of 1 January 2027. A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
+- This list holds every drawing of version `1798807191-0536`, of 1 January 2027. A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
 - The festival homes are on a canvas of their own and wait for later, as [their rules](../later/festival-heroes.md) do.
 
 ## The rules
@@ -379,6 +379,8 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `ReviewsOtherPiecesPhone`     | A saree nobody has reviewed yet, on a phone           | 390 × 4,464   | –       |
 | `ReviewPhotoLaptop`           | A buyer's photograph, opened, on a laptop             | 1,440 × 900   | –       |
 | `ReviewPhotoPhone`            | A buyer's photograph, opened, on a phone              | 390 × 844     | –       |
+| `ReviewPhotoLongLaptop`       | A long review over a buyer's photograph, on a laptop  | 1,440 × 900   | –       |
+| `ReviewPhotoLongPhone`        | A long review over a buyer's photograph, on a phone   | 390 × 844     | –       |
 | `ReviewWriteStartPhone`       | A review as it opens, on a phone                      | 390 × 2,281   | –       |
 | `ReviewWriteWrongPhone`       | A review that can't go yet, on a phone                | 390 × 2,787   | –       |
 | `ReviewWriteWrongLaptop`      | A review that can't go yet, on a laptop               | 1,440 × 2,069 | –       |

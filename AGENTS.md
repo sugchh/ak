@@ -7,7 +7,7 @@ Don't use Storybook here, even though `~/Code/dev/artisankatha` does.
 - `CONSTRAINTS.md` is the bar for every pull request. Meet it as written. When a change can't, say so and stop.
 - `CODING_STANDARDS.md` holds the judgement rules: code keeps to them, and a review applies them.
 - `docs/spec/README.md`, then the file of the step you build.
-- `docs/spec/design.md` before you build or change anything a shopper sees. It says where the approved design is, and the store follows it.
+- `docs/spec/design.md` before you build or change anything a shopper sees. The approved design is the canvas <https://claude.ai/artifact/2uYdQPAeSoqDvwBXjvE1oE>, and the store follows it. That file says how to read it, and which drawings belong to which step.
 - `docs/from-ak-labs.md`, for the ticket you build: the store's own code and test cases that wait in the old repo, `sugchh/ak-labs`, until their page is built. Fetch them, and don't write them again.
 
 ### Payload's own templates
