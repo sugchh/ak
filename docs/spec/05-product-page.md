@@ -22,7 +22,6 @@ The delivery check on this page comes with step 9.
 - **PRD-9** The batch line reads "Yours will look almost the same, with small differences." It shows only while two or more can be bought, so a sold product doesn't have it. The first photograph's caption is "The main photo." Fixes: G86. Interface gap 62.
 - **PRD-10** While a price is missing or 0, search engines are told no price and no stock. Such a product is hidden anyway (CAT-8), so this is a second guard. Fixes: G97.
 - **PRD-11** A saree's facts give its length in metres, such as "5.5 m", and say whether a blouse piece is included.
-- **PRD-38** A product's own page never says when it arrived. It has no "Unpacked 21 Dec", "Arrived 21 Dec", "New in" or other arrival tag: not beside the name or the price, in the facts, in the buy bar or on the full-screen photograph. The day is a badge of product cards alone (HOM-13, LST-13), so on this page only the cards of Similar pieces may carry it. The store owner chose this on 2 January 2027.
 
 ## Pressing Add to bag
 
