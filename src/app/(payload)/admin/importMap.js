@@ -1,5 +1,6 @@
 import { RefusedReasons as RefusedReasons_f27a27aa47bb2e599f3852313577a3d1 } from '@/components/feedback/refused-reasons'
 import { OpenField as OpenField_c23ffc096b4e1f1bfec730de1b34e77e } from '@/components/admin/open-field'
+import { UnsavedForm as UnsavedForm_702b557c9acdce3d106362780ba2f87f } from '@/components/admin/leave-guard'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -24,16 +25,22 @@ import { VerdictPanel as VerdictPanel_8649481239424c4d3f654ce3266ecf3a } from '@
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { RupeesCell as RupeesCell_1764411f123c014394f95bc639900af6 } from '@/components/admin/rupees-cell'
 import { RupeesField as RupeesField_7a9af4f41181129889e192b25a69b22c } from '@/components/admin/rupees-field'
+import { SkuOffer as SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
 import { VerdictCell as VerdictCell_c17ee8d8f986d380f44562c7d32528c1 } from '@/components/admin/verdict-cell'
+import { CopyFrom as CopyFrom_47c5d2e98b1b1d06f54ed66e34da1544 } from '@/components/admin/copy-from'
+import { AddressOffer as AddressOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
+import { StockHints as StockHints_3e5b90dcdf8044801cd6131dc5c4f224 } from '@/components/admin/stock-hints'
 import { LightWeight as LightWeight_8b599de9ad7f90b807249d9f093b7acd } from '@/components/admin/light-weight'
 import { ListWays as ListWays_9a7821b5b80d541f080689b16e24da1c } from '@/components/admin/list-ways'
 import { HiddenProducts as HiddenProducts_7040841add778d8580c6d0e74f76a42c } from '@/components/admin/hidden-products'
+import { LeaveGuard as LeaveGuard_702b557c9acdce3d106362780ba2f87f } from '@/components/admin/leave-guard'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
   "@/components/feedback/refused-reasons#RefusedReasons": RefusedReasons_f27a27aa47bb2e599f3852313577a3d1,
   "@/components/admin/open-field#OpenField": OpenField_c23ffc096b4e1f1bfec730de1b34e77e,
+  "@/components/admin/leave-guard#UnsavedForm": UnsavedForm_702b557c9acdce3d106362780ba2f87f,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -58,9 +65,14 @@ export const importMap = {
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
   "@/components/admin/rupees-cell#RupeesCell": RupeesCell_1764411f123c014394f95bc639900af6,
   "@/components/admin/rupees-field#RupeesField": RupeesField_7a9af4f41181129889e192b25a69b22c,
+  "@/components/admin/offers#SkuOffer": SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
   "@/components/admin/verdict-cell#VerdictCell": VerdictCell_c17ee8d8f986d380f44562c7d32528c1,
+  "@/components/admin/copy-from#CopyFrom": CopyFrom_47c5d2e98b1b1d06f54ed66e34da1544,
+  "@/components/admin/offers#AddressOffer": AddressOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
+  "@/components/admin/stock-hints#StockHints": StockHints_3e5b90dcdf8044801cd6131dc5c4f224,
   "@/components/admin/light-weight#LightWeight": LightWeight_8b599de9ad7f90b807249d9f093b7acd,
   "@/components/admin/list-ways#ListWays": ListWays_9a7821b5b80d541f080689b16e24da1c,
   "@/components/admin/hidden-products#HiddenProducts": HiddenProducts_7040841add778d8580c6d0e74f76a42c,
+  "@/components/admin/leave-guard#LeaveGuard": LeaveGuard_702b557c9acdce3d106362780ba2f87f,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

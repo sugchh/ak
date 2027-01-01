@@ -253,6 +253,7 @@ function judgeSelling({ id, gstClass, hsCode, parcel }: Product): Finding[] {
 /** Every finding, in the order of the form. */
 function judge(product: Product): Finding[] {
   const { needs, notes } = formOf("products", product.id)
+  const { makingMethod } = product
   const by = backingOf(product)
   const lacksLoom = by.claims.has("handwoven") && !by.hasLoom
   return [
@@ -263,7 +264,16 @@ function judge(product: Product): Finding[] {
     judgePhotographs(product, by),
     needs("district", wordsProblem(product.district)),
     needs("state", !product.state && MISSING),
-    needs("materials", !product.materials?.some(isRead) && MISSING),
+    needs(
+      "materials",
+      !product.materials?.some(isRead) && MISSING,
+      ...(product.materials ?? []).filter(isRead).flatMap(({ title }) => claimsIn(title, by))
+    ),
+    // Its loom is asked for by itself.
+    needs(
+      "makingMethod",
+      ...(isRead(makingMethod) ? claimsIn(makingMethod.title, { ...by, hasLoom: true }) : [])
+    ),
     judgeSizes(product, by),
     needs(
       "otherFacts",

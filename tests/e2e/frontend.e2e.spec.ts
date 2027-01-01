@@ -27,11 +27,12 @@ test.describe("Admins", () => {
   test.beforeEach(({ page, admin }) => login({ page, user: admin }))
 
   test("can update and view prices on products", async ({ page }) => {
-    await page.goto("/admin/collections/products")
+    // The list opens on the newest, and other cases make products meanwhile.
+    await page.goto("/admin/collections/products?search=Test Product")
     const testProductLink = page.getByRole("link", { name: "Test Product", exact: true })
     await testProductLink.click()
 
-    const productDetailsButton = page.getByRole("button", { name: "Product Details" })
+    const productDetailsButton = page.getByRole("button", { name: "Price, stock and parcel" })
     await productDetailsButton.click()
 
     const priceInput = page.getByLabel("Price, ₹")
@@ -58,23 +59,16 @@ test.describe("Admins", () => {
     await page.goto("/admin/collections/products/create")
     const titleInput = page.locator("input#field-title")
     await titleInput.fill("New Product with Variants")
+    await saveFirstDraft(page)
     const slugInput = page.locator("input#field-slug")
     await expect(slugInput).toHaveValue("new-product-with-variants")
     await page.getByRole("button", { name: "Add Photograph" }).click()
     const chooseFromExistingButton = page.getByRole("button", { name: "Choose from existing" })
     await chooseFromExistingButton.click()
     const firstFileButton = page.locator("button.default-cell__first-cell").first()
-    // The draft saves itself as it is filled in, and what is typed on top of a save can be lost. So the
-    // case goes on, as a person would, once a save holds the photograph.
-    const saved = page.waitForResponse(async (answer) => {
-      if (!answer.url().includes("autosave=true")) return false
-      const { doc } = await answer.json()
-      return Boolean(doc?.photographs?.[0]?.image)
-    })
     await firstFileButton.click()
-    await saved
 
-    const productDetailsButton = page.getByRole("button", { name: "Product Details" })
+    const productDetailsButton = page.getByRole("button", { name: "Price, stock and parcel" })
     await productDetailsButton.click()
 
     const enableVariantsCheckbox = page.locator("input#field-enableVariants")
@@ -122,6 +116,12 @@ test.describe("Admins", () => {
     expect((await (await request.get(found)).json()).docs).toEqual([])
   })
 
+  /** Presses Save Draft in the form of a new product: one saves on a press alone (CAT-61), and gets its address by it. */
+  async function saveFirstDraft(page: Page) {
+    await page.getByRole("button", { name: "Save Draft" }).click()
+    await expect(page).toHaveURL(/\/products\/\d+$/)
+  }
+
   /** Chooses a document in a field of the form, by its name. */
   async function choose(page: Page, field: string, name: string) {
     const select = page.locator(`#field-${field}`)
@@ -140,6 +140,7 @@ test.describe("Admins", () => {
     const address = `/products/${title.toLowerCase().replaceAll(" ", "-")}`
     await page.goto("/admin/collections/products/create")
     await page.locator("input#field-title").fill(title)
+    await saveFirstDraft(page)
     await expect(page.locator("input#field-slug")).toHaveValue(address.replace("/products/", ""))
     await choose(page, "craft", "Kantha")
     await choose(page, "itemType", "Diary")
@@ -147,7 +148,7 @@ test.describe("Admins", () => {
     await page.getByRole("button", { name: "Add Photograph" }).click()
     await page.getByRole("button", { name: "Choose from existing" }).click()
     await page.locator("button.default-cell__first-cell").first().click()
-    await page.getByRole("button", { name: "Product Details" }).click()
+    await page.getByRole("button", { name: "Price, stock and parcel" }).click()
     const price = page.getByLabel("Price, ₹")
     // As a person types it, and then as the field writes it.
     await price.pressSequentially("1499")
@@ -155,7 +156,8 @@ test.describe("Admins", () => {
     await expect(price).toHaveValue("1,499")
     await page.locator("input#field-inventory").fill("2")
 
-    // The form saves its draft by itself, and no shopper sees that.
+    // No shopper sees a draft that is saved.
+    await page.getByRole("button", { name: "Save Draft" }).click()
     const draft = async () => {
       const { id } = { id: page.url().split("/").at(-1) }
       return (await page.request.get(`/api/products/${id}?draft=true&depth=0`)).json()
@@ -193,9 +195,9 @@ test.describe("Admins", () => {
   test("the form refuses a price that is negative, has three decimals or is above ₹10,00,000, and rounds none", async ({
     page,
   }) => {
-    await page.goto("/admin/collections/products")
+    await page.goto("/admin/collections/products?search=Apron")
     await page.getByRole("link", { name: "Apron", exact: true }).click()
-    await page.getByRole("button", { name: "Product Details" }).click()
+    await page.getByRole("button", { name: "Price, stock and parcel" }).click()
     const price = page.getByLabel("Price, ₹")
     await expect(price).toHaveValue("3,000")
     const button = page.locator("#action-save")
@@ -206,7 +208,8 @@ test.describe("Admins", () => {
     ] as const) {
       await price.fill(typed)
       await button.click()
-      await expect(page.getByText(reason), typed).toBeVisible()
+      // Beside the field. The list over the form says it too, after the field's name.
+      await expect(page.getByText(reason, { exact: true }), typed).toBeVisible()
       // What was typed stays, to be mended.
       await expect(price).toHaveValue(typed)
     }

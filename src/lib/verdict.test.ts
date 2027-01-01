@@ -320,6 +320,17 @@ describe("a claim", () => {
     ])
   })
 
+  it("in the name of a material or a making method is backed by what that one says of itself", () => {
+    const makingMethod = { ...material("Hand painted and gilded"), claims: [] }
+    expect(needsOf({ materials: [material("Silk")], makingMethod })).toEqual([
+      ["materials", "says “Silk”, which needs a silk material"],
+      ["makingMethod", "says “Hand painted”, which needs a making method that is hand painted"],
+    ])
+    const materials = [material("Silk", ["silk"])]
+    const backed = { ...makingMethod, claims: ["hand_painted" as const] }
+    expect(needsOf({ materials, makingMethod: backed })).toEqual([])
+  })
+
   it("isn't made of what the parcel doesn't hold, nor of what the product is kept in or cleaned with", () => {
     const care = "Wipe it with a soft cotton cloth, and keep it in a jute bag."
     expect(needsOf({ notIncluded: ["silk cushion", "antique vase"], care })).toEqual([])

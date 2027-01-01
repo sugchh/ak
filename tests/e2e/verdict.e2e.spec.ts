@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import type { Locator } from "@playwright/test"
 
 import { photograph } from "../stack/photograph.mjs"
-import { diaryOf, expect, signIn, test, type Page } from "./fixtures"
+import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
 
 // What the admin panel tells the store owner of a product: whether shoppers see it, what it still needs, and where
 // that is filled in (CAT-8 to CAT-14). tests/int/told.int.spec.ts has its words, and each case here makes its own
@@ -153,12 +153,9 @@ test("an option is named by its value, and mended in the drawer that a press ope
   const colour = await save(page, "variantTypes", { name, label: "Colour" })
   const { id, form } = await product(page, { enableVariants: true, variantTypes: [colour] })
   const options: number[] = []
-  for (const [label, sku] of [
-    ["Crimson", "KANTHA-DIA-701"],
-    ["Indigo", "KANTHA-DIA-702"],
-  ] as const) {
+  for (const label of ["Crimson", "Indigo"]) {
     const value = await save(page, "variantOptions", { label, value: label, variantType: colour })
-    const sold = { inventory: 2, priceInINR: label === "Crimson" ? 0 : 50000, sku }
+    const sold = { inventory: 2, priceInINR: label === "Crimson" ? 0 : 50000, sku: ownSku() }
     const data = { product: id, options: [value], ...sold, _status: "published" }
     options.push(await save(page, "variants", data))
   }

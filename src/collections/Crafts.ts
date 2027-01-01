@@ -4,6 +4,7 @@ import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
 import { capitals } from "@/fields/letters"
 import { validateAddress } from "@/fields/link"
+import { shown } from "@/fields/shown"
 import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import type { Craft } from "@/payload-types"
@@ -54,6 +55,7 @@ export const Crafts: CollectionConfig = {
     },
     capitals({
       name: "skuWord",
+      what: "word",
       label: "Word for SKUs",
       description:
         "What the SKU of each of its products starts with, such as KANTHA in KANTHA-SAR-001.",
@@ -69,7 +71,10 @@ export const Crafts: CollectionConfig = {
     {
       name: "summary",
       type: "textarea",
-      admin: { description: "What the craft is, in one sentence." },
+      ...shown(
+        "Shown on Crafts of India, under the craft's name: what the craft is, in one sentence.",
+        160
+      ),
       required: true,
     },
     { name: "story", type: "richText" },

@@ -39,6 +39,7 @@ describe("the addresses that a product could have, the best first", () => {
       ["The weaver’s “blue” bag", "the-weavers-blue-bag"],
     ] as const)
       expect(first(1, { ...kantha, title }), title).toEqual([address])
+    for (const none of ["", " – "]) expect(first(1, { ...kantha, title: none }), none).toEqual([])
   })
 
   it("take the craft, the item type and the SKU's number, one after the other, and none that the title says", () => {
@@ -68,7 +69,9 @@ describe("the addresses that a product could have, the best first", () => {
     ])
     // What is left of it says too little by itself.
     expect(first(1, { ...kantha, title: "নকশি stole" })).toEqual(["stole-kantha-saree"])
-    expect(first(3, { title: "কাঁথা", craft: null, itemType: null, sku: null })).toEqual([])
+    // Until more is known of it, so that no save is refused for want of an address.
+    const alone = { title: "কাঁথা", craft: null, itemType: null, sku: null }
+    expect(first(3, alone)).toEqual(["piece", "piece-2", "piece-3"])
   })
 
   it("are 100 characters at most, cut between two words", () => {

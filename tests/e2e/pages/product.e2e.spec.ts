@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test"
 
-import { diaryOf, expect, signIn, test, type Page } from "../fixtures"
+import { diaryOf, expect, ownSku, signIn, test, type Page } from "../fixtures"
 import { photograph } from "../../stack/photograph.mjs"
 import { KEYS } from "../../stack/settings.mjs"
 import { heard, listen, storeFaultsOf, waitForStillPage } from "./checks"
@@ -212,7 +212,7 @@ test("stands with a name alone, sold, made to order, and with three times as muc
   ] as const) {
     const name = `state-${made.length}-${isMobile ? "phone" : "laptop"}`
     const saved = await owner.request.post("/api/products", {
-      data: { ...data, slug: name, _status: "published" },
+      data: { ...data, slug: name, sku: ownSku(), _status: "published" },
     })
     await expect(saved).toBeOK()
     made.push((await saved.json()).doc.id)
@@ -256,12 +256,12 @@ test("a product with options has the price of the first that is left, and never 
     priceInINR: 500000,
     _status: "published",
   })
-  for (const [label, inventory, priceInINR, sku] of [
-    ["Included", 0, 380000, "KANTHA-DIA-801"],
-    ["Not included", 2, 330000, "KANTHA-DIA-802"],
+  for (const [label, inventory, priceInINR] of [
+    ["Included", 0, 380000],
+    ["Not included", 2, 330000],
   ] as const) {
     const option = await save("variantOptions", { label, value: label, variantType })
-    const sold = { inventory, priceInINR, sku, _status: "published" }
+    const sold = { inventory, priceInINR, sku: ownSku(), _status: "published" }
     await save("variants", { product, options: [option], ...sold })
   }
   await page.goto(`/products/${slug}`)

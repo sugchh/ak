@@ -1,0 +1,17 @@
+/* What the store says and offers under a field of a product's form, in the admin panel's own colours and spaces. */
+.hint p {
+  margin: calc(var(--base) * 0.25) 0 0;
+}
+
+.offer {
+  margin-top: calc(var(--base) * 0.25);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}

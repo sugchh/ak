@@ -1,0 +1,221 @@
+import { randomUUID } from "node:crypto"
+
+import { expect, signIn, test, type Page } from "./fixtures"
+import { openForm, saved } from "./panel"
+
+// The question before a form of the admin panel is left with something unsaved (CAT-21), by each way out of it. Each
+// case has documents of its own.
+
+test.beforeEach(({ page, admin }) => signIn(page, admin))
+
+const word = () => randomUUID().slice(0, 8)
+const question = (page: Page) =>
+  page.getByRole("dialog").filter({ hasText: "Your changes have not been saved" })
+const stay = (page: Page) => question(page).getByRole("button", { name: "Stay on this page" })
+const leave = (page: Page) => question(page).getByRole("button", { name: "Leave anyway" })
+const title = (page: Page) => page.locator("input#field-title")
+/** A step in the tab's history, as its button takes it. Playwright's own waits for a page that may not come. */
+const step = (page: Page, by: -1 | 1) => page.evaluate((way) => history.go(way), by)
+
+/** A product as a draft with its title alone, in a list of its own, which is where Back leads from its form. */
+async function openFromList(page: Page) {
+  const name = `Left ${word()}`
+  await saved(page, "products?draft=true", { title: name, _status: "draft" })
+  await page.goto(`/admin/collections/products?search=${name.replace(" ", "+")}`)
+  await page.getByRole("link", { name }).click()
+  await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
+  await expect(title(page)).toHaveValue(name)
+  return name
+}
+
+test("Back and Forward ask first, and the form keeps what was typed until somebody agrees", async ({
+  page,
+}) => {
+  const name = await openFromList(page)
+  const form = page.url()
+  // Nothing is lost here, so nothing is asked.
+  await step(page, -1)
+  await expect(page).toHaveURL(/\/products\?/)
+  await page.getByRole("link", { name }).click()
+  await expect(title(page)).toHaveValue(name)
+  await page.getByRole("link", { name: "Materials", exact: true }).click()
+  await expect(page).toHaveURL(/\/materials/)
+  await step(page, -1)
+  await expect(title(page)).toHaveValue(name)
+
+  await title(page).fill("Typed and not saved")
+  for (const way of [-1, 1] as const) {
+    await step(page, way)
+    await expect(question(page)).toBeVisible()
+    await stay(page).click()
+    await expect(question(page)).toBeHidden()
+    await expect(page).toHaveURL(form)
+    await expect(title(page)).toHaveValue("Typed and not saved")
+  }
+  // Twice in a row is one question, and Esc is the answer that loses nothing.
+  await step(page, -1)
+  await expect(question(page)).toBeVisible()
+  await step(page, -1)
+  await page.keyboard.press("Escape")
+  await expect(question(page)).toBeHidden()
+  await expect(title(page)).toHaveValue("Typed and not saved")
+
+  await step(page, 1)
+  await leave(page).click()
+  await expect(page).toHaveURL(/\/materials/)
+  await expect(title(page)).toHaveCount(0)
+  await step(page, -1)
+  await expect(title(page)).toHaveValue(name)
+  await title(page).fill("Typed again")
+  await step(page, -1)
+  await leave(page).click()
+  await expect(page).toHaveURL(/\/products\?/)
+  await expect(page.getByRole("link", { name })).toBeVisible()
+})
+
+test("a reload and a closed tab ask in the browser's own words, and only while something is unsaved", async ({
+  page,
+}) => {
+  await openFromList(page)
+  const asked: string[] = []
+  page.on("dialog", async (dialog) => {
+    asked.push(dialog.type())
+    await dialog.dismiss()
+  })
+  await title(page).fill("Typed and not saved")
+  await page.evaluate(() => location.reload())
+  await expect.poll(() => asked).toEqual(["beforeunload"])
+  await page.close({ runBeforeUnload: true })
+  await expect.poll(() => asked).toEqual(["beforeunload", "beforeunload"])
+  expect(page.isClosed()).toBe(false)
+  await expect(title(page)).toHaveValue("Typed and not saved")
+
+  await page.locator("#action-save-draft").click()
+  await expect(page.getByText(/^Saved as a draft|^Saved, but/)).toBeVisible()
+  await page.close({ runBeforeUnload: true })
+  await expect.poll(() => page.isClosed()).toBe(true)
+  expect(asked).toHaveLength(2)
+})
+
+test("a drawer asks by every way out of it, and the form under it keeps its own", async ({
+  page,
+}) => {
+  const { id } = await saved(page, "products?draft=true", { title: `Under ${word()}` })
+  await openForm(page, `collections/products/${id}`)
+  await title(page).fill("Typed under it")
+  await page.getByRole("button", { name: "Facts", exact: true }).click()
+  const add = page.locator("#field-materials").getByRole("button", { name: /Add new/i })
+  const drawer = page.locator("dialog.doc-drawer")
+  const name = drawer.locator("input#field-title")
+
+  // Untouched, it closes at once.
+  await add.click()
+  await expect(name).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(drawer).toHaveCount(0)
+
+  await add.click()
+  await name.fill("Shola pith")
+  // An open list of choices takes the key for itself.
+  await drawer.locator("#field-claims input").first().click()
+  await expect(drawer.locator(".rs__menu")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(drawer.locator(".rs__menu")).toHaveCount(0)
+  await expect(question(page)).toBeHidden()
+
+  const ways: Record<string, () => Promise<void>> = {
+    Esc: () => page.keyboard.press("Escape"),
+    "a press beside it": () => page.mouse.click(8, 400),
+    "its cross": () => drawer.locator(".doc-drawer__header-close").click(),
+    Back: () => step(page, -1),
+  }
+  for (const [way, go] of Object.entries(ways)) {
+    await go()
+    await expect(question(page), way).toBeVisible()
+    await expect(question(page), way).toHaveCount(1)
+    await stay(page).click()
+    await expect(question(page), way).toBeHidden()
+    await expect(name, way).toHaveValue("Shola pith")
+  }
+  await page.keyboard.press("Escape")
+  await leave(page).click()
+  await expect(drawer).toHaveCount(0)
+  await expect(title(page)).toHaveValue("Typed under it")
+  const found = await page.request.get("/api/materials?where[title][equals]=Shola pith")
+  expect((await found.json()).docs).toEqual([])
+})
+
+test("a new document in the place of the one in a drawer asks first", async ({ page }) => {
+  const { id } = await saved(page, "products?draft=true", { title: `Under ${word()}` })
+  await openForm(page, `collections/products/${id}`)
+  await page.getByRole("button", { name: "Facts", exact: true }).click()
+  await page
+    .locator("#field-materials")
+    .getByRole("button", { name: /Add new/i })
+    .click()
+  const drawer = page.locator("dialog.doc-drawer")
+  const name = drawer.locator("input#field-title")
+  await name.fill(`Clay ${word()}`)
+  await drawer.locator("#action-save").click()
+  // The form stays open on what it has made, with its own menu.
+  await expect(drawer.locator(".doc-controls__dots")).toBeVisible()
+  await name.fill("Terracotta")
+  await drawer.locator(".doc-controls__dots").click()
+  await page.locator("button#action-create").click()
+  await stay(page).click()
+  await expect(name).toHaveValue("Terracotta")
+  await drawer.locator(".doc-controls__dots").click()
+  await page.locator("button#action-create").click()
+  await leave(page).click()
+  await expect(name).toHaveValue("")
+})
+
+// It saves itself half a second after a pause, so this is what it couldn't save.
+test("a form that saves itself asks too, while the store doesn't take what was typed", async ({
+  page,
+}) => {
+  const name = `Saves itself ${word()}`
+  const { id } = await saved(page, "pages", {
+    title: name,
+    hero: { type: "none" },
+    layout: [{ blockType: "content" }],
+    _status: "published",
+  })
+  await page.goto("/admin/collections/pages")
+  await page.getByRole("link", { name }).click()
+  await expect(title(page)).toHaveValue(name)
+  await page.route(/autosave=true/, (route) => route.abort())
+  await title(page).fill("Typed while the line was down")
+  await step(page, -1)
+  await stay(page).click()
+  await expect(title(page)).toHaveValue("Typed while the line was down")
+  await page.getByRole("link", { name: "Materials", exact: true }).click()
+  await expect(question(page)).toBeVisible()
+  await leave(page).click()
+  await expect(page).toHaveURL(/\/materials/)
+  await page.request.delete(`/api/pages/${id}`)
+})
+
+// A form that says nothing of itself: Payload's own for several documents at once.
+test("what was typed for several products at once isn't lost by a press of Esc", async ({
+  page,
+}) => {
+  const name = `Several ${word()}`
+  for (const each of ["one", "two"])
+    await saved(page, "products?draft=true", { title: `${name} ${each}`, _status: "draft" })
+  await page.goto(`/admin/collections/products?search=${name.replace(" ", "+")}`)
+  await expect(page.locator("tbody tr")).toHaveCount(2)
+  await page.locator("thead input[type=checkbox]").check()
+  await page.getByRole("button", { name: "Edit", exact: true }).click()
+  const drawer = page.locator("dialog.drawer")
+  await drawer.locator(".field-select input").first().click()
+  await drawer.getByText("Subtitle", { exact: true }).click()
+  const subtitle = drawer.locator("input#field-subtitle")
+  await subtitle.fill("Typed for both")
+  await page.keyboard.press("Escape")
+  await stay(page).click()
+  await expect(subtitle).toHaveValue("Typed for both")
+  await page.keyboard.press("Escape")
+  await leave(page).click()
+  await expect(drawer).toHaveCount(0)
+})

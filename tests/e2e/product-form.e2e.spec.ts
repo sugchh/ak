@@ -1,0 +1,347 @@
+import { randomUUID } from "node:crypto"
+
+import { photograph } from "../stack/photograph.mjs"
+import { diaryOf, expect, signIn, test, type Page } from "./fixtures"
+import { openForm, saved } from "./panel"
+
+// How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
+// CAT-27, CAT-28, CAT-52 and CAT-53). Each case has products of its own.
+
+test.beforeEach(({ page, admin }) => signIn(page, admin))
+
+const word = () => randomUUID().slice(0, 8)
+/** Three capitals of its own, made of a word's digits, for a code that no other case has. */
+const capitals = (from: string) =>
+  from.slice(0, 3).replace(/./g, (digit) => "ABCDEFGHIJKLMNOP".charAt(parseInt(digit, 16)))
+const title = (page: Page) => page.locator("input#field-title")
+const sku = (page: Page) => page.locator("input#field-sku")
+const address = (page: Page) => page.locator("input#field-slug")
+const publish = (page: Page) => page.locator("#action-save").click()
+const tab = (page: Page, name: string) =>
+  page.locator(".tabs-field__tab-button").filter({ hasText: name }).first().click()
+
+/** Chooses a document in a field of the form, by its name. */
+async function choose(page: Page, field: string, name: string) {
+  const select = page.locator(`#field-${field}`)
+  await select.locator("input").first().fill(name)
+  await select.locator(".rs__option").getByText(name, { exact: true }).click()
+  await expect(select).toContainText(name)
+}
+/** A craft and an item type that no other case has products of. */
+async function lists(page: Page) {
+  const name = word()
+  const code = capitals(name)
+  const craft = { title: `Craft ${name}`, skuWord: `C${code}`, place: "Birbhum", summary: "One." }
+  const itemType = { title: `Type ${name}`, plural: "types", skuCode: code }
+  const made = { ...craft, slug: `craft-${name}`, thread: "running_stitch", _status: "published" }
+  return {
+    craft: (await saved(page, "crafts", made)).id,
+    itemType: (await saved(page, "itemTypes", { ...itemType, slug: `type-${name}` })).id,
+    names: { craft: craft.title, itemType: itemType.title },
+    start: `C${code}-${code}`,
+  }
+}
+const kept = async (page: Page, id: number) =>
+  (await page.request.get(`/api/products/${id}?depth=0&draft=true`)).json()
+
+// The ticket's own words: a new product goes on sale with one save (CAT-15, CAT-17 to CAT-19).
+test("a new product goes on sale with one save of one form", async ({ page, browser }) => {
+  test.setTimeout(120_000)
+  const made = await lists(page)
+  const name = `Indigo Runner ${word()}`
+  const saves: string[] = []
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url())
+    if (request.method() !== "GET" && /^\/api\/(products|variants)/.test(pathname))
+      saves.push(`${request.method()} ${pathname}`)
+  })
+  await openForm(page, "collections/products/create")
+  await title(page).fill(name)
+  const slug = name.toLowerCase().replaceAll(" ", "-")
+  await expect(address(page)).toHaveValue(slug)
+  await choose(page, "craft", made.names.craft)
+  await choose(page, "itemType", made.names.itemType)
+  await expect(sku(page)).toHaveValue(`${made.start}-001`)
+  await choose(page, "category", "Home and living")
+
+  await page.getByRole("button", { name: "Add Photograph" }).click()
+  await page.getByRole("button", { name: "Create New", exact: true }).click()
+  const drawer = page.locator("dialog.doc-drawer")
+  const file = { name: `${slug}.webp`, mimeType: "image/webp", buffer: await photograph(200) }
+  await drawer.locator('input[type="file"]').setInputFiles(file)
+  await drawer.locator("input#field-alt").fill("The runner, spread out")
+  await drawer.locator("#action-save").click()
+  await expect(drawer).toHaveCount(0)
+
+  await tab(page, "Facts")
+  await page.locator("input#field-district").fill("Birbhum")
+  await choose(page, "state", "West Bengal")
+  await choose(page, "materials", "Textile")
+  await page.getByRole("button", { name: "Add Item" }).click()
+  await page.locator("input#field-included__0__item").fill("runner")
+  // A size is in centimetres, and nobody types a unit (CAT-18).
+  await page.getByRole("button", { name: "Add Size" }).click()
+  await expect(page.getByLabel("In cm", { exact: true })).toBeVisible()
+  await choose(page, "sizes__0__measure", "Length")
+  await page.getByLabel("In cm", { exact: true }).fill("180")
+
+  await tab(page, "Price, stock and parcel")
+  await page.getByLabel("Price, ₹").fill("1,499")
+  // It is counted from the start (CAT-18).
+  const count = page.locator("input#field-inventory")
+  await expect(count).toHaveValue("0")
+  await count.fill("2")
+  await choose(page, "stockNature", "Small batch")
+  for (const [label, typed] of [
+    ["Weight in grams", "450"],
+    ["Length in cm", "30"],
+    ["Width in cm", "20"],
+    ["Height in cm", "5"],
+    ["HS code", "6304"],
+  ] as const)
+    await page.getByLabel(label, { exact: true }).fill(typed)
+  await choose(page, "gstClass", "5%")
+
+  await publish(page)
+  await expect(page.getByText("Saved. This product is on sale")).toBeVisible()
+  expect(saves).toEqual(["POST /api/products"])
+  const shopper = await (await browser.newContext()).newPage()
+  expect((await shopper.goto(`/products/${slug}`))?.status()).toBe(200)
+  await expect(shopper.getByRole("heading", { level: 1 })).toHaveText(name)
+  await expect(shopper.getByRole("main")).toContainText("₹1,499")
+})
+
+// CAT-19
+test("the SKU follows the craft and the item type until somebody types one, and keeps to its shape", async ({
+  page,
+}) => {
+  const [first, second] = [await lists(page), await lists(page)]
+  await openForm(page, "collections/products/create")
+  await title(page).fill(`Numbered ${word()}`)
+  await choose(page, "craft", first.names.craft)
+  await expect(sku(page)).toHaveValue("")
+  await choose(page, "itemType", first.names.itemType)
+  await expect(sku(page)).toHaveValue(`${first.start}-001`)
+  await choose(page, "craft", second.names.craft)
+  const mixed = `${second.start.split("-")[0]}-${first.start.split("-")[1]}`
+  await expect(sku(page)).toHaveValue(`${mixed}-001`)
+
+  await sku(page).fill("RUNNER 12")
+  const field = page.locator(".field-type.text").filter({ has: sku(page) })
+  await expect(field.getByRole("button", { name: `Use ${mixed}-001` })).toBeVisible()
+  await publish(page)
+  await expect(
+    field.getByText("Type it as CRAFT-TYPE-NNN, in capitals, such as KANTHA-SAR-001.")
+  ).toBeVisible()
+  await expect(sku(page)).toHaveValue("RUNNER 12")
+  await field.getByRole("button", { name: `Use ${mixed}-001` }).click()
+  await expect(sku(page)).toHaveValue(`${mixed}-001`)
+  await publish(page)
+  await expect(page.getByText(/^Saved, but shoppers can’t see/)).toBeVisible()
+})
+
+// CAT-52
+test("a SKU that another product has is refused under its field, which names the product and offers the next", async ({
+  page,
+}) => {
+  const made = await lists(page)
+  const { craft, itemType, start } = made
+  const owner = `Owner ${word()}`
+  await saved(page, "products", { title: owner, craft, itemType, sku: `${start}-001` })
+  const { id } = await saved(page, "products", { title: `Late ${word()}`, craft, itemType })
+  await openForm(page, `collections/products/${id}`)
+  const field = page.locator(".field-type.text").filter({ has: sku(page) })
+  // A product that was there before is given none by itself, and its form is as it was saved.
+  await expect(field.getByRole("button", { name: `Use ${start}-002` })).toBeVisible()
+  await expect(sku(page)).toHaveValue("")
+  await sku(page).fill(`${start}-001`)
+  for (const button of ["#action-save-draft", "#action-save"]) {
+    await page.locator(button).click()
+    await expect(
+      field.getByText(`“${owner}” has this SKU already. Type another.`),
+      button
+    ).toBeVisible()
+  }
+  await field.getByRole("button", { name: `Use ${start}-002` }).click()
+  await publish(page)
+  await expect.poll(async () => (await kept(page, id)).sku).toBe(`${start}-002`)
+})
+
+// CAT-24
+test("a title that another product has is allowed, and the address takes what tells them apart", async ({
+  page,
+}) => {
+  const made = await lists(page)
+  const name = `Red birds ${word()}`
+  const slug = name.toLowerCase().replaceAll(" ", "-")
+  await saved(page, "products", { title: name, slug })
+  await openForm(page, "collections/products/create")
+  await title(page).fill(name)
+  await expect(address(page)).toHaveValue(`${slug}-2`)
+  await choose(page, "craft", made.names.craft)
+  const own = `${slug}-${made.names.craft.toLowerCase().replace(" ", "-")}`
+  await expect(address(page)).toHaveValue(own)
+  await title(page).fill("কাঁথা শাড়ি")
+  await expect(address(page)).toHaveValue(/^craft-\w+$/)
+  // What somebody types stays, whatever the title is then.
+  await address(page).fill(`typed-${slug}`)
+  await title(page).fill(name)
+  const offered = page.locator(".field-type.text").filter({ has: address(page) })
+  await expect(offered.getByRole("button", { name: `Use ${own}` })).toBeVisible()
+  await expect(address(page)).toHaveValue(`typed-${slug}`)
+  await publish(page)
+  await expect(page.getByText(/^Saved, but shoppers can’t see/)).toBeVisible()
+  await expect(address(page)).toHaveValue(`typed-${slug}`)
+  // Shoppers have had it from here on, so a new title leaves it alone.
+  await title(page).fill(`Another ${name}`)
+  await page.waitForTimeout(1_000)
+  await expect(address(page)).toHaveValue(`typed-${slug}`)
+  await expect(offered.getByRole("button", { name: /^Use / })).toHaveCount(0)
+})
+
+// CAT-20
+test("Copy from fills in what products of a craft share, and leaves what somebody typed", async ({
+  page,
+}) => {
+  const { craft, names } = await lists(page)
+  const method = await saved(page, "makingMethods", { title: `Method ${word()}` })
+  const { materials } = await diaryOf(page.request)
+  const shared = { craft, state: "in-wb", materials, gstClass: "flat_5" }
+  const first = `First ${word()}`
+  const second = `Second ${word()}`
+  await saved(page, "products", {
+    ...{ ...shared, title: first, district: "Bankura", makingMethod: method.id },
+    care: "Dust it with a dry brush.",
+  })
+  await saved(page, "products", { ...shared, title: second, district: "Birbhum" })
+  await openForm(page, "collections/products/create")
+  await title(page).fill(`Copied ${word()}`)
+  await choose(page, "craft", names.craft)
+  const copy = page.locator("#field-copyFrom")
+  await copy.locator("input").first().click()
+  // The newest first, and no product of another craft.
+  await expect(copy.locator(".rs__option")).toHaveText([second, first])
+  await copy.getByText(first, { exact: true }).click()
+  const says = page.locator(".copy-from").getByRole("status")
+  await expect(says).toHaveText(
+    `Copied from ${first}: District, State, Making method, Materials, GST class, Care.`
+  )
+  await tab(page, "Facts")
+  const district = page.locator("input#field-district")
+  await expect(district).toHaveValue("Bankura")
+  await expect(page.locator("#field-makingMethod")).toContainText(String(method["title"]))
+  await expect(page.locator("#field-materials")).toContainText("Textile")
+  await page.locator("textarea#field-care").fill("Typed by hand.")
+  // The wrong one was chosen: what it filled in gives way, and what was typed stays.
+  await choose(page, "copyFrom", second)
+  await expect(district).toHaveValue("Birbhum")
+  await expect(page.locator("#field-makingMethod")).not.toContainText(String(method["title"]))
+  await expect(page.locator("textarea#field-care")).toHaveValue("Typed by hand.")
+  await publish(page)
+  await expect(page.getByText(/^Saved, but shoppers can’t see/)).toBeVisible()
+  const id = Number(page.url().split("/").at(-1))
+  expect(await kept(page, id)).toMatchObject({
+    ...{ ...shared, district: "Birbhum", makingMethod: null },
+    care: "Typed by hand.",
+  })
+})
+
+test("a photograph's licence and credit are folded until somebody wants them", async ({ page }) => {
+  await openForm(page, "collections/products/create")
+  await page.getByRole("button", { name: "Add Photograph" }).click()
+  const licence = page.locator("input#field-photographs__0__licence")
+  await expect(page.getByText("Licence and credit")).toBeVisible()
+  await expect(licence).not.toBeInViewport()
+  await page
+    .locator(".collapsible")
+    .filter({ hasText: "Licence and credit" })
+    .last()
+    .locator(".collapsible__toggle")
+    .click()
+  await expect(licence).toBeVisible()
+  await expect(page.locator("input#field-photographs__0__credit")).toBeVisible()
+})
+
+// CAT-27 and CAT-28
+test("the stock nature says what its count means, and asks whether a batch of one was a single piece", async ({
+  page,
+}) => {
+  await openForm(page, "collections/products/create")
+  await tab(page, "Price, stock and parcel")
+  const field = page
+    .locator(".field-type.select")
+    .filter({ has: page.locator("#field-stockNature") })
+  const count = page.locator("input#field-inventory")
+  await choose(page, "stockNature", "Made to order")
+  await expect(field).toContainText("The stock count is how many orders the store takes.")
+  await choose(page, "stockNature", "Small batch")
+  await expect(field).not.toContainText("how many orders")
+  await count.fill("2")
+  await expect(field).not.toContainText("Was only one made?")
+  await count.fill("1")
+  await expect(field).toContainText("Was only one made?")
+  await field.getByRole("button", { name: "Make it One of a kind" }).click()
+  await expect(page.locator("#field-stockNature")).toContainText("One of a kind")
+  await expect(field).not.toContainText("Was only one made?")
+})
+
+// CAT-53
+test("a paste that is too long stays whole in its field, which says how long it may be", async ({
+  page,
+}) => {
+  await openForm(page, "collections/products/create")
+  const long = `Long ${word()} ${"and longer still ".repeat(300)}`.trim()
+  /** As the browser puts in what is pasted, and not as a script sets a value, which no limit of the field cuts. */
+  const paste = async (selector: string) => {
+    await page.locator(selector).focus()
+    await page.keyboard.insertText(long)
+  }
+  for (const [selector, most] of [
+    ["input#field-title", 120],
+    ["textarea#field-description", 2000],
+  ] as const) {
+    await paste(selector)
+    await expect(page.locator(selector)).toHaveValue(long)
+    const field = page
+      .locator(".field-type")
+      .filter({ has: page.locator(selector) })
+      .last()
+    await expect(field).toContainText(`Up to ${most} letters.`)
+  }
+  await publish(page)
+  for (const most of [120, 2000])
+    await expect(
+      page.getByText(`This value must be shorter than the max length of ${most} characters.`)
+    ).toBeVisible()
+  await expect(title(page)).toHaveValue(long)
+})
+
+// CAT-16
+test("the verdict and the store's own fields stand at the top, however long the product is", async ({
+  page,
+}) => {
+  const diary = await diaryOf(page.request)
+  const photographs = Array.from({ length: 12 }, () => diary.photographs[0])
+  const { id } = await saved(page, "products", {
+    ...{ ...diary, sku: null, title: `Long ${word()}`, slug: `long-${word()}`, photographs },
+  })
+  await openForm(page, `collections/products/${id}`)
+  const inView = async (selector: string) =>
+    expect(page.locator(selector).first(), selector).toBeInViewport({ ratio: 1 })
+  await inView(".verdict")
+  for (const field of ["craft", "itemType", "category", "sku"]) await inView(`#field-${field}`)
+  // Each tab starts at the top, and the photographs have no field of the store's under them.
+  await tab(page, "Facts")
+  for (const field of ["district", "state", "materials", "makingMethod"])
+    await inView(`#field-${field}`)
+  await tab(page, "Price, stock and parcel")
+  for (const field of [
+    "priceInINR",
+    "inventory",
+    "stockNature",
+    "parcel__grams",
+    "gstClass",
+    "hsCode",
+  ])
+    await inView(`#field-${field}`)
+})

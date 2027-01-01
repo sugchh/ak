@@ -34,16 +34,23 @@ const fileOf = async (name: string) => {
   return { name, data, mimetype: "image/webp", size: data.length }
 }
 
+/** Three capitals for the word of a product's own craft and the code of its item type, which no two share (CAT-52). */
+const lettersOf = (at: number) =>
+  [at / 676, at / 26, at].map((each) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ".charAt(each % 26)).join("")
+
 /** A whole product with a craft, a type, a category, a material, a method, a photograph and two options of its own. */
 async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
   made += 1
   const title = `Tray ${made}`
+  const letters = lettersOf(made)
+  const skus = `STALL${letters}-${letters}`
   const own = { title, slug: `tray-${made}` }
   const words = { place: "Birbhum, West Bengal", summary: "Trays." }
   const save = async (collection: "crafts" | "itemTypes" | "categories", data: object) =>
     (await payload.create({ collection, data: { ...own, ...data } as never, context })).id
-  const craft = await save("crafts", { skuWord: "STALL", thread: "running_stitch", ...words })
-  const itemType = await save("itemTypes", { plural: "trays", skuCode: "TRY" })
+  const skuWord = `STALL${letters}`
+  const craft = await save("crafts", { skuWord, thread: "running_stitch", ...words })
+  const itemType = await save("itemTypes", { plural: "trays", skuCode: letters })
   const category = await save("categories", {})
   const { id: material } = await payload.create({
     collection: "materials",
@@ -70,11 +77,13 @@ async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
       materials: [material],
       makingMethod: method,
       photographs: [{ image }],
+      sku: `${skus}-001`,
       ...more,
     }),
     context,
   })
-  return { id: product.id, slug: product.slug, craft, itemType, category, material, method, image }
+  const { id, slug } = product
+  return { id, slug, skus, craft, itemType, category, material, method, image }
 }
 type Own = Awaited<ReturnType<typeof ownProduct>>
 
@@ -85,17 +94,18 @@ async function ownWithOptions(more: Parameters<typeof productCalled>[1] = {}) {
     data: { name: "colour", label: "Colour" },
   })
   const product = await ownProduct({ enableVariants: true, variantTypes: [colour.id], ...more })
-  const sell = async (label: string) => {
+  const sell = async (label: string, number: string) => {
     const { id: value } = await payload.create({
       collection: "variantOptions",
       data: { label, value: label.toLowerCase(), variantType: colour.id },
       context,
     })
-    const data = optionOf(product.id, [value], { inventory: 1 })
+    const sku = `${product.skus}-${number}`
+    const data = optionOf(product.id, [value], { inventory: 1, sku })
     const { id } = await payload.create({ collection: "variants", data, context })
     return { id, value }
   }
-  return { ...product, red: await sell("Red"), blue: await sell("Blue") }
+  return { ...product, red: await sell("Red", "002"), blue: await sell("Blue", "003") }
 }
 
 /** Whether a stranger finds it, by every way in: each has to say the same. */
@@ -167,12 +177,13 @@ describe("a product that is whole", () => {
       [
         "what its material backs",
         says("A cotton tray."),
-        ({ material }) => change("materials")(material, { claims: [] }),
+        ({ material }) => change("materials")(material, { title: "Textile", claims: [] }),
       ],
       [
         "what its making method backs",
         says("A hand-painted tray."),
-        ({ method }) => change("makingMethods")(method, { claims: ["hand_carved"] }),
+        ({ method }) =>
+          change("makingMethods")(method, { title: "Hand carved", claims: ["hand_carved"] }),
       ],
     ]
     for (const [name, more, happens] of cases) {

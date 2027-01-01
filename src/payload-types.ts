@@ -272,13 +272,31 @@ export interface Order {
  */
 export interface Product {
   id: number;
+  /**
+   * Shown as the heading of the product's page, and on its card. Up to 120 letters.
+   */
   title: string;
+  craft?: (number | null) | Craft;
+  itemType?: (number | null) | ItemType;
+  category?: (number | null) | Category;
+  /**
+   * Shown on the product's page, under Seller details, as the piece's code. It is offered once the craft and the item type are chosen. Up to 18 letters.
+   */
+  sku?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  /**
+   * Where shoppers find the product, as in /products/indigo-saree. It is made from the title until you type another.
+   */
+  slug: string;
   /**
    * A short line under the title, such as: A many-coloured floral pallu on magenta. Leave it empty for none.
    */
   subtitle?: string | null;
   /**
-   * What a shopper sees and holds. An empty line starts a new paragraph.
+   * Shown on the product's page, under About this piece: what a shopper sees and holds. An empty line starts a new paragraph. Up to 2000 letters.
    */
   description?: string | null;
   /**
@@ -289,6 +307,14 @@ export interface Product {
         image: number | Media;
         shows?: ('full' | 'detail' | 'scale' | 'reverse' | 'label' | 'context') | null;
         variantOption?: (number | null) | VariantOption;
+        /**
+         * Only for a photograph that isn't the store's own, such as: CC BY-SA 4.0. Up to 200 letters.
+         */
+        licence?: string | null;
+        /**
+         * Who took it, as the licence asks for it to be written. Up to 200 letters.
+         */
+        credit?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -383,6 +409,10 @@ export interface Product {
   care?: string | null;
   stockNature?: ('one_of_a_kind' | 'small_batch' | 'assorted' | 'made_to_order') | null;
   /**
+   * The products of one craft that came on the same day are one batch.
+   */
+  arrivedOn?: string | null;
+  /**
    * What the shopper receives, since it differs from the photographs.
    */
   assortedNote?: string | null;
@@ -390,23 +420,11 @@ export interface Product {
     from?: number | null;
     to?: number | null;
   };
-  /**
-   * The products of one craft that came on the same day are one batch.
-   */
-  arrivedOn?: string | null;
   inventory?: number | null;
-  enableVariants?: boolean | null;
-  variantTypes?: (number | VariantType)[] | null;
-  variants?: {
-    docs?: (number | Variant)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
   /**
    * What a shopper pays, GST included.
    */
   priceInINR?: number | null;
-  sku?: string | null;
   /**
    * 3% is for imitation jewellery. Clothing and made-up textiles pay 5%, or 18% above the price that the law sets.
    */
@@ -421,6 +439,13 @@ export interface Product {
     width?: number | null;
     height?: number | null;
   };
+  enableVariants?: boolean | null;
+  variantTypes?: (number | VariantType)[] | null;
+  variants?: {
+    docs?: (number | Variant)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   meta?: {
     title?: string | null;
     /**
@@ -429,9 +454,73 @@ export interface Product {
     image?: (number | null) | Media;
     description?: string | null;
   };
-  craft?: (number | null) | Craft;
-  itemType?: (number | null) | ItemType;
-  category?: (number | null) | Category;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crafts".
+ */
+export interface Craft {
+  id: number;
+  title: string;
+  /**
+   * Other ways to write it, such as Dhokra for Dokra. Search finds it by each.
+   */
+  spellings?: string[] | null;
+  /**
+   * They start from the name, as in "Kantha pieces". Type others where that reads badly, such as "thread and bead jewellery".
+   */
+  pieces?: string | null;
+  /**
+   * What the SKU of each of its products starts with, such as KANTHA in KANTHA-SAR-001.
+   */
+  skuWord: string;
+  /**
+   * Where the craft is at home, such as Birbhum, West Bengal.
+   */
+  place: string;
+  /**
+   * Shown on Crafts of India, under the craft's name: what the craft is, in one sentence. Up to 160 letters.
+   */
+  summary: string;
+  story?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Where the story's facts come from.
+   */
+  sources?:
+    | {
+        title: string;
+        publisher: string;
+        url: string;
+        readOn?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Up to three, the large one first.
+   */
+  photographs?: (number | Media)[] | null;
+  /**
+   * The line that is drawn for this craft.
+   */
+  thread: 'running_stitch' | 'beaded_cord';
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -439,8 +528,6 @@ export interface Product {
   slug: string;
   updatedAt: string;
   createdAt: string;
-  deletedAt?: string | null;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -475,6 +562,52 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "itemTypes".
+ */
+export interface ItemType {
+  id: number;
+  title: string;
+  /**
+   * As it stands after a number: 9 diaries.
+   */
+  plural: string;
+  /**
+   * Three letters in the middle of each SKU, such as SAR in KANTHA-SAR-001.
+   */
+  skuCode: string;
+  /**
+   * What shoppers also call it, such as notebook for diary. Search finds it by each.
+   */
+  everydayNames?: string[] | null;
+  /**
+   * Shown in Shop by type. Without one, its newest product's photograph shows there.
+   */
+  photograph?: (number | null) | Media;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -589,127 +722,14 @@ export interface Variant {
    * What a shopper pays, GST included.
    */
   priceInINR?: number | null;
+  /**
+   * Shown on the product's page, under Seller details, as the piece's code. It is offered once the craft and the item type are chosen. Up to 18 letters.
+   */
   sku?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "crafts".
- */
-export interface Craft {
-  id: number;
-  title: string;
-  /**
-   * Other ways to write it, such as Dhokra for Dokra. Search finds it by each.
-   */
-  spellings?: string[] | null;
-  /**
-   * They start from the name, as in "Kantha pieces". Type others where that reads badly, such as "thread and bead jewellery".
-   */
-  pieces?: string | null;
-  /**
-   * What the SKU of each of its products starts with, such as KANTHA in KANTHA-SAR-001.
-   */
-  skuWord: string;
-  /**
-   * Where the craft is at home, such as Birbhum, West Bengal.
-   */
-  place: string;
-  /**
-   * What the craft is, in one sentence.
-   */
-  summary: string;
-  story?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Where the story's facts come from.
-   */
-  sources?:
-    | {
-        title: string;
-        publisher: string;
-        url: string;
-        readOn?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Up to three, the large one first.
-   */
-  photographs?: (number | Media)[] | null;
-  /**
-   * The line that is drawn for this craft.
-   */
-  thread: 'running_stitch' | 'beaded_cord';
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "itemTypes".
- */
-export interface ItemType {
-  id: number;
-  title: string;
-  /**
-   * As it stands after a number: 9 diaries.
-   */
-  plural: string;
-  /**
-   * Three letters in the middle of each SKU, such as SAR in KANTHA-SAR-001.
-   */
-  skuCode: string;
-  /**
-   * What shoppers also call it, such as notebook for diary. Search finds it by each.
-   */
-  everydayNames?: string[] | null;
-  /**
-   * Shown in Shop by type. Without one, its newest product's photograph shows there.
-   */
-  photograph?: (number | null) | Media;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  title: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1577,6 +1597,12 @@ export interface VariantOptionsSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   title?: T;
+  craft?: T;
+  itemType?: T;
+  category?: T;
+  sku?: T;
+  generateSlug?: T;
+  slug?: T;
   subtitle?: T;
   description?: T;
   photographs?:
@@ -1585,6 +1611,8 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         shows?: T;
         variantOption?: T;
+        licence?: T;
+        credit?: T;
         id?: T;
       };
   district?: T;
@@ -1617,6 +1645,7 @@ export interface ProductsSelect<T extends boolean = true> {
   notIncluded?: T;
   care?: T;
   stockNature?: T;
+  arrivedOn?: T;
   assortedNote?: T;
   daysToMake?:
     | T
@@ -1624,13 +1653,8 @@ export interface ProductsSelect<T extends boolean = true> {
         from?: T;
         to?: T;
       };
-  arrivedOn?: T;
   inventory?: T;
-  enableVariants?: T;
-  variantTypes?: T;
-  variants?: T;
   priceInINR?: T;
-  sku?: T;
   gstClass?: T;
   hsCode?: T;
   parcel?:
@@ -1641,6 +1665,9 @@ export interface ProductsSelect<T extends boolean = true> {
         width?: T;
         height?: T;
       };
+  enableVariants?: T;
+  variantTypes?: T;
+  variants?: T;
   meta?:
     | T
     | {
@@ -1648,11 +1675,6 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         description?: T;
       };
-  craft?: T;
-  itemType?: T;
-  category?: T;
-  generateSlug?: T;
-  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;

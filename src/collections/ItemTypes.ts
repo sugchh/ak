@@ -26,6 +26,7 @@ export const ItemTypes: CollectionConfig = {
     },
     capitals({
       name: "skuCode",
+      what: "code",
       label: "SKU code",
       description: "Three letters in the middle of each SKU, such as SAR in KANTHA-SAR-001.",
       shape: /^[A-Z]{3}$/,

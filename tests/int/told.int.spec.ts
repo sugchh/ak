@@ -120,13 +120,13 @@ describe("the form's panel", () => {
     ])
     expect(needs.map(shown)).toEqual(
       expect.arrayContaining([
-        ["Content", null, "Photographs", "missing"],
-        ["Product Details › Parcel", null, "Weight in grams", "missing"],
+        ["Words and photographs", null, "Photographs", "missing"],
+        ["Price, stock and parcel › Parcel", null, "Weight in grams", "missing"],
         ["", null, "Craft", "missing"],
       ])
     )
     expect(needs[0]?.at).toEqual({ list: "products", id: doc.id, path: "photographs" })
-    expect(notes.map(shown)).toContainEqual(["Content", null, "Sizes", "missing"])
+    expect(notes.map(shown)).toContainEqual(["Facts", null, "Sizes", "missing"])
   })
 
   it("names a photograph by its number and its file, and leads to its own form", async () => {

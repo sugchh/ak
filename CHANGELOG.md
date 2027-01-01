@@ -32,6 +32,15 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - A weight under 20 g asks whether it is in grams, as you type it.
 - A material and a making method say which words their products may use, such as "silk" or "hand painted". A product that claims what none of them backs is hidden, and its form names the word.
 - A photograph without its words is left out of its product's page, and the product stays on sale with the others.
+- A product is one form and one save, and a new one can go on sale with its first. What decides that stands beside the form: whether shoppers see it, its craft, item type, category, SKU and address. Its words and photographs, its facts, and its price, stock and parcel have a tab each.
+- The form gives a new product the next free SKU as soon as you choose its craft and its item type, such as KANTHA-SAR-014. It refuses one of another shape, and one that another product or option has, and names that one.
+- Two products may have the same title. The form makes the address from the title, and adds the craft, the item type or the SKU's number while another product has it, or when the title is in another script. Two crafts, item types, categories or pages can't share an address, two crafts a word for SKUs, or two item types a code.
+- "Copy from…" fills in the district, the making method, the materials, the GST class and the care from one of the last ten products of the same craft, and leaves what you have typed.
+- "Made to order" says that its count is how many orders the store takes. A small batch with a count of 1 asks "Was only one made?" and offers One of a kind.
+- A form of the admin panel asks before you leave it with something unsaved, for Back, a reload, a closed tab, Esc and a press beside a drawer too.
+- A product's title, its description, its SKU and a craft's summary say under the field how long they may be. Words that are too long stay as you pasted them, and the form asks you to shorten them.
+- The check on what a product claims reads its facts too: the other facts, what's included, the care and the names of its materials and its making method.
+- A photograph has a place for its licence and its credit, folded until you want it. No page shows them yet.
 - Search engines read a product's name, price and photographs from its page, and no price or stock while the price is missing.
 - Until there is a home page, the store's first address leads to About.
 - A change reaches `main` only through a pull request whose check is green, for you too, and becomes one commit there. Each is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.

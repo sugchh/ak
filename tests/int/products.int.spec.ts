@@ -67,7 +67,7 @@ it("a product holds everything that its page, its parcel and its invoice need", 
     await save("categories", { title: "Home and living" }),
     await save("materials", { title: "Textile" }),
     await save("materials", { title: "Paper" }),
-    await save("makingMethods", { title: "Hand embroidered" }),
+    await save("makingMethods", { title: "Hand embroidered", claims: ["hand_embroidered"] }),
   ]
   const [front, back] = [await mediaOf("The front"), await mediaOf("The back")]
   const facts = {
@@ -227,6 +227,20 @@ describe("the lists that a product is chosen from", () => {
           skuCode: "Type three letters, such as SAR.",
         }
       )
+  })
+
+  // CAT-54
+  it("a material and a making method back the words of their own names, or are refused", async () => {
+    const says = "Tick what backs “Hand painted” in the name, or use other words there."
+    const method = { title: "Hand painted and gilded" }
+    expect(await refused("makingMethods", method)).toEqual({ claims: says })
+    await save("makingMethods", { ...method, claims: ["hand_painted"] })
+    // Nothing can back this one, so nothing can be ticked for it.
+    expect(await refused("materials", { title: "Antique brass", claims: ["brass"] })).toEqual({
+      claims: "Tick what backs “Antique” in the name, or use other words there.",
+    })
+    await save("materials", { title: "Silk and cotton", claims: ["silk", "cotton"] })
+    await save("materials", { title: "Textile" })
   })
 
   it("a category holds its name and its address", async () => {

@@ -1,4 +1,4 @@
-# What tickets 4 to 8 left to build with, and what bites
+# What tickets 4 to 9 left to build with, and what bites
 
 For whoever builds the next steps. "FRM-9" and the like are rules of [step 1](../spec/01-store-frame.md). Everything here was run, unless it says otherwise.
 
@@ -53,7 +53,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 
 ## Products, and the lists around them
 
-- **Each group of a product's fields is a file in `collections/Products`:** `words`, `photographs`, `facts`, `stock`, `price`, `selling` for the invoice and the courier, and `lists` for its craft, its item type and its category. `index.ts` puts them together with the shop plugin's own. Two tickets that change a product can each keep to a file.
+- **Each group of a product's fields is a file in `collections/Products`:** `words`, `photographs`, `facts`, `stock`, `price`, `selling` for the invoice and the courier, `lists` for its craft, its item type and its category, `sku`, and `address`. `index.ts` puts them together with the shop plugin's own. Two tickets that change a product can each keep to a file.
 - **No field of a product but its title is required**, since a save may lack what a shopper has to see: the verdict (#8) says what is missing. So a page that reads a product leaves out what isn't there, and `lib/product.ts` does that for the product's page.
 - The name of a craft, an item type, a category, a material and a making method is its `title`, labelled "Name", as for every other document.
 - **`priceInINR` is the one price**, in paise, on a product and on each option. The plugin makes that name of the currency and reads it. Once a product has options its own price, count and SKU mean nothing, and `offerOf` in `lib/product.ts` gives the option's.
@@ -66,7 +66,18 @@ Take these before you draw a part of your own. Each file says at its top what it
 - Payload draws the `Cell` of a `ui` field in the form too, without a row.
 - Who reads a product or an option is in `access/shownProducts.ts`, for the pages and for Payload's API alike. Anyone can write `draft=true` or `trash=true` in an address, and an option is published by itself under a title that says its product's. Payload shows the versions of a collection to whoever has signed in, a shopper too, until it has `readVersions`.
 - A draft is saved without its checks, so it may hold an amount that the store would refuse. Publishing refuses it. A page that the admin panel previews has to stand all the same.
-- Materials and making methods are lists, so that the store owner can add to them. What each lets a product claim is ticked on its own form, and `lib/claims.ts` reads it. A handwoven product names its loom, and a claim of natural dyes its dyes, as an "other fact" called Loom or Dyes. The claims in the facts' own values come with #9 (CAT-54).
+- Materials and making methods are lists, so that the store owner can add to them. What each lets a product claim is ticked on its own form, and `lib/claims.ts` reads it. A handwoven product names its loom, and a claim of natural dyes its dyes, as an "other fact" called Loom or Dyes. The claims are read in the facts too, and in the names of the materials and the making method, whose own forms ask for a tick for what their name says (CAT-54). What the parcel doesn't hold claims nothing, and in the care a material is the cloth that it is wiped with.
+
+## The product form, and every form of the admin panel
+
+- **The order of a product's fields is CAT-16's:** the verdict first beside the form, then what the SKU and the address are made of, and nothing under the photographs, which grow. `src/product-form.test.ts` holds it. A new field goes into the tab that it belongs to, before the photographs or a list that grows.
+- **What only one thing may have is `onlyOne()` in `fields/only-one.ts`** (CAT-52): an address, a craft's word, an item type's code. It counts what was published, a newer draft and the trash, and its refusal names the other. A list with such a field goes on `LISTS` in `lib/data/taken.ts`. A SKU is the product's or an option's, so it has its own in `lib/data/skus.ts`. `waitForNames` has one such save wait for another, since no row in the database says that a name is free.
+- So **a product in a browser test needs a SKU of its own**: `diaryOf()` gives one, and `ownSku()` another.
+- `GET /api/products/offer` says what the form offers before anything is saved: the next SKU, and a free address (`lib/data/offers.ts`). `components/admin/offers.tsx` puts them in their fields until somebody types there. A save without an address gets one in the same way, so no seed and no script has to make one up.
+- **Every form asks before it is left with something unsaved** (CAT-21). `plugins/keepReasons.ts` puts `UnsavedForm` into the form of each list and setting, a later one's too, and `LeaveGuard` round the panel asks. A form that isn't Payload's own, such as Create shipment's (#38), calls `useUnsaved()` of `lib/unsaved.ts`, with the name of its drawer if it is in one. In a drawer whose form says nothing of itself, what somebody types counts by itself, and a choice from a list doesn't.
+- Payload asks by itself before a link is followed, but for a form that saves itself. It asks nothing at Back, at Esc and at a press beside a drawer. Next.js's router hears Back once the browser has gone, so `leave-guard.tsx` listens before it does, goes back to the form, and then asks.
+- Payload's `setModified(false)` comes with a refused save too, so whether a form is unsaved is that, or that its last save was refused (`useFormSubmitted`).
+- `custom` fields that only draw something are of the type `ui`, with `disableBulkEdit` and `disableListColumn`, or the list offers them as a column.
 
 ## Moving between pages, and the line
 

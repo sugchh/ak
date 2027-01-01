@@ -2,6 +2,8 @@
 // KANTHA-SAR-001. From the old store.
 
 const SHAPE = /^[A-Z]{3,10}-[A-Z]{3}-\d{3}$/
+/** As long as one of that shape can be. */
+export const LONGEST_SKU = "ABCDEFGHIJ-SAR-001".length
 
 /**
  * What is wrong with a SKU, or null. `start` is what each SKU of its product starts with, such as KANTHA-SAR, or null

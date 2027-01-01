@@ -2,6 +2,8 @@ import type { Field, Where } from "payload"
 
 import type { Product } from "@/payload-types"
 
+import { rights } from "./rights"
+
 /** What a photograph shows, and the words that name it on the product's page. The first is the main one. */
 const SHOWS = [
   { label: "The piece in full", value: "full" },
@@ -44,5 +46,6 @@ export const photographs: Field = {
         }
       },
     },
+    rights,
   ],
 }

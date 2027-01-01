@@ -34,6 +34,7 @@ const dirname = path.dirname(filename)
 
 export default buildConfig({
   admin: {
+    components: { providers: ["@/components/admin/leave-guard#LeaveGuard"] },
     user: Users.slug,
   },
   collections: [Users, Pages, Media, Crafts, ItemTypes, Categories, Materials, MakingMethods],

@@ -10,17 +10,20 @@ import type { CollectionConfig, Field } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { adminOrShownOption, adminOrShownProduct } from "@/access/shownProducts"
-import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import type { Product } from "@/payload-types"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 
+import { savesOnPress } from "../versions"
+import { address } from "./address"
 import { facts } from "./facts"
 import { lists } from "./lists"
+import { offer } from "./offer"
 import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
-import { hasOptions, sku, stock } from "./stock"
+import { sku } from "./sku"
+import { hasOptions, stock, withoutOptions } from "./stock"
 import {
   optionEndpoints,
   productEndpoints,
@@ -47,6 +50,7 @@ export const VariantsCollection: CollectionOverride = ({ defaultCollection }) =>
   hooks: withRedrawnLinks(defaultCollection),
   endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
   fields: [verdictOfOption, ...withOnePrice(defaultCollection.fields), sku],
+  versions: savesOnPress,
 })
 
 /** The values that an option is chosen by, such as Red. An option without one is kept from shoppers (CAT-7). */
@@ -55,18 +59,30 @@ export const VariantOptionsCollection: CollectionOverride = ({ defaultCollection
   hooks: withRedrawnLinks(defaultCollection),
 })
 
+/** A field beside the form, under the verdict (CAT-16). */
+const beside = <Own extends Field>(field: Own): Own => ({
+  ...field,
+  admin: { ...field.admin, position: "sidebar" },
+})
+
 /** A field that stands on the form while the product has no options, since each option has its own. */
 const ofNoOption = <Own extends Field>(field: Own): Own => ({
   ...field,
   admin: { ...field.admin, condition: (data: Partial<Product> | undefined) => !hasOptions(data) },
 })
 
+/** What it costs, how many there are, and what the invoice and the courier need. Its options come last: each is a form. */
+function sold(fields: Field[]): Field[] {
+  const { options, others } = withoutOptions(withOnePrice(fields, ofNoOption(price)))
+  return [...stock, { type: "row", fields: others }, ...selling, ...options]
+}
+
 export const ProductsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
   access: { ...defaultCollection.access, read: adminOrShownProduct, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
-  endpoints: [...(defaultCollection.endpoints || []), ...productEndpoints],
+  endpoints: [...(defaultCollection.endpoints || []), ...productEndpoints, offer],
   admin: {
     ...defaultCollection.admin,
     components: withHiddenProducts(defaultCollection.admin?.components),
@@ -99,22 +115,20 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     inventory: true,
     meta: true,
   },
+  // What decides whether shoppers see it stands beside the form, with what names it. Each tab is short, and nothing
+  // stands under the photographs, which grow (CAT-16).
   fields: [
     title,
     verdict,
+    ...lists,
+    beside(ofNoOption(sku)),
+    address,
     {
       type: "tabs",
       tabs: [
-        { label: "Content", fields: [...words, photographs, ...facts] },
-        {
-          label: "Product Details",
-          fields: [
-            ...stock,
-            ...withOnePrice(defaultCollection.fields, ofNoOption(price)),
-            ofNoOption(sku),
-            ...selling,
-          ],
-        },
+        { label: "Words and photographs", fields: [...words, photographs] },
+        { label: "Facts", fields: facts },
+        { label: "Price, stock and parcel", fields: sold(defaultCollection.fields) },
         {
           name: "meta",
           label: "SEO",
@@ -144,7 +158,6 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
         },
       ],
     },
-    ...lists,
-    nameInAddress(),
   ],
+  versions: savesOnPress,
 })

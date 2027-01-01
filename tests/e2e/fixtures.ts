@@ -34,14 +34,25 @@ export const signIn = async (
   { email, password }: { email: string; password: string }
 ) => expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
 
-/** The sample diary as a product of one's own, asked for as the store owner: all of it but for the numbers of its rows. */
+let given = 0
+/**
+ * A SKU for another product like the sample diary, which no other case has: each of Playwright's workers has 45 numbers
+ * of its own. The store refuses one that is in use (CAT-52).
+ */
+export const ownSku = () =>
+  `KANTHA-DIA-${100 + (test.info().workerIndex % 19) * 45 + (given++ % 45)}`
+
+/**
+ * The sample diary as a product of one's own, asked for as the store owner: all of it but for the numbers of its rows,
+ * with a SKU of its own.
+ */
 export async function diaryOf(owner: APIRequestContext) {
   const found = await owner.get("/api/products?where[slug][equals]=sky-blue-floral-diary&depth=0")
   const { docs } = JSON.parse(await found.text(), (key, value: unknown) =>
     key === "id" ? undefined : value
   )
   const { createdAt: _, updatedAt: __, variants: ___, ...diary } = docs[0]
-  return diary
+  return { ...diary, sku: ownSku() }
 }
 
 /**
