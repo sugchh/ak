@@ -106,7 +106,7 @@ export function CopyFrom() {
         name="copyFrom"
         path="copyFrom"
         isClearable={false}
-        description="One of the last products of the craft. Its district, materials, making method, GST class and care come here."
+        description="Takes the district, materials, making method, GST class and care of a product of this craft."
         options={last.map(({ id, title }) => ({ label: title, value: String(id) }))}
         value={done ? String(done.from.id) : ""}
         onChange={(chosen) => {

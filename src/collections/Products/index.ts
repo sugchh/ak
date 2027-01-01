@@ -27,7 +27,7 @@ import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { sku } from "./sku"
-import { hasOptions, stock, withoutOptions } from "./stock"
+import { hasOptions, inHalf, stock, withoutOptions } from "./stock"
 import { thumbnail } from "./thumbnail"
 import {
   optionEndpoints,
@@ -90,7 +90,7 @@ function sold(fields: Field[]): Field[] {
   const { options, others } = withoutOptions(
     withCountInList(withOnePrice(fields, ofNoOption(price)))
   )
-  return [...stock, { type: "row", fields: others }, ...selling, ...options]
+  return [...stock, { type: "row", fields: others.map(inHalf) }, ...selling, ...options]
 }
 
 export const ProductsCollection: CollectionOverride = ({ defaultCollection }) => ({

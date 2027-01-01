@@ -1,6 +1,7 @@
 "use client"
 
 import { FieldDescription, FieldError, FieldLabel, fieldBaseClass, useField } from "@payloadcms/ui"
+import { mergeFieldStyles } from "@payloadcms/ui/shared"
 import type { NumberFieldClientComponent } from "payload"
 import { useState } from "react"
 
@@ -25,7 +26,7 @@ export const RupeesField: NumberFieldClientComponent = ({ field, path: ownPath, 
   const isOff = Boolean(readOnly) || disabled
   const looks = [fieldBaseClass, "number", showError && "error", isOff && "read-only"]
   return (
-    <div className={looks.filter(Boolean).join(" ")}>
+    <div className={looks.filter(Boolean).join(" ")} style={mergeFieldStyles(field)}>
       {label && <FieldLabel label={label} path={path} required={required} />}
       <div className={`${fieldBaseClass}__wrap`}>
         <FieldError path={path} showError={showError} />

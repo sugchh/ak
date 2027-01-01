@@ -14,12 +14,18 @@ const assorted = shown(
   300
 )
 
+/** A field that takes half of its row, whatever the words under it ask for, so that a tab stays short (CAT-16). */
+export const inHalf = <Own extends Field>(field: Own): Own => ({
+  ...field,
+  admin: { ...field.admin, width: "50%" },
+})
+
 /** How the product comes to be in stock (CAT-3), and when it came. lib/stock-nature.ts says how each behaves. */
 export const stock: Field[] = [
   {
     type: "row",
     fields: [
-      {
+      inHalf({
         name: "stockNature",
         type: "select",
         label: "Stock nature",
@@ -30,13 +36,15 @@ export const stock: Field[] = [
           { label: "Assorted design", value: "assorted" },
           { label: "Made to order", value: "made_to_order" },
         ],
-      },
-      pastDay({
-        name: "arrivedOn",
-        label: "Arrived on",
-        description:
-          "Shown on the home and in the shop's order, the newest first. The products of one craft that came on the same day are one batch.",
       }),
+      inHalf(
+        pastDay({
+          name: "arrivedOn",
+          label: "Arrived on",
+          description:
+            "Shown on the home and in the shop's order, the newest first. The products of one craft that came on the same day are one batch.",
+        })
+      ),
     ],
   },
   {
