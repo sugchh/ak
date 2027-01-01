@@ -224,6 +224,28 @@ test("the list of products opens on the newest, finds one by its title or SKU, a
   expect(await shown()).toBe(7)
 })
 
+// CAT-11: the count decides whether shoppers see one of a kind, and the same row says so.
+test("a count that is changed in the list changes what the row says of the product", async ({
+  page,
+}) => {
+  const name = word()
+  await product(page, `Only one ${name}`, { stockNature: "one_of_a_kind", inventory: 2 })
+  await page.goto(`/admin/collections/products?search=${name}`)
+  const row = page.locator("tbody tr").filter({ hasText: `Only one ${name}` })
+  await expect(row).toContainText("Hidden, for one reason")
+  const count = row.getByRole("textbox")
+  for (const [typed, says] of [
+    ["1", "On sale"],
+    ["0", "Sold out"],
+    ["1", "On sale"],
+  ] as const) {
+    await count.fill(typed)
+    await count.press("Enter")
+    await expect(row).toContainText(says)
+    await expect(count).toHaveValue(typed)
+  }
+})
+
 // CAT-30
 test("an item type that products use isn't deleted, from its form or from the list, and the refusal says how many use it", async ({
   page,

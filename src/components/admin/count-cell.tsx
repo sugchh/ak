@@ -1,6 +1,7 @@
 "use client"
 
 import { toast } from "@payloadcms/ui"
+import { useRouter } from "next/navigation"
 import type { DefaultCellComponentProps, NumberFieldClient } from "payload"
 import { useState } from "react"
 
@@ -21,10 +22,17 @@ function wordsIn(answer: unknown): string {
 type Count = Readonly<{ id: number | string; name: string; saved: number; updatedAt: string }>
 
 /** A count that is typed over in its row. It saves as the field is left, or at Enter, and Escape brings it back. */
-function CountField({ id, name, ...row }: Count) {
-  const [{ saved, updatedAt }, setRow] = useState(row)
-  const [typed, setTyped] = useState(String(row.saved))
+function CountField({ id, name, saved: count, updatedAt: readAt }: Count) {
+  const router = useRouter()
+  const [{ saved, updatedAt }, setRow] = useState({ saved: count, updatedAt: readAt })
+  const [typed, setTyped] = useState(String(count))
   const [isSaving, setIsSaving] = useState(false)
+  // The list has read the row again. A count that is being typed stays, and so does the state that it was typed over:
+  // if another tab has saved since, this one is refused.
+  if (readAt > updatedAt && typed === String(saved)) {
+    setRow({ saved: count, updatedAt: readAt })
+    setTyped(String(count))
+  }
 
   const save = async () => {
     if (typed === "") {
@@ -46,6 +54,8 @@ function CountField({ id, name, ...row }: Count) {
       }
       setRow({ saved: Number(answer["count"]), updatedAt: String(answer["updatedAt"]) })
       toast.success(`${name}: ${typed} in stock.`)
+      // Whether shoppers see the product may depend on its count, and the same row says so (CAT-11).
+      router.refresh()
     } finally {
       setIsSaving(false)
     }
@@ -81,8 +91,6 @@ export function CountCell({ cellData, rowData }: DefaultCellComponentProps<Numbe
   if (typeof id !== "number" || deletedAt) return saved
   return (
     <CountField
-      // A row that the list reads again begins anew.
-      key={String(updatedAt)}
       id={id}
       name={typeof title === "string" ? title : "this product"}
       saved={saved}

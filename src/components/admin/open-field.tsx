@@ -33,6 +33,14 @@ function show(field: Element) {
   if (taker instanceof HTMLElement) taker.focus({ preventScroll: true })
 }
 
+/** The ids that Payload gives the rows that hold a field, from the outside in: layout-row-1 for layout.1.heading. */
+const rowsOver = (path: string) =>
+  path
+    .split(".")
+    .flatMap((part, at, parts) =>
+      /^\d+$/.test(part) ? [`${parts.slice(0, at).join("-")}-row-${part}`] : []
+    )
+
 /** Gives what opens a field of the form that it is called in, whichever tab and row hold it. */
 export function useOpenField() {
   const { collectionSlug, globalSlug } = useDocumentInfo()
@@ -50,7 +58,15 @@ export function useOpenField() {
     if (activeTab !== undefined) dispatchFields({ type: "UPDATE", path: `_index-${at}`, activeTab })
 
     const until = Date.now() + PATIENCE
+    // Payload draws what a closed row holds only once it is opened.
+    const closed = new Set(rowsOver(path))
     const look = () => {
+      for (const id of closed) {
+        const fold = form?.querySelector<HTMLElement>(`[id="${id}"] .collapsible__toggle`)
+        if (!fold) break
+        closed.delete(id)
+        if (fold.matches(".collapsible__toggle--collapsed")) fold.click()
+      }
       const field = form?.querySelector(`[id="${fieldId(path)}"]`)
       if (field) show(field)
       else if (Date.now() < until) requestAnimationFrame(look)
