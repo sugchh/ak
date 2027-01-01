@@ -147,7 +147,8 @@ it("cuts one that is in the bucket again when its marked point moves, and keeps 
 })
 
 // What the store owner runs with the real keys, which nobody here has (scripts/check-bucket.ts).
-describe("pnpm check:bucket", () => {
+// Each run of it starts the store in a process of its own, so these two have a limit of their own.
+describe("pnpm check:bucket", { timeout: 120_000 }, () => {
   const check = (more: Record<string, string> = {}) =>
     promisify(execFile)("pnpm", ["--silent", "check:bucket"], { env: { ...process.env, ...more } })
 
