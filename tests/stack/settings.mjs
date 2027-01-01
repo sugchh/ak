@@ -30,4 +30,13 @@ export const STAYS_HERE =
 export const KEYS = {
   PAYLOAD_SECRET: "payload-secret-not-for-production",
   PREVIEW_SECRET: "preview-secret-not-for-production",
+  S3_BUCKET: "ak-dev-not-for-production",
+  S3_ACCESS_KEY_ID: "access-key-not-for-production",
+  S3_SECRET_ACCESS_KEY: "secret-key-not-for-production",
 }
+
+/**
+ * What every test has beside the keys. The tests keep their photographs on the disk, whatever bucket is named (CAT-37).
+ * The one file that is about the bucket takes this away, and names the fake's address (tests/int/bucket.int.spec.ts).
+ */
+export const CHOICES = { FILE_STORAGE: "local" }

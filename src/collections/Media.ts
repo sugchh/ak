@@ -10,7 +10,7 @@ import { fileURLToPath } from "url"
 
 import { adminOnly } from "@/access/adminOnly"
 import { queuedUploads } from "@/endpoints/queuedUploads"
-import { cutRoundPoint } from "@/hooks/cutRoundPoint"
+import { cutAgain } from "@/hooks/cutAgain"
 import { redrawPhotograph, redrawWithoutPhotograph } from "@/hooks/redrawFrame"
 import { rewriteUpload } from "@/hooks/rewriteUpload"
 
@@ -25,7 +25,10 @@ export const Media: CollectionConfig = {
   access: {
     create: adminOnly,
     delete: adminOnly,
-    read: () => true,
+    // A file is handed out only while its photograph is on the list. Otherwise one that the disk or the bucket failed to
+    // delete would stay open at its address.
+    read: ({ isReadingStaticFile }) =>
+      isReadingStaticFile ? { filename: { exists: true } } : true,
     update: adminOnly,
   },
   fields: [
@@ -50,7 +53,7 @@ export const Media: CollectionConfig = {
   ],
   endpoints: queuedUploads,
   hooks: {
-    beforeOperation: [rewriteUpload, cutRoundPoint],
+    beforeOperation: [rewriteUpload, cutAgain],
     afterChange: [redrawPhotograph],
     afterDelete: [redrawWithoutPhotograph],
   },

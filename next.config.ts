@@ -3,8 +3,13 @@ import type { NextConfig } from "next"
 import path from "path"
 import { fileURLToPath } from "url"
 
+import { bucketOf } from "./src/lib/photographs/bucket"
+
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
+
+// Next.js has read .env by now. Settings that could be the live store's stop it here, before a page opens (CAT-37).
+bucketOf(process.env)
 
 const nextConfig: NextConfig = {
   // Dependabot proposes the updates (DEV-6 and DEV-17), so Next.js writes no reminders of them into AGENTS.md.

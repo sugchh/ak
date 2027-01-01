@@ -9,11 +9,16 @@ declare global {
      */
     interface ProcessEnv {
       DATABASE_URL?: string
+      FILE_STORAGE?: string
       MEDIA_DIR?: string
       NEXT_PUBLIC_SERVER_URL?: string
       PAYLOAD_PUBLIC_SERVER_URL?: string
       PAYLOAD_SECRET?: string
       PREVIEW_SECRET?: string
+      S3_ACCESS_KEY_ID?: string
+      S3_BUCKET?: string
+      S3_ENDPOINT?: string
+      S3_SECRET_ACCESS_KEY?: string
       /** The tests' own. */
       AK_RUN?: string
       AK_RUN_FOLDER?: string

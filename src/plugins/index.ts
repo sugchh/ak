@@ -15,6 +15,7 @@ import { isAdmin } from "@/access/isAdmin"
 import { isDocumentOwner } from "@/access/isDocumentOwner"
 import { inRupeesPlugin } from "./inRupees"
 import { keepReasonsPlugin } from "./keepReasons"
+import { storagePlugin } from "./storage"
 import { withoutNulPlugin } from "./withoutNul"
 
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
@@ -79,6 +80,7 @@ export const plugins: Plugin[] = [
     generateTitle,
     generateURL,
   }),
+  storagePlugin,
   keepReasonsPlugin,
   withoutNulPlugin,
 ]

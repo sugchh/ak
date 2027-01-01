@@ -15,7 +15,7 @@ import net from "node:net"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { DEVELOPMENT_POSTGRES_PORT, FAKED, KEYS } from "./settings.mjs"
+import { CHOICES, DEVELOPMENT_POSTGRES_PORT, FAKED, KEYS } from "./settings.mjs"
 
 /**
  * What passes from the shell: where programs and the browser are, how to write, and which part of the
@@ -27,7 +27,7 @@ const PASSES =
 // A process that a test started has its environment from the test, so it keeps it.
 if (process.env.AK_SANDBOX !== "on") {
   for (const name of Object.keys(process.env)) if (!PASSES.test(name)) delete process.env[name]
-  Object.assign(process.env, KEYS, { AK_SANDBOX: "on" })
+  Object.assign(process.env, KEYS, CHOICES, { AK_SANDBOX: "on" })
 }
 const LOADS_THIS = `--import=${import.meta.url}`
 const options = process.env.NODE_OPTIONS ?? ""

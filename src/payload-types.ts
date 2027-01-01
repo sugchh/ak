@@ -449,7 +449,7 @@ export interface Product {
 export interface Media {
   id: number;
   /**
-   * In a few words, for a shopper who can’t see it: A brass owl on a green cloth, from the front. Without them the photograph is kept here, and stays hidden from shoppers.
+   * What the photograph shows, for a shopper who can’t see it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden from shoppers.
    */
   alt?: string | null;
   caption?: {
@@ -467,6 +467,8 @@ export interface Media {
     };
     [k: string]: unknown;
   } | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -1401,6 +1403,8 @@ export interface BannerBlockSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
