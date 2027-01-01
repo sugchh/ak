@@ -5,7 +5,7 @@ import type { Product } from "@/payload-types"
 
 import { rights } from "./rights"
 
-/** What a photograph shows, and the words that name it on the product's page, but for the main one. */
+/** What a photograph shows. Its name on the product's page follows from it (`PHOTO_NAMES` in lib/product-words.ts). */
 const SHOWS = [
   { label: "The piece in full", value: "full" },
   { label: "Up close", value: "detail" },

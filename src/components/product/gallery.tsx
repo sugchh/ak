@@ -2,20 +2,8 @@ import { PagePhotograph } from "@/components/information/page-photograph"
 import { GalleryTrack } from "@/components/product/gallery-track"
 import { mainOf } from "@/lib/photographs/main"
 import { shownPhotographs } from "@/lib/product"
+import { PHOTO_NAMES } from "@/lib/product-words"
 import type { Product } from "@/payload-types"
-
-type Shows = NonNullable<NonNullable<Product["photographs"]>[number]["shows"]>
-
-/** What each photograph is called, beside its place, but for the main one: "The reverse. Photo 2 of 3". */
-const NAMES: Readonly<Record<Shows, string>> = {
-  full: "The piece in full.",
-  detail: "Up close.",
-  scale: "For scale.",
-  reverse: "The reverse.",
-  label: "The label.",
-  context: "In its setting.",
-}
-const MAIN = "The main photo."
 
 // How wide a photograph can be: six of the page's twelve columns from 1,024 px, less the thumbnails' column, and a
 // phone's whole column inside its margins.
@@ -33,7 +21,7 @@ export function Gallery({ product }: Readonly<{ product: Product }>) {
   const main = mainOf(shown)
   return (
     <GalleryTrack
-      names={shown.map((each) => (each === main ? MAIN : NAMES[each.shows ?? "full"]))}
+      names={shown.map((each) => PHOTO_NAMES[each === main ? "main" : (each.shows ?? "full")])}
       slides={shown.map(({ id, image }, index) => (
         <PagePhotograph
           key={id}

@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { PHOTOS } from "@/lib/product-words"
-import { photoName } from "@/lib/slide-track"
+import { photoName, PHOTOS, placeAmong } from "@/lib/product-words"
 import { useSlideTrack } from "@/lib/use-slide-track"
 
 /** A cotton sheet round the photographs, from 640 to 1,023 px (PieceTablet). */
@@ -69,7 +68,7 @@ export function GalleryTrack({
                 key={index}
                 role="group"
                 aria-roledescription="slide"
-                aria-label={`${index + 1} of ${count}`}
+                aria-label={placeAmong(index, count)}
                 className="aspect-piece w-full shrink-0 snap-center"
               >
                 {slide}

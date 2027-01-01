@@ -1,7 +1,7 @@
 import { capitalise, countInWords, fullStop, listInWords, pieces } from "@/lib/copy"
 import { nameOfState } from "@/lib/india"
 import { amountProblem } from "@/lib/money"
-import { FACTS, MEASURES, NOT_INCLUDED, STOCK } from "@/lib/product-words"
+import { FACTS, from, inCentimetres, MEASURES, NOT_INCLUDED, STOCK } from "@/lib/product-words"
 import type { Media, Product, Variant } from "@/payload-types"
 
 // What a product's page says of its product: pure functions over the product as Payload gives it, so the page reads and
@@ -81,7 +81,7 @@ export const shownPhotographs = ({ photographs }: Pick<Partial<Product>, "photog
 /** Where a product is from, after its craft's name: "from Birbhum, West Bengal" (PRD-35). */
 export function provenanceOf({ district, state }: Pick<Partial<Product>, "district" | "state">) {
   const places = [district?.trim(), state && nameOfState(state)].filter(Boolean)
-  return places.length > 0 ? `from ${places.join(", ")}` : null
+  return places.length > 0 ? from(places.join(", ")) : null
 }
 
 /** What a shopper receives, such as "One diary. Pencils and vase not included." */
@@ -114,7 +114,7 @@ export function factsOf(product: Facts): Fact[] {
     { term: FACTS.method, words: isRead(makingMethod) ? makingMethod.title : "" },
     ...(sizes ?? []).map(({ measure, centimetres, of }) => ({
       term: MEASURES[measure],
-      words: centimetres ? `${of?.trim() ? `${of.trim()} ` : ""}${centimetres} cm` : "",
+      words: centimetres ? [of?.trim(), inCentimetres(centimetres)].filter(Boolean).join(" ") : "",
     })),
     ...(otherFacts ?? []).map(({ name, value }) => ({ term: name, words: value })),
     { term: FACTS.included, words: includedWords(product) },

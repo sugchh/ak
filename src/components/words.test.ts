@@ -24,7 +24,18 @@ const PANEL = ["admin"]
 const HERE = import.meta.dirname
 const SAID = new Set(["aria-label", "title", "alt", "placeholder"])
 
-/** The words that a file says by itself: text between its tags, and what it says to a screen reader. */
+/**
+ * Whether a text in the code is words for a reader, and no name, class or address: it starts as a sentence or a name
+ * does, or has two words side by side. What stands beside a value in a template needs one word.
+ */
+const isWords = (text: string, isInTemplate = false) =>
+  !/\S:\S/.test(text) &&
+  /^[\p{L}\p{N}\s.,:;!?’“”()]+$/u.test(text) &&
+  (/^\p{Lu}\p{Ll}/u.test(text) ||
+    /\p{L} \p{L}/u.test(text) ||
+    (isInTemplate && /\p{L}{2}/u.test(text)))
+
+/** The words that a file says by itself: text between its tags, what it says to a screen reader, and in its code. */
 function wordsIn(file: string) {
   const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true)
   const words: string[] = []
@@ -33,9 +44,14 @@ function wordsIn(file: string) {
     if (ts.isJsxAttribute(node) && SAID.has(node.name.getText()) && node.initializer)
       if (ts.isStringLiteral(node.initializer) && node.initializer.text)
         words.push(node.initializer.text)
+    // A directive, such as "use client", is a statement of its own.
+    const isOfCode = ts.isJsxAttribute(node.parent) || ts.isExpressionStatement(node.parent)
+    if (ts.isStringLiteralLike(node) && !isOfCode && isWords(node.text)) words.push(node.text)
+    const isPart = ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)
+    if (isPart && isWords(node.text, true)) words.push(node.text.trim())
     ts.forEachChild(node, look)
   }
-  look(source)
+  ts.forEachChild(source, look)
   return words
 }
 
@@ -47,4 +63,9 @@ it.each(
     /(?<!\.test)\.tsx$/.test(name)
   )
   expect(files.flatMap((name) => wordsIn(path.join(HERE, folder, name)))).toEqual([])
+})
+
+// They work out what a product's page says, and take its words from that one file as the parts do.
+it.each(["product.ts", "slide-track.ts"])("lib/%s says nothing by itself either", (name) => {
+  expect(wordsIn(path.join(HERE, "../lib", name))).toEqual([])
 })

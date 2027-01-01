@@ -20,6 +20,9 @@ export const MEASURES = {
   diameter: "Diameter",
 } as const
 export const NOT_INCLUDED = "not included"
+export const inCentimetres = (size: number) => `${size} cm`
+/** Where it is from, after its craft's name. */
+export const from = (place: string) => `from ${place}`
 
 /** What the law on packed goods asks a seller to state. */
 export const SELLER = {
@@ -44,3 +47,16 @@ export const STOCK = {
 
 /** The name of the row of photographs, for a screen reader. */
 export const PHOTOS = "Photos"
+/** What each photograph is called there, by what the store owner says that it shows, and the main one by itself. */
+export const PHOTO_NAMES = {
+  main: "The main photo.",
+  full: "The piece in full.",
+  detail: "Up close.",
+  scale: "For scale.",
+  reverse: "The reverse.",
+  label: "The label.",
+  context: "In its setting.",
+} as const
+/** Its place among them, in a slide and by itself. */
+export const placeAmong = (index: number, count: number) => `${index + 1} of ${count}`
+export const photoName = (index: number, count: number) => `Photo ${placeAmong(index, count)}`

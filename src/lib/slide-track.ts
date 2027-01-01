@@ -23,9 +23,6 @@ export type TrackEvent =
 /** The row as the page opens: on the first photograph, with nothing said. */
 export const OPENED: TrackState = { shown: 0, target: null, rested: null }
 
-/** What a dot, a thumbnail or a status calls a photograph: its place, as in "Photo 2 of 3". */
-export const photoName = (index: number, count: number) => `Photo ${index + 1} of ${count}`
-
 /** The photograph nearest the row's scroll position, for slides as wide as the row. */
 export function nearestSlide(scrollLeft: number, width: number, count: number): number {
   if (width <= 0) return 0
