@@ -101,7 +101,8 @@ describe("a SKU that is in use", () => {
     const { id } = await product("Tray in sizes", more)
     await save(POST, "variants", { ...optionOf(id, [small], { sku: "STALL-TRY-541" }) })
     await payload.delete({ collection: "products", id, context: { disableRevalidate: true } })
-    await product("Tray after it", { sku: "STALL-TRY-541" })
+    const after = await product("Tray after it", { sku: "STALL-TRY-542" })
+    await save(PATCH, `products/${after.id}`, { sku: "STALL-TRY-541" })
   })
 
   it("is in use as it was published, and as a newer draft has it", async () => {

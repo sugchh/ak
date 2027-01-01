@@ -176,6 +176,20 @@ test("a new document in the place of the one in a drawer asks first", async ({ p
   await expect(name).toHaveValue("")
 })
 
+// Words that somebody searches by are nothing that a form loses.
+test("a list to choose from closes without a question, whatever was searched for", async ({
+  page,
+}) => {
+  await openForm(page, "collections/products/create")
+  await page.getByRole("button", { name: "Add Photograph" }).click()
+  await page.getByRole("button", { name: "Choose from existing" }).click()
+  const drawer = page.locator("dialog.drawer")
+  await drawer.locator('input[placeholder^="Search"]').first().fill("owl")
+  await page.keyboard.press("Escape")
+  await expect(drawer).toHaveCount(0)
+  await expect(question(page)).toBeHidden()
+})
+
 // It saves itself half a second after a pause, so this is what it couldn't save.
 test("a form that saves itself asks too, while the store doesn't take what was typed", async ({
   page,
