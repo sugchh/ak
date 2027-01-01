@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import { photograph } from "../stack/photograph.mjs"
-import { diaryOf, expect, signIn, test, type Page } from "./fixtures"
+import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
 import { openForm, saved } from "./panel"
 
 // How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
@@ -344,7 +344,7 @@ test("the verdict and the store's own fields stand at the top, and no number of 
   /** How far down each field stands, in a product with so many photographs. */
   const placesWith = async (count: number) => {
     const photographs = Array.from({ length: count }, () => diary.photographs[0])
-    const own = { title: `Long ${word()}`, slug: `long-${word()}`, sku: null, photographs }
+    const own = { title: `Long ${word()}`, slug: `long-${word()}`, sku: ownSku(), photographs }
     const { id } = await saved(page, "products", { ...diary, ...own })
     await openForm(page, `collections/products/${id}`)
     for (const first of [".verdict", "#field-craft", "#field-itemType"])

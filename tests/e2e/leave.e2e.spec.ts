@@ -17,12 +17,9 @@ const title = (page: Page) => page.locator("input#field-title")
 /** A step in the tab's history, as its button takes it. Playwright's own waits for a page that may not come. */
 const step = (page: Page, by: -1 | 1) => page.evaluate((way) => history.go(way), by)
 
-/** Presses a link of the panel's menu, which is closed on a laptop until somebody opens it. */
-async function goTo(page: Page, list: string) {
-  const link = page.getByRole("link", { name: list, exact: true }).first()
-  if (!(await link.isVisible())) await page.getByRole("button", { name: "Open Menu" }).click()
-  await link.click()
-}
+/** Presses the link over every form that leads to the dashboard. */
+const goHome = (page: Page) => page.locator('a[href="/admin"]').first().click()
+const isHome = (page: Page) => expect(page).toHaveURL(/\/admin$/)
 
 /** A product as a draft with its title alone, in a list of its own, which is where Back leads from its form. */
 async function openFromList(page: Page) {
@@ -45,8 +42,8 @@ test("Back and Forward ask first, and the form keeps what was typed until somebo
   await expect(page).toHaveURL(/\/products\?/)
   await page.getByRole("link", { name }).click()
   await expect(title(page)).toHaveValue(name)
-  await goTo(page, "Materials")
-  await expect(page).toHaveURL(/\/materials/)
+  await goHome(page)
+  await isHome(page)
   await step(page, -1)
   await expect(title(page)).toHaveValue(name)
 
@@ -69,7 +66,7 @@ test("Back and Forward ask first, and the form keeps what was typed until somebo
 
   await step(page, 1)
   await leave(page).click()
-  await expect(page).toHaveURL(/\/materials/)
+  await isHome(page)
   await expect(title(page)).toHaveCount(0)
   await step(page, -1)
   await expect(title(page)).toHaveValue(name)
@@ -209,10 +206,10 @@ test("a form that saves itself asks too, while the store doesn't take what was t
   await step(page, -1)
   await stay(page).click()
   await expect(title(page)).toHaveValue("Typed while the line was down")
-  await goTo(page, "Materials")
+  await goHome(page)
   await expect(question(page)).toBeVisible()
   await leave(page).click()
-  await expect(page).toHaveURL(/\/materials/)
+  await isHome(page)
   await page.request.delete(`/api/pages/${id}`)
 })
 

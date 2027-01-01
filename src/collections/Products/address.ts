@@ -40,7 +40,7 @@ export const address = nameInAddress({
           ...field.admin,
           components: { afterInput: ["@/components/admin/offers#AddressOffer"] },
           description:
-            "Where shoppers find the product, as in /products/indigo-saree. It is made from the title until you type another.",
+            "Where shoppers find it, as in /products/indigo-saree. Made from the title until you type another.",
         },
         hooks: {
           ...field.hooks,
