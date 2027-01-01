@@ -13,11 +13,12 @@ import { adminOrShownOption, adminOrShownProduct } from "@/access/shownProducts"
 import { nameInAddress } from "@/fields/slug"
 import { keepAddress } from "@/hooks/keepAddress"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { addressIn } from "@/lib/data/old-addresses"
 import type { Product } from "@/payload-types"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 
 import { savesOnPress } from "../versions"
-import { saveCount } from "./count"
+import { saveCount, withCountInList } from "./count"
 import { facts } from "./facts"
 import { lists } from "./lists"
 import { photographs } from "./photographs"
@@ -68,6 +69,16 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   defaultSort: "-createdAt",
   admin: {
     ...defaultCollection.admin,
+    components: {
+      ...defaultCollection.admin?.components,
+      edit: {
+        ...defaultCollection.admin?.components?.edit,
+        PublishButton: {
+          path: "@/components/admin/publish-asking#PublishAsking",
+          clientProps: { folder: addressIn("products", "").slice(0, -1) },
+        },
+      },
+    },
     // The verdict takes its place after the count (#8).
     defaultColumns: ["title", "sku", "itemType", PRICE, "inventory", "_status"],
     listSearchableFields: ["title", "sku"],
@@ -109,7 +120,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
           label: "Product Details",
           fields: [
             ...stock,
-            ...withOnePrice(defaultCollection.fields, ofNoOption(price)),
+            ...withCountInList(withOnePrice(defaultCollection.fields, ofNoOption(price))),
             ofNoOption(sku),
             ...selling,
           ],

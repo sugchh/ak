@@ -11,7 +11,12 @@ import { CRAFTS, ITEM_TYPES, PRODUCTS } from "@/seed/catalogue"
 // its product from a store.
 
 const preview = vi.hoisted(() => ({ isEnabled: false }))
-vi.mock("next/headers", () => ({ draftMode: () => Promise.resolve(preview) }))
+/** The browser's session, if somebody has signed in. */
+const session = vi.hoisted(() => new Headers())
+vi.mock("next/headers", () => ({
+  draftMode: () => Promise.resolve(preview),
+  headers: () => Promise.resolve(session),
+}))
 
 const context = { disableRevalidate: true }
 let payload: Payload
@@ -70,6 +75,24 @@ it("a product's page reads no draft, but for the admin panel's preview, which re
 
   preview.isEnabled = true
   try {
+    // The browser keeps the preview's cookie after the store owner has signed out, and then for a shopper too.
+    expect(await readProduct("unseen"), "signed out").toBeNull()
+    const password = "not-for-production"
+    for (const [email, isShown] of [
+      ["asha@artisankatha.test", true],
+      ["shopper@artisankatha.test", false],
+    ] as const) {
+      // The first user of a store is its admin.
+      await payload.create({ collection: "users", data: { email, password } })
+      const { token } = await payload.login({ collection: "users", data: { email, password } })
+      session.set("authorization", `JWT ${token}`)
+      expect((await readProduct("unseen")) !== null, email).toBe(isShown)
+      if (!isShown) session.delete("authorization")
+      else expect(await readProduct("sky-blue-floral-diary")).toMatchObject(draft)
+    }
+    const owner = { email: "asha@artisankatha.test", password }
+    const { token } = await payload.login({ collection: "users", data: owner })
+    session.set("authorization", `JWT ${token}`)
     expect(await readProduct("unseen")).toMatchObject(data)
     expect(await readProduct("sky-blue-floral-diary")).toMatchObject(draft)
   } finally {

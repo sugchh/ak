@@ -45,7 +45,7 @@ export default defineConfig({
     { name: "laptop", testMatch: "pages/**/*.e2e.spec.ts", use: LAPTOP },
     // What shoppers and the store owner do, each at the width of the one who does it most.
     { name: "journeys", testMatch: "frontend.e2e.spec.ts", use: LAPTOP },
-    { name: "admin", testMatch: "admin.e2e.spec.ts", use: LAPTOP },
+    { name: "admin", testMatch: ["admin.e2e.spec.ts", "editing.e2e.spec.ts"], use: LAPTOP },
   ]),
   // Playwright starts both, and stops them after the tests. An address that answers already stops the
   // run, so it never tests another store.

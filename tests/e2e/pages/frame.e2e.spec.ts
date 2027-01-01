@@ -1107,8 +1107,9 @@ test("Skip to content comes first, and takes the keyboard past the header", asyn
   ).toBeFocused()
 })
 
-// The footer's year is the one that the page was drawn in, so no copy is kept longer than a day.
-test("the page is drawn again after a day at the latest", async ({ page }) => {
+// The footer's year is the one that the page was drawn in, and what changes with time alone is worked out again every
+// hour (CAT-64).
+test("the page is drawn again after an hour at the latest", async ({ page }) => {
   const answer = await page.goto("/about")
-  expect(answer!.headers()["cache-control"]).toMatch(/s-maxage=86400/)
+  expect(answer!.headers()["cache-control"]).toMatch(/s-maxage=3600/)
 })

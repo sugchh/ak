@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next"
-import { draftMode } from "next/headers"
 import type { ReactNode } from "react"
 
 import { chalk, ui } from "./fonts"
@@ -15,14 +14,15 @@ import { PageChange } from "@/components/layout/page-change"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
+import { isDraftShown } from "@/lib/data/draft-shown"
 import { readFrame } from "@/lib/data/frame"
 import { ERROR_PAGE, MAIN_OF_ERROR_PAGE, mainRoom } from "@/lib/layout"
 import { WHO_IS_SIGNED_IN } from "@/lib/who-is-signed-in"
 import { getServerSideURL } from "@/utilities/getURL"
 
-// The footer names the year, so each page is drawn again after a day at the latest. A change in the admin
-// panel draws it sooner (hooks/redrawFrame.ts).
-export const revalidate = 86400
+// What changes with time alone, such as the footer's year, is worked out again every hour (CAT-64), on each page that
+// names no time of its own. A change in the admin panel draws the pages at once (hooks/redrawFrame.ts).
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   // A page names its canonical as a path, and Next.js writes it on the site's own origin.
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { viewportFit: "cover" }
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
-  const [frame, { isEnabled: isDraft }] = await Promise.all([readFrame(), draftMode()])
+  const [frame, isDraft] = await Promise.all([readFrame(), isDraftShown()])
   const { whatsApp, supportHours: hours } = frame.business
   return (
     <html lang="en-IN" className={`${ui.variable} ${chalk.variable}`}>

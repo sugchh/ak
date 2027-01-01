@@ -36,6 +36,14 @@ const dirname = path.dirname(filename)
 
 export default buildConfig({
   admin: {
+    components: { providers: ["@/components/admin/panel-guard#PanelGuard"] },
+    // The widths at which the real page stands beside its form (CAT-61): a phone's, as it is drawn, and a laptop's.
+    livePreview: {
+      breakpoints: [
+        { label: "Phone", name: "phone", width: 390, height: 844 },
+        { label: "Laptop", name: "laptop", width: 1280, height: 800 },
+      ],
+    },
     user: Users.slug,
   },
   collections: [

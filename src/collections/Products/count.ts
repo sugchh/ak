@@ -5,6 +5,7 @@ import {
   initTransaction,
   killTransaction,
   type Endpoint,
+  type Field,
   type PayloadRequest,
 } from "payload"
 
@@ -13,6 +14,17 @@ import { waitForDocument } from "@/lib/data/one-at-a-time"
 import { isObject } from "@/utilities/deepMerge"
 
 const WRONG = "Type how many there are: a whole number, 0 or more."
+
+/** The shop plugin's fields of a product, with its count as one that the list of products can change (CAT-29). */
+export const withCountInList = (fields: Field[]): Field[] =>
+  fields.map((field) => {
+    if (field.type !== "number" || field.name !== "inventory") return field
+    const components = {
+      ...field.admin?.components,
+      Cell: "@/components/admin/count-cell#CountCell",
+    }
+    return { ...field, label: "Stock count", admin: { ...field.admin, components } }
+  })
 
 /** The count that the list sends, once it is known to be one. */
 async function countIn(req: PayloadRequest): Promise<number> {

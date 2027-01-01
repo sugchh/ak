@@ -9,7 +9,12 @@ type Data = Partial<Product> | undefined
 export const hasOptions = (data: Data) => data?.enableVariants === true
 
 /** What names one thing that can be bought, such as KANTHA-SAR-001: a product, or each of its options. */
-export const sku: TextField = { name: "sku", type: "text", label: "SKU" }
+export const sku: TextField = {
+  name: "sku",
+  type: "text",
+  label: "SKU",
+  admin: { components: { Cell: "@/components/admin/sku-cell#SkuCell" } },
+}
 
 /** How the product comes to be in stock (CAT-3), and when it came. lib/stock-nature.ts says how each behaves. */
 export const stock: Field[] = [

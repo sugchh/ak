@@ -1,0 +1,481 @@
+import { randomUUID } from "node:crypto"
+
+import { productCalled } from "../stack/product"
+import { expect, type Page, signIn, test } from "./fixtures"
+import { notice, openForm, saved } from "./panel"
+
+// How the store owner looks after products, crafts, item types and pages in the admin panel, without breaking what
+// shoppers see (step 2, CAT-22 to CAT-33, CAT-49 and CAT-67). Each case has documents of its own. What changes About or a
+// setting is in admin.e2e.spec.ts.
+
+const word = () => randomUUID().slice(0, 8)
+const product = (page: Page, title: string, more = {}) =>
+  saved(page, "products", { ...productCalled(title), sku: null, ...more })
+const title = (page: Page) => page.locator("input#field-title")
+const publish = (page: Page) => page.locator("#action-save")
+
+test.beforeEach(async ({ page, admin }) => signIn(page, admin))
+
+// CAT-22
+test.describe("two tabs", () => {
+  test("a product that changed in another tab keeps what was typed here, and isn't saved over it", async ({
+    page,
+    context,
+  }) => {
+    const { id } = await product(page, `Bowl ${word()}`)
+    const other = await context.newPage()
+    for (const tab of [page, other]) await openForm(tab, `collections/products/${id}`)
+    await title(other).fill("Their bowl")
+    await publish(other).click()
+    await expect(notice(other, "successfully")).toBeVisible()
+
+    await title(page).fill("My bowl")
+    await publish(page).click()
+    await expect(
+      notice(page, "This product changed in another tab. Reload to see it.")
+    ).toBeVisible()
+    await expect(title(page)).toHaveValue("My bowl")
+    await expect(title(page)).toBeEnabled()
+    const { title: kept } = await (await page.request.get(`/api/products/${id}`)).json()
+    expect(kept).toBe("Their bowl")
+
+    // The tab that saved goes on, as often as it likes.
+    for (const words of ["Their second", "Their third"]) {
+      await title(other).fill(words)
+      await publish(other).click()
+      await expect
+        .poll(async () => (await (await other.request.get(`/api/products/${id}`)).json()).title)
+        .toBe(words)
+    }
+  })
+
+  test("a page that saves itself never takes its own saves for another tab's", async ({ page }) => {
+    const { id } = await saved(page, "pages", {
+      title: `Typed ${word()}`,
+      hero: { type: "none" },
+      layout: [{ blockType: "content" }],
+      _status: "published",
+    })
+    await openForm(page, `collections/pages/${id}`)
+    await title(page).click()
+    // Each pause is long enough for a save to leave, and the next letters come while it is on its way.
+    for (let pause = 0; pause < 6; pause += 1) {
+      await page.keyboard.type(` more`, { delay: 20 })
+      await page.waitForTimeout(540)
+    }
+    await publish(page).click()
+    await expect(notice(page, "successfully")).toBeVisible()
+    await expect(notice(page, "another tab")).toHaveCount(0)
+    const kept = await (await page.request.get(`/api/pages/${id}`)).json()
+    expect(kept.title).toMatch(/( more){6}$/)
+    await page.request.delete(`/api/pages/${id}`)
+  })
+})
+
+// CAT-23
+test("changing the address of a published product asks first, and the old one leads to the new for good", async ({
+  page,
+  browser,
+}) => {
+  const name = word()
+  const { id } = await product(page, `Vase ${name}`, { slug: `vase-${name}` })
+  const move = async (slug: string) => {
+    await openForm(page, `collections/products/${id}`)
+    const field = page.locator("input#field-slug")
+    // Payload locks the address until somebody means to change it.
+    if (await field.isDisabled()) await page.getByRole("button", { name: "Unlock" }).click()
+    await field.fill(slug)
+    await publish(page).click()
+  }
+  await move(`urn-${name}`)
+  const question = page.getByRole("dialog").filter({ hasText: "Change the address?" })
+  await expect(question).toContainText(`/products/vase-${name}, will lead there for good`)
+  await question.getByRole("button", { name: "Keep the old address" }).click()
+  await expect(question).toBeHidden()
+  await expect(page.locator("input#field-slug")).toHaveValue(`urn-${name}`)
+  const visitor = (await browser.newContext()).request
+  expect((await visitor.get(`/products/urn-${name}`)).status()).toBe(404)
+
+  await publish(page).click()
+  await question.getByRole("button", { name: "Change the address" }).click()
+  await expect(notice(page, "successfully")).toBeVisible()
+  await move(`jar-${name}`)
+  await question.getByRole("button", { name: "Change the address" }).click()
+  await expect(notice(page, "successfully")).toBeVisible()
+
+  for (const old of ["vase", "urn"]) {
+    const answer = await visitor.get(`/products/${old}-${name}?from=whatsapp`, { maxRedirects: 0 })
+    expect(answer.status()).toBe(308)
+    expect(answer.headers()["location"]).toBe(`/products/jar-${name}?from=whatsapp`)
+  }
+  // A change that leaves the address as it is asks nothing.
+  await openForm(page, `collections/products/${id}`)
+  await title(page).fill("A jar")
+  await publish(page).click()
+  await expect(notice(page, "successfully")).toBeVisible()
+
+  // Nothing is given away of one that is hidden, by any address that it had.
+  await saved(page, `products/${id}`, { _status: "draft" })
+  for (const old of ["vase", "urn", "jar"])
+    expect((await visitor.get(`/products/${old}-${name}`, { maxRedirects: 0 })).status()).toBe(404)
+})
+
+// CAT-29
+test("the list of products opens on the newest, finds one by its title or SKU, and changes its count", async ({
+  page,
+}) => {
+  const name = word()
+  const { id: type } = await saved(page, "itemTypes", {
+    title: `Type ${name}`,
+    plural: "types",
+    // Three letters of its own, made of the word's digits.
+    skuCode: name.slice(0, 3).replace(/\d/g, (digit) => "GHIJKLMNOP".charAt(Number(digit))),
+    slug: `type-${name}`,
+  })
+  const sku = `LISTED-${name}`
+  await product(page, `Older ${name}`, { inventory: 1 })
+  const { id } = await product(page, `Newer ${name}`, { inventory: 3, sku, itemType: type })
+
+  await page.goto("/admin/collections/products")
+  const rows = page.locator("tbody tr")
+  const heads = page.locator("thead th")
+  for (const head of ["Title", "SKU", "Item type", "Price, ₹", "Stock count", "Status"])
+    await expect(heads.filter({ hasText: head })).toHaveCount(1)
+  const row = (words: string) => rows.filter({ hasText: words })
+  const search = page.locator('input[placeholder^="Search"]')
+  for (const asked of [name, sku.toLowerCase()]) {
+    await search.fill(asked)
+    await expect(row(`Newer ${name}`)).toBeVisible()
+    if (asked === sku.toLowerCase()) await expect(rows).toHaveCount(1)
+    else await expect(rows.first()).toContainText(`Newer ${name}`)
+  }
+  await expect(row(`Newer ${name}`)).toContainText(sku)
+  await expect(row(`Newer ${name}`)).toContainText(`Type ${name}`)
+  await expect(row(`Newer ${name}`)).toContainText("₹1,000")
+
+  const count = page.getByRole("textbox", { name: `Stock count of Newer ${name}` })
+  await expect(count).toHaveValue("3")
+  const shown = async () => (await (await page.request.get(`/api/products/${id}`)).json()).inventory
+  await count.fill("12")
+  await count.press("Enter")
+  await expect(notice(page, `Newer ${name}: 12 in stock.`)).toBeVisible()
+  expect(await shown()).toBe(12)
+  await count.fill("7")
+  await count.blur()
+  await expect(notice(page, `Newer ${name}: 7 in stock.`)).toBeVisible()
+  expect(await shown()).toBe(7)
+
+  // Another tab has changed it since this list was drawn.
+  await saved(page, `products/${id}`, { subtitle: "Changed elsewhere" })
+  await count.fill("1")
+  await count.press("Enter")
+  await expect(notice(page, "This product changed in another tab. Reload to see it.")).toBeVisible()
+  await expect(count).toHaveValue("1")
+  expect(await shown()).toBe(7)
+})
+
+// CAT-30
+test("an item type that products use isn't deleted, from its form or from the list, and the refusal says how many use it", async ({
+  page,
+}) => {
+  const name = word()
+  const type = await saved(page, "itemTypes", {
+    title: `Used ${name}`,
+    plural: "used",
+    skuCode: "USD",
+    slug: `used-${name}`,
+  })
+  await product(page, `Uses it ${name}`, { itemType: type.id })
+  await product(page, `A draft that uses it ${name}`, { itemType: type.id, _status: "draft" })
+  const refusal =
+    "2 products have this item type, so it can’t be deleted. Drafts and products in the trash count too."
+
+  await openForm(page, `collections/itemTypes/${type.id}`)
+  await page.locator(".doc-controls__popup .popup-button, .doc-controls__dots").first().click()
+  await page.getByRole("button", { name: "Delete" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Confirm|Delete/ })
+    .click()
+  await expect(notice(page, refusal)).toBeVisible()
+
+  await page.goto(`/admin/collections/itemTypes?search=${name}`)
+  const row = page.locator("tbody tr").filter({ hasText: `Used ${name}` })
+  await row.locator("input[type=checkbox]").check()
+  await page.getByRole("button", { name: "Delete" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Confirm|Delete/ })
+    .click()
+  await expect(notice(page, refusal)).toBeVisible()
+  expect((await page.request.get(`/api/itemTypes/${type.id}`)).status()).toBe(200)
+})
+
+// CAT-49
+test("the form says who last changed a price, as soon as it is saved", async ({ page, admin }) => {
+  const { id } = await product(page, `Priced ${word()}`)
+  await openForm(page, `collections/products/${id}`)
+  await page.getByRole("button", { name: "Product Details" }).click()
+  await page.locator("input#field-priceInINR").fill("1,250")
+  await publish(page).click()
+  await expect(notice(page, "successfully")).toBeVisible()
+  const field = page.locator(".field-type").filter({ has: page.locator("input#field-priceInINR") })
+  await expect(field.last()).toContainText(
+    new RegExp(`${admin.email} changed this on \\d+ \\w+ \\d{4} at \\d+:\\d\\d`, "i")
+  )
+})
+
+// CAT-33. Each press of a form or a list that saves, takes away or opens something, with the session gone and with the
+// line cut. Payload's own words for the two were "You are not allowed to perform this action" and "Failed to fetch".
+test.describe("a press that fails", () => {
+  const NOT_REACHED = "The store wasn’t reached. Check your connection, then try again."
+  const SIGNED_OUT = "You’ve been signed out. Sign in again, then"
+
+  /** Opens something, and gives what presses it. */
+  type Open = (page: Page, name: string) => Promise<() => Promise<void>>
+  const confirm = (page: Page) =>
+    page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^(Confirm|Delete|Publish|Unpublish|Duplicate|Yes)/i })
+      .last()
+      .click()
+  const inMenu = (page: Page, name: string) => async () => {
+    await page.locator(".doc-controls__popup .popup-button, .doc-controls__dots").first().click()
+    await page.getByRole("button", { name, exact: true }).click()
+  }
+  /** Ticks the rows of a list whose name holds this word. */
+  const tick = async (page: Page, list: string, name: string) => {
+    await page.goto(`/admin/collections/${list}?search=${name}`)
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: name })
+      .first()
+      .locator("input[type=checkbox]")
+      .check()
+  }
+  const FORMS: Record<string, Open> = {
+    "a product's form": async (page, name) => {
+      const { id } = await product(page, `Form ${name}`)
+      await openForm(page, `collections/products/${id}`)
+      await title(page).fill(`Typed ${name}`)
+      return () => publish(page).click()
+    },
+    "a product's form, as a draft": async (page, name) => {
+      const { id } = await product(page, `Draft ${name}`)
+      await openForm(page, `collections/products/${id}`)
+      await title(page).fill(`Typed ${name}`)
+      return () => page.locator("#action-save-draft").click()
+    },
+    "the form of a new item type": async (page, name) => {
+      await openForm(page, "collections/itemTypes/create")
+      await title(page).fill(`Typed ${name}`)
+      await page.locator("input#field-plural").fill("new ones")
+      await page.locator("input#field-skuCode").fill("NEW")
+      return () => publish(page).click()
+    },
+    "a setting": async (page) => {
+      await openForm(page, "globals/business")
+      await page.locator("input#field-legalName").fill("Typed and never saved")
+      return () => publish(page).click()
+    },
+  }
+  const LISTS: Record<string, Open> = {
+    "a bulk delete": async (page, name) => {
+      await saved(page, "materials", { title: `Gone ${name}` })
+      await tick(page, "materials", name)
+      await page.getByRole("button", { name: "Delete" }).click()
+      return () => confirm(page)
+    },
+    "the count in the list": async (page, name) => {
+      await product(page, `Counted ${name}`)
+      await page.goto(`/admin/collections/products?search=${name}`)
+      const count = page.getByRole("textbox", { name: `Stock count of Counted ${name}` })
+      await count.fill("44")
+      return () => count.press("Enter")
+    },
+    "a delete from a form's menu": async (page, name) => {
+      const { id } = await saved(page, "materials", { title: `Gone ${name}` })
+      await openForm(page, `collections/materials/${id}`)
+      await inMenu(page, "Delete")()
+      return () => confirm(page)
+    },
+    "a product that is taken out of the store": async (page, name) => {
+      const { id } = await product(page, `Hidden ${name}`)
+      await openForm(page, `collections/products/${id}`)
+      await inMenu(page, "Unpublish")()
+      return () => confirm(page)
+    },
+    "a version that is brought back": async (page, name) => {
+      const { id } = await product(page, `Version ${name}`)
+      await saved(page, `products/${id}`, { subtitle: "Newer" })
+      const { docs } = await (
+        await page.request.get(`/api/products/versions?where[parent][equals]=${id}&sort=createdAt`)
+      ).json()
+      await page.goto(`/admin/collections/products/${id}/versions/${docs[0].id}`)
+      await page.getByRole("button", { name: /Restore this version/i }).click()
+      return () => confirm(page)
+    },
+  }
+
+  for (const [what, open] of Object.entries(FORMS)) {
+    test(`says so in ${what}, which keeps what was typed and saves it once all is well`, async ({
+      page,
+      context,
+      admin,
+    }) => {
+      const press = await open(page, word())
+      const typed = page.locator('input[value^="Typed"]').first()
+      const words = await typed.inputValue()
+
+      await context.setOffline(true)
+      await press()
+      await expect(notice(page, NOT_REACHED)).toBeVisible()
+      await context.setOffline(false)
+      await context.clearCookies()
+      await press()
+      await expect(notice(page, `${SIGNED_OUT} save.`)).toBeVisible()
+      await expect(typed).toHaveValue(words)
+      for (const technical of [/not allowed/, /fetch/i])
+        await expect(notice(page, technical)).toHaveCount(0)
+      // No case saves a setting here: others read them.
+      if (what === "a setting") return
+
+      await signIn(page, admin)
+      await press()
+      await expect(notice(page, "successfully")).toBeVisible()
+      await expect(typed).toHaveValue(words)
+    })
+  }
+
+  for (const [what, open] of Object.entries(LISTS)) {
+    for (const { how, words, fail } of [
+      {
+        how: "the line is cut",
+        words: NOT_REACHED,
+        fail: (page: Page) => page.context().setOffline(true),
+      },
+      {
+        how: "the session has ended",
+        words: `${SIGNED_OUT} try again.`,
+        fail: (page: Page) => page.context().clearCookies(),
+      },
+    ]) {
+      test(`says so for ${what} when ${how}`, async ({ page }) => {
+        const press = await open(page, word())
+        await fail(page)
+        await press()
+        await expect(notice(page, words)).toBeVisible()
+        for (const technical of [/not allowed/, /fetch/i])
+          await expect(notice(page, technical)).toHaveCount(0)
+      })
+    }
+  }
+
+  test("says so once in a page that saves itself, and its words are saved once all is well", async ({
+    page,
+    context,
+    admin,
+  }) => {
+    const name = word()
+    const { id } = await saved(page, "pages", {
+      title: `Itself ${name}`,
+      hero: { type: "none" },
+      layout: [{ blockType: "content" }],
+      _status: "published",
+    })
+    const kept = async () =>
+      (await (await page.request.get(`/api/pages/${id}?draft=true`)).json()).title
+    await openForm(page, `collections/pages/${id}`)
+    await context.setOffline(true)
+    await title(page).press("End")
+    for (const letters of [" one", " two", " three"]) {
+      await page.keyboard.type(letters)
+      await page.waitForTimeout(900)
+    }
+    await expect(page.locator("[data-sonner-toast]")).toHaveText(NOT_REACHED)
+    await context.setOffline(false)
+    await context.clearCookies()
+    await page.keyboard.type(" four")
+    await expect(notice(page, `${SIGNED_OUT} save.`)).toBeVisible()
+    await signIn(page, admin)
+    await page.keyboard.type(" five")
+    await expect.poll(kept).toBe(`Itself ${name} one two three four five`)
+    await page.request.delete(`/api/pages/${id}`)
+  })
+
+  test("says so in a list that is searched or turned, and the list stays", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/admin/collections/products")
+    const rows = page.locator("tbody tr")
+    await expect(rows.first()).toBeVisible()
+    const before = await rows.count()
+    await context.setOffline(true)
+    await page.locator('input[placeholder^="Search"]').fill("zzz")
+    await expect(notice(page, NOT_REACHED)).toBeVisible()
+    await expect(rows).toHaveCount(before)
+    await context.setOffline(false)
+    await page.locator('input[placeholder^="Search"]').fill("zzzz")
+    await expect(rows).toHaveCount(0)
+
+    await context.clearCookies()
+    await page.locator('input[placeholder^="Search"]').fill("")
+    await expect(page).toHaveURL(/\/admin\/login\?redirect=/)
+    await expect(notice(page, `${SIGNED_OUT} try again.`)).toBeVisible()
+  })
+})
+
+// CAT-67
+test("a page that can't be published says what is missing, and a press on it opens the field", async ({
+  page,
+}) => {
+  const name = word()
+  const { id } = await saved(page, "pages?draft=true", {
+    title: `Unfinished ${name}`,
+    hero: {
+      type: "lowImpact",
+      links: [{ link: { type: "custom", label: "See all", url: "/no-such-page" } }],
+    },
+    layout: [
+      { blockType: "content" },
+      {
+        blockType: "content",
+        columns: [{ enableLink: true, link: { type: "custom", label: "Here", url: "/nowhere" } }],
+      },
+    ],
+  })
+  await openForm(page, `collections/pages/${id}`)
+  await title(page).fill("")
+  await publish(page).click()
+  const missing = page.locator(".banner").filter({ hasText: "isn’t published yet" })
+  await expect(missing.getByRole("listitem")).toHaveText([
+    "Title: Type the title. It is the page’s heading.",
+    /^Hero › Link 1 › .*“See all” leads nowhere: the store has no page at \/no-such-page\.$/,
+    /^Content › .*“Here” leads nowhere: the store has no page at \/nowhere\.$/,
+  ])
+  // Under a tab that is closed, in a row that is closed.
+  await missing.getByRole("button").nth(2).click()
+  await expect(page.locator("#field-layout__1__columns__0__link__url")).toBeFocused()
+  await missing.getByRole("button").first().click()
+  await expect(title(page)).toBeFocused()
+
+  // The draft saves itself all the same, and what is mended is named no more.
+  await page.keyboard.type(`Finished ${name}`)
+  await expect(missing.getByRole("listitem")).toHaveCount(2)
+  await expect
+    .poll(async () => (await (await page.request.get(`/api/pages/${id}?draft=true`)).json()).title)
+    .toBe(`Finished ${name}`)
+  await expect(missing.getByRole("listitem")).toHaveCount(2)
+  for (const at of [0, 1]) {
+    await missing.getByRole("button").first().click()
+    await expect(page.locator("input:focus")).toHaveValue(at === 0 ? "/no-such-page" : "/nowhere")
+    await page.keyboard.press("ControlOrMeta+A")
+    await page.keyboard.type("/about")
+  }
+  await expect(missing).toHaveCount(0)
+  await expect(publish(page)).toBeEnabled()
+  await publish(page).click()
+  await expect(notice(page, "successfully")).toBeVisible()
+  await page.request.delete(`/api/pages/${id}`)
+})

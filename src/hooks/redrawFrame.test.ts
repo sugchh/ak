@@ -4,7 +4,7 @@ import { expect, it } from "vitest"
 
 import * as redraws from "./redrawFrame"
 
-// A page is kept for up to a day, so what it shows of a list or a setting stays old until the hooks of that one
+// A page is kept for up to an hour, so what it shows of a list or a setting stays old until the hooks of that one
 // have it drawn again (CAT-64). A new one fails here until it has them, or until it is said why it needs none.
 const NEEDS_NONE = {
   addresses: "a shopper's own, which no page that is kept shows",
