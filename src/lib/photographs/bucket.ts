@@ -12,8 +12,8 @@ type Settings = Readonly<
 const ENDPOINT =
   /^(https:\/\/[0-9a-f]{32}(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com\/?|http:\/\/127\.0\.0\.1:\d+\/s3)$/
 /** The word that tells a development bucket from a live one: each of the live store's goes without it. */
-const DEVELOPMENT = /(^|-)dev(elopment)?(-|$)/
-const LIVE = /(^|-)prod(uction)?(-|$)|(^|-)live(-|$)/
+const DEVELOPMENT = /\bdev(elopment)?\b/
+const LIVE = /\b(prod(uction)?|live)\b/
 
 /**
  * Where photographs are kept (CAT-37): the development bucket by its four settings, or null for the local disk. The

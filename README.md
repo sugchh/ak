@@ -41,6 +41,8 @@ You need [Docker](https://www.docker.com), Node of the version in `.node-version
 5. Open <http://localhost:3000/admin>, and make the first account. It is the store's admin.
 6. Under **Pages**, make a page with the title "About" and publish it. It opens at <http://localhost:3000/about>, and so does <http://localhost:3000> until there is a home.
 
+Photographs stay on your Mac, in `public/media`. To keep them in the development bucket at Cloudflare R2, fill in the four `S3_` settings of `.env` and try them with `pnpm check:bucket`.
+
 ## Check it
 
 ```bash

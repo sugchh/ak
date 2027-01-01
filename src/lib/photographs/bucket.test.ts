@@ -48,6 +48,7 @@ describe("the live store's own", () => {
     "store-rewind",
     "store-rewind-elsewhere",
     "store-dev-media-prod",
+    "store-dev.live",
     "store-device-media",
   ])("bucket, or one whose name doesn't say that it is for development, is refused: %s", (name) => {
     expect(() => bucketOf({ ...DEVELOPMENT, S3_BUCKET: name })).toThrow(/^S3_BUCKET is .*dev/)

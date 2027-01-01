@@ -28,6 +28,15 @@ function readSaid(line: string): Said {
     : { problem: "unreadable" }
 }
 
+/** A name that a disk, a bucket and an address can hold: the file's own words, without a folder or a mark nobody sees. */
+function nameWithin(name: string) {
+  const words = (name.split(/[\\/]/).at(-1) ?? "").replace(/\.[^.]*$/, "").replace(/\p{C}/gu, "")
+  const letters = Array.from(words)
+  // A disk takes 255 bytes, and Payload adds a number, or the size of the small copy.
+  while (Buffer.byteLength(letters.join("")) > 200) letters.pop()
+  return letters.join("").trim() || "photograph"
+}
+
 // By a path, since Next.js gives the address of a file in the browser for a URL made from this one's.
 const REWRITER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "./rewriter.ts")
 
@@ -81,8 +90,7 @@ export async function rewritePhotograph(
       throw new RefusedPhotograph(WORDS.unreadable)
     case null: {
       const { type, ending } = KINDS[kind]
-      const words = name.replace(/\.[^.]*$/, "")
-      return { name: `${words || "photograph"}.${ending}`, type, bytes: answer.subarray(end + 1) }
+      return { name: `${nameWithin(name)}.${ending}`, type, bytes: answer.subarray(end + 1) }
     }
   }
 }

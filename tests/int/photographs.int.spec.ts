@@ -91,6 +91,20 @@ describe("a file that is added", () => {
     expect(body.doc).toMatchObject({ filename: "Bowl.jpg", mimeType: "image/jpeg" })
   })
 
+  // A browser sends whatever name it likes, and it becomes a part of the photograph's address.
+  it("leads to no folder by its name, and hides nothing in it", async () => {
+    const bytes = await picture().webp().toBuffer()
+    for (const [name, kept] of [
+      ["../../etc/passwd.webp", "passwd.webp"],
+      ["photo\u202egpj.exe.webp", "photogpj.exe.webp"],
+      [".webp", "photograph.webp"],
+      [`${"নকশি".repeat(40)}.webp`, `${"নকশি".repeat(40).slice(0, 66)}.webp`],
+    ] as const) {
+      const { body } = await upload({ name, type: "image/webp", bytes }, { token })
+      expect(body.doc?.filename, name).toBe(kept)
+    }
+  })
+
   it.each<[string, () => Buffer | Promise<Buffer>, RegExp]>([
     ["a GIF", () => picture().gif().toBuffer(), /no JPEG, PNG or WebP/],
     ["a TIFF", () => picture().tiff().toBuffer(), /no JPEG, PNG or WebP/],
