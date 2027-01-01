@@ -1,6 +1,17 @@
+// What the store takes of a photograph, for the admin panel in the browser and for the store behind it alike.
+
+/** The kinds of picture that it takes, each with the ending that its files have. */
+export const KINDS = {
+  jpeg: { type: "image/jpeg", ending: "jpg" },
+  png: { type: "image/png", ending: "png" },
+  webp: { type: "image/webp", ending: "webp" },
+} as const
+export type Kind = keyof typeof KINDS
+export const TYPES: string[] = Object.values(KINDS).map(({ type }) => type)
+
 const MB = 1024 * 1024
 
-/** What the store takes of a photograph that is added, in the admin panel and at Payload's own API (CAT-36). */
+/** How much of it (CAT-36). */
 export const LIMITS = {
   bytes: 10 * MB,
   /** How many may be on their way at a time. */
@@ -11,6 +22,10 @@ export const LIMITS = {
   /** How long it may take to open one (CAT-57). */
   seconds: 15,
 } as const
+
+/** What to do with an iPhone's own kind of file, after what names it. */
+export const IS_HEIC =
+  "is a HEIC, which browsers can’t show. On the iPhone, set Settings, Camera, Formats to Most Compatible, or share the photograph as a JPEG."
 
 /** What the store owner reads when a photograph is refused. */
 export const WORDS = {

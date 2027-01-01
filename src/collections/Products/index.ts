@@ -21,6 +21,7 @@ import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { hasOptions, sku, stock } from "./stock"
+import { thumbnail } from "./thumbnail"
 import { title, words } from "./words"
 
 // A product and its options: the shop plugin's stock and options, and the store's own fields around them (CAT-1). Each
@@ -54,7 +55,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   hooks: withRedrawnLinks(defaultCollection),
   admin: {
     ...defaultCollection.admin,
-    defaultColumns: ["title", PRICE, "inventory", "_status"],
+    defaultColumns: ["title", "thumbnail", PRICE, "inventory", "_status"],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
@@ -85,6 +86,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   },
   fields: [
     title,
+    thumbnail,
     {
       type: "tabs",
       tabs: [

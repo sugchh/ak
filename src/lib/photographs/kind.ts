@@ -1,10 +1,4 @@
-/** The kinds of picture that the store takes, each with the ending that its files have. */
-export const KINDS = {
-  jpeg: { type: "image/jpeg", ending: "jpg" },
-  png: { type: "image/png", ending: "png" },
-  webp: { type: "image/webp", ending: "webp" },
-} as const
-export type Kind = keyof typeof KINDS
+import type { Kind } from "./limits"
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 /** What an iPhone's HEIC calls itself. An AVIF is built the same way, under other names. */

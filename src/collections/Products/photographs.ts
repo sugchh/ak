@@ -1,8 +1,8 @@
-import type { Field, Where } from "payload"
+import type { ArrayField, Field, Where } from "payload"
 
 import type { Product } from "@/payload-types"
 
-/** What a photograph shows, and the words that name it on the product's page. The first is the main one. */
+/** What a photograph shows, and the words that name it on the product's page, but for the main one. */
 const SHOWS = [
   { label: "The piece in full", value: "full" },
   { label: "Up close", value: "detail" },
@@ -12,12 +12,25 @@ const SHOWS = [
   { label: "In its setting", value: "context" },
 ] as const
 
-/** The product's photographs, in the order that shoppers see them. */
+const onlyOneMain: ArrayField["validate"] = (rows) => {
+  const isMain = (row: unknown) =>
+    typeof row === "object" && row !== null && "main" in row && row.main === true
+  return (
+    (rows ?? []).filter(isMain).length <= 1 ||
+    "Two photographs are marked as the main one. Take the mark off one of them."
+  )
+}
+
+/** The product's photographs, in the order that shoppers see them (CAT-25). */
 export const photographs: Field = {
   name: "photographs",
   type: "array",
   labels: { singular: "Photograph", plural: "Photographs" },
-  admin: { description: "Shoppers see them in this order, the first one large." },
+  admin: {
+    description:
+      "Shoppers see them in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.",
+  },
+  validate: onlyOneMain,
   fields: [
     { name: "image", type: "upload", relationTo: "media", required: true },
     {
@@ -26,6 +39,12 @@ export const photographs: Field = {
       defaultValue: "full",
       label: "What it shows",
       options: [...SHOWS],
+    },
+    {
+      name: "main",
+      type: "checkbox",
+      label: "Main photograph",
+      admin: { description: "The one on the card, wherever it stands in the row." },
     },
     {
       name: "variantOption",

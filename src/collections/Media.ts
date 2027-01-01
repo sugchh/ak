@@ -13,6 +13,7 @@ import { queuedUploads } from "@/endpoints/queuedUploads"
 import { cutAgain } from "@/hooks/cutAgain"
 import { redrawPhotograph, redrawWithoutPhotograph } from "@/hooks/redrawFrame"
 import { rewriteUpload } from "@/hooks/rewriteUpload"
+import { TYPES } from "@/lib/photographs/limits"
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -20,6 +21,8 @@ const dirname = path.dirname(filename)
 export const Media: CollectionConfig = {
   admin: {
     group: "Content",
+    components: { beforeListTable: ["@/components/admin/photograph-uses#UnusedPhotographs"] },
+    defaultColumns: ["filename", "alt", "uses", "updatedAt"],
   },
   slug: "media",
   access: {
@@ -50,6 +53,19 @@ export const Media: CollectionConfig = {
         },
       }),
     },
+    {
+      name: "uses",
+      type: "ui",
+      label: "Where it shows",
+      admin: {
+        components: {
+          Cell: "@/components/admin/photograph-uses#UsesCell",
+          Field: "@/components/admin/photograph-uses#UsesField",
+        },
+        disableBulkEdit: true,
+        position: "sidebar",
+      },
+    },
   ],
   endpoints: queuedUploads,
   hooks: {
@@ -70,6 +86,9 @@ export const Media: CollectionConfig = {
       },
     ],
     adminThumbnail: "small",
+    // What the file picker offers, and an iPhone's makes a JPEG of its own photographs for it. What a file is, its bytes
+    // alone say (rewriteUpload).
+    mimeTypes: TYPES,
     // What Payload fetched by itself would come in after rewriteUpload has looked.
     pasteURL: false,
     // The tests name a folder of their own (DEV-30). Nobody else sets it.

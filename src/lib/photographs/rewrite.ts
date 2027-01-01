@@ -2,8 +2,8 @@ import { spawn } from "node:child_process"
 import { buffer } from "node:stream/consumers"
 import { fileURLToPath } from "node:url"
 
-import { kindOf, KINDS } from "./kind"
-import { LIMITS, WORDS } from "./limits"
+import { kindOf } from "./kind"
+import { KINDS, LIMITS, WORDS } from "./limits"
 
 /** A photograph that the store doesn't take, with what to tell the store owner. */
 export class RefusedPhotograph extends Error {}

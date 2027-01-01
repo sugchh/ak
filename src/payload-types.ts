@@ -282,12 +282,16 @@ export interface Product {
    */
   description?: string | null;
   /**
-   * Shoppers see them in this order, the first one large.
+   * Shoppers see them in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.
    */
   photographs?:
     | {
         image: number | Media;
         shows?: ('full' | 'detail' | 'scale' | 'reverse' | 'label' | 'context') | null;
+        /**
+         * The one on the card, wherever it stands in the row.
+         */
+        main?: boolean | null;
         variantOption?: (number | null) | VariantOption;
         id?: string | null;
       }[]
@@ -1577,6 +1581,7 @@ export interface ProductsSelect<T extends boolean = true> {
     | {
         image?: T;
         shows?: T;
+        main?: T;
         variantOption?: T;
         id?: T;
       };

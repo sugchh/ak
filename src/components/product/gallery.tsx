@@ -1,10 +1,11 @@
 import { isPhotograph, PagePhotograph } from "@/components/information/page-photograph"
 import { GalleryTrack } from "@/components/product/gallery-track"
+import { mainOf } from "@/lib/photographs/main"
 import type { Product } from "@/payload-types"
 
 type Shows = NonNullable<NonNullable<Product["photographs"]>[number]["shows"]>
 
-/** What each photograph is called, beside its place: "The reverse. Photo 2 of 3". The first is the main one. */
+/** What each photograph is called, beside its place, but for the main one: "The reverse. Photo 2 of 3". */
 const NAMES: Readonly<Record<Shows, string>> = {
   full: "The piece in full.",
   detail: "Up close.",
@@ -27,9 +28,10 @@ const SIZES =
 export function Gallery({ photographs }: Readonly<{ photographs: Product["photographs"] }>) {
   const shown = (photographs ?? []).filter(({ image }) => isPhotograph(image))
   if (shown.length === 0) return <div className="aspect-piece rounded-md bg-khadi lg:rounded-lg" />
+  const main = mainOf(shown)
   return (
     <GalleryTrack
-      names={shown.map(({ shows }, index) => (index === 0 ? MAIN : NAMES[shows ?? "full"]))}
+      names={shown.map((each) => (each === main ? MAIN : NAMES[each.shows ?? "full"]))}
       slides={shown.map(({ id, image }, index) => (
         <PagePhotograph
           key={id}
