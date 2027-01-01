@@ -10,11 +10,6 @@ export const title: Field = {
   required: true,
 }
 
-const about = shown(
-  "Shown on the product's page, under About this piece: what a shopper sees and holds. An empty line starts a new paragraph.",
-  2000
-)
-
 /** What the product's page says of it in the store owner's own words. */
 export const words: Field[] = [
   {
@@ -28,7 +23,10 @@ export const words: Field[] = [
   {
     name: "description",
     type: "textarea",
-    ...about,
-    admin: { ...about.admin, rows: 6 },
+    ...shown(
+      "Shown on the product's page, under About this piece: what a shopper sees and holds. An empty line starts a new paragraph.",
+      2000,
+      { rows: 6 }
+    ),
   },
 ]

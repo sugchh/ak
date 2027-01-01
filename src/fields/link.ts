@@ -32,7 +32,6 @@ export const appearanceOptions: Record<LinkAppearances, { label: string; value: 
 }
 
 const PAGES: CollectionSlug[] = ["pages"]
-const words = shown("Shown on the link or the button.", 40)
 
 type LinkType = (options?: {
   appearances?: LinkAppearances[] | false | undefined
@@ -135,9 +134,8 @@ export const link: LinkType = ({
         {
           name: "label",
           type: "text",
-          admin: { ...words.admin, width: "50%" },
+          ...shown("Shown on the link or the button.", 40, { width: "50%" }),
           label: "Label",
-          maxLength: words.maxLength,
           required: true,
         },
       ],

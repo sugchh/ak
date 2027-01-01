@@ -9,11 +9,6 @@ type Data = Partial<Product> | undefined
 /** Whether the product is sold as options, each with a price, a count and a SKU of its own. */
 export const hasOptions = (data: Data) => data?.enableVariants === true
 
-const assorted = shown(
-  "Shown under the price: what the shopper receives, since it differs from the photographs.",
-  300
-)
-
 /** A field that takes half of its row, whatever the words under it ask for, so that a tab stays short (CAT-16). */
 export const inHalf = <Own extends Field>(field: Own): Own => ({
   ...field,
@@ -55,11 +50,11 @@ export const stock: Field[] = [
     name: "assortedNote",
     type: "textarea",
     label: "Note on the design",
-    admin: {
-      ...assorted.admin,
-      condition: (data: Data) => data?.stockNature === "assorted",
-    },
-    maxLength: assorted.maxLength,
+    ...shown(
+      "Shown under the price: what the shopper receives, since it differs from the photographs.",
+      300,
+      { condition: (data: Data) => data?.stockNature === "assorted" }
+    ),
   },
   {
     name: "daysToMake",
