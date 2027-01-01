@@ -81,6 +81,12 @@ function choiceProblem(choice: { title: string } | number | null | undefined): s
 const codeProblem = (itemType: Product["itemType"]) =>
   isRead(itemType) && !itemType.skuCode?.trim() ? `${itemType.title} has no SKU code yet` : null
 
+/** What the facts of a product say that it was woven on. */
+const loomsOf = ({ otherFacts }: Product) =>
+  (otherFacts ?? []).filter(({ name }) => name.trim().toLowerCase() === "loom")
+/** A power loom is no handloom, whatever a making method says: the Handloom Reservation Act. */
+const isHandloom = ({ value }: { value: string }) => !/power/i.test(value)
+
 /** What the words of a product may claim, by its facts. */
 function backingOf(product: Product): Backing {
   const { materials, makingMethod } = product
@@ -88,7 +94,7 @@ function backingOf(product: Product): Backing {
   const names = (product.otherFacts ?? []).map(({ name }) => name.trim().toLowerCase())
   return {
     claims: new Set(sources.flatMap(({ claims }) => claims ?? [])),
-    hasLoom: names.includes("loom"),
+    hasLoom: loomsOf(product).some(isHandloom),
     hasDyes: names.some((name) => /\bdyes?$/.test(name)),
   }
 }
@@ -268,7 +274,7 @@ function judge(product: Product): Finding[] {
     notes("subtitle", !product.subtitle?.trim() && "none yet"),
     needs("description", ...claimsIn(product.description, by)),
     judgePhotographs(product, by),
-    needs("district", wordsProblem(product.district)),
+    needs("district", wordsProblem(product.district), ...claimsIn(product.district, by)),
     needs("state", !product.state && MISSING),
     needs(
       "materials",
@@ -283,7 +289,10 @@ function judge(product: Product): Finding[] {
     judgeSizes(product, by),
     needs(
       "otherFacts",
-      lacksLoom && "no loom, which a handwoven product has to name, such as Loom: Pit loom"
+      lacksLoom &&
+        (loomsOf(product).length > 0
+          ? "a power loom, and a handwoven product is woven on a handloom"
+          : "no loom, which a handwoven product has to name, such as Loom: Pit loom")
     ),
     needs("included", !product.included?.length && MISSING),
     judgeRows(product, by),

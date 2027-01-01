@@ -328,6 +328,45 @@ describe("a claim", () => {
     ])
   })
 
+  // A shopper reads it after the craft's name.
+  it("is found in the district too", () => {
+    expect(needsOf({ district: "Certified handloom cluster, Birbhum" })).toEqual([
+      [
+        "district",
+        "says “Certified”, which needs a certification with its number, which no product can record yet",
+      ],
+      [
+        "district",
+        "says “handloom”, which needs a making method that is handwoven, and its loom among the other facts",
+      ],
+    ])
+  })
+
+  // The Handloom Reservation Act, as the old store's own comment on its list of looms says.
+  it("of a handloom is never backed by a power loom", () => {
+    const makingMethod = { ...material("Woven"), claims: ["handwoven" as const] }
+    for (const value of ["Power loom", "powerloom, in Malda", "A POWER-LOOM"])
+      expect(
+        needsOf({
+          makingMethod,
+          otherFacts: [{ name: "Loom", value }],
+          description: "A handloom mat.",
+        }),
+        value
+      ).toEqual([
+        [
+          "description",
+          "says “handloom”, which needs a making method that is handwoven, and its loom among the other facts",
+        ],
+        ["otherFacts", "a power loom, and a handwoven product is woven on a handloom"],
+      ])
+    const both = [
+      { name: "Loom", value: "Power loom for the ground" },
+      { name: "Loom", value: "Pit loom for the border" },
+    ]
+    expect(needsOf({ makingMethod, otherFacts: both })).toEqual([])
+  })
+
   it("in the name of a material or a making method is backed by what that one says of itself", () => {
     const makingMethod = { ...material("Hand painted and gilded"), claims: [] }
     expect(needsOf({ materials: [material("Silk")], makingMethod })).toEqual([
