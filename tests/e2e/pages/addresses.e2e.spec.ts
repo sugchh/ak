@@ -32,6 +32,6 @@ test("a NUL character in an address is no server error", async ({ page }) => {
   }
   await page.goto("/no%00such-page")
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible()
-  await page.goto("/about?category=%00")
+  await page.goto("/about?type=%00")
   await expect(page.getByRole("heading", { level: 1, name: "About the stall" })).toBeVisible()
 })

@@ -73,10 +73,16 @@ const careNotes = await payload.create({
   context,
 })
 /**
- * An address for a link that a case presses. The store has no page but About yet, and it takes About with a
- * category in its address for another page (components/layout/page-change.tsx), so such a press changes the page.
+ * An address for a link that a case presses. A link shows only while its page exists, and the store has no pages yet
+ * but About and the products'. So each link of a page to come leads to a product of its own, which no case changes.
  */
-const pageOf = (category: number) => `/about?category=${category}`
+const pageOf = (tray: number) => `/products/tray-${tray}`
+for (const tray of [1, 2, 3, 4, 5, 6, 7])
+  await payload.create({
+    collection: "products",
+    data: productCalled(`Tray ${tray}`, lists),
+    context,
+  })
 // About as AboutLaptop and AboutPhone draw it, then a block of words and a notice of the kinds that a page may
 // also hold: older cases read their long words, their addresses and their link.
 const prints: number[] = []
@@ -236,9 +242,9 @@ const chosen = (label: string, relationTo: "pages" | "itemTypes", value: number)
 const shopLinks = [
   typed("The shop", "/shop"),
   typed("All pieces", pageOf(1)),
-  typed("Textiles", pageOf(2)),
-  typed("Home and living", pageOf(3)),
-  typed("Jewellery", pageOf(4)),
+  typed("Crafts of India", pageOf(2)),
+  typed("Gifts under ₹1,000", pageOf(3)),
+  typed("Sarees", pageOf(4)),
   chosen("Trays, by their item type", "itemTypes", lists.itemType),
   chosen("About the stall", "pages", about.id),
 ]
