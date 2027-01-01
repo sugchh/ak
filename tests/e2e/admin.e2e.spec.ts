@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import type { Request } from "@playwright/test"
+import sharp from "sharp"
 
 import { expect, type Page, signIn, test } from "./fixtures"
 import { login } from "../helpers/login"
@@ -41,7 +42,8 @@ test.describe("Admin Panel", () => {
     await expect(editViewArtifact).toBeVisible()
   })
 
-  test("a photograph is uploaded, and the store serves it as it was", async ({ page }) => {
+  // The store writes it again, without what its file said of itself (CAT-36), so its bytes are others.
+  test("a photograph is uploaded, and the store serves it as it looked", async ({ page }) => {
     const [name, buffer] = [`${randomUUID()}.webp`, await photograph(200)]
     await page.goto("/admin/collections/media/create")
     await page.locator('input[type="file"]').setInputFiles({ name, buffer, mimeType: "image/webp" })
@@ -50,8 +52,16 @@ test.describe("Admin Panel", () => {
     await expect(page.getByText("Media successfully created")).toBeVisible()
     await expect(page).toHaveURL(/\/admin\/collections\/media\/\d+/)
 
-    const served = await page.request.get(`/api/media/file/${name}`)
-    expect(buffer.equals(await served.body())).toBe(true)
+    const served = await (await page.request.get(`/api/media/file/${name}`)).body()
+    expect(await sharp(served).metadata()).toMatchObject({
+      format: "webp",
+      width: 1200,
+      height: 1200,
+    })
+    const dotsOf = (file: Buffer) => sharp(file).removeAlpha().raw().toBuffer()
+    const [before, after] = [await dotsOf(buffer), await dotsOf(served)]
+    const apart = before.reduce((sum, dot, at) => sum + Math.abs(dot - after[at]!), 0)
+    expect(apart / before.length, "of 255, for each dot").toBeLessThan(4)
   })
 
   // Payload saves the first draft of these two while it draws the form, and Next.js refuses to have a page
@@ -499,7 +509,8 @@ test.describe("Admin Panel", () => {
   })
 
   test("a product's SEO tab shows the address that a shopper opens", async ({ page, baseURL }) => {
-    const slug = "test-product"
+    // No other case opens this one's form. Payload keeps a form locked for whoever else opened it last.
+    const slug = "sky-blue-floral-diary"
     const { doc } = await addressOf(page, "products", slug)
     await page.goto(`/admin/collections/products/${doc.id}`)
     await page.getByRole("button", { name: "SEO" }).click()

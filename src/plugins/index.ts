@@ -21,6 +21,7 @@ import { inRupeesPlugin } from "./inRupees"
 import { keepReasonsPlugin } from "./keepReasons"
 import { recordChangesPlugin } from "./recordChanges"
 import { refuseOldTabPlugin } from "./refuseOldTab"
+import { storagePlugin } from "./storage"
 import { wholeToPublishPlugin } from "./wholeToPublish"
 import { withoutNulPlugin } from "./withoutNul"
 
@@ -91,6 +92,7 @@ export const plugins: Plugin[] = [
     generateURL,
   }),
   wholeToPublishPlugin,
+  storagePlugin,
   keepReasonsPlugin,
   refuseOldTabPlugin,
   withoutNulPlugin,

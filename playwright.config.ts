@@ -47,7 +47,7 @@ export default defineConfig({
     { name: "journeys", testMatch: "frontend.e2e.spec.ts", use: LAPTOP },
     {
       name: "admin",
-      testMatch: ["admin.e2e.spec.ts", "editing.e2e.spec.ts", "verdict.e2e.spec.ts"],
+      testMatch: ["admin*.e2e.spec.ts", "editing.e2e.spec.ts", "verdict.e2e.spec.ts"],
       use: LAPTOP,
     },
   ]),

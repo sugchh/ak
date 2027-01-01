@@ -4,11 +4,10 @@
 // answers under its own first path segment. A service that joins the store brings its fake here.
 import { createServer } from "node:http"
 
-/**
- * Each fake by its name: it takes a request, the response and the address. The store calls no outside service
- * yet. Razorpay is the first, at step 11.
- */
-const FAKES = {}
+import { s3Fake } from "./s3.mjs"
+
+/** Each fake by its name: it takes a request, the response and the address. */
+const FAKES = { s3: s3Fake() }
 
 function json(response, status, body) {
   response.writeHead(status, { "content-type": "application/json" })

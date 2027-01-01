@@ -26,6 +26,7 @@ import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { hasOptions, sku, stock } from "./stock"
+import { thumbnail } from "./thumbnail"
 import {
   optionEndpoints,
   productEndpoints,
@@ -95,7 +96,16 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
         },
       },
     },
-    defaultColumns: ["title", "sku", "itemType", PRICE, "inventory", "verdict", "_status"],
+    defaultColumns: [
+      "title",
+      "thumbnail",
+      "sku",
+      "itemType",
+      PRICE,
+      "inventory",
+      "verdict",
+      "_status",
+    ],
     listSearchableFields: ["title", "sku"],
     livePreview: {
       url: ({ data, req }) =>
@@ -127,6 +137,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   },
   fields: [
     title,
+    thumbnail,
     verdict,
     {
       type: "tabs",

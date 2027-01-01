@@ -58,6 +58,14 @@ _Avoid_: Revision, unpublished changes
 One piece of writing on the blog, such as "How a Kantha is made". It has one topic, such as Crafts or Care. Shoppers read "story"; the code and the admin panel say "article".
 _Avoid_: Post, entry
 
+**Main photograph**:
+The one photograph that stands for a product where a single one shows, such as on its card. It is the first, unless the store owner marked another.
+_Avoid_: Cover, hero, thumbnail
+
+**Marked point**:
+The point of a photograph that the store owner chose to stay in view, wherever a page shows a part of it alone. Payload calls it the focal point.
+_Avoid_: Crop
+
 **Hidden product**:
 A product that is published and that shoppers can't see, because something they or the courier need is missing or untrue, such as its price or its weight. The admin panel names each thing, and lists such products under "Hidden from the store".
 _Avoid_: Draft (nobody has published that one), unavailable, sold out

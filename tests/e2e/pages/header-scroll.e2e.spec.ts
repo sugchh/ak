@@ -23,7 +23,8 @@ async function expectTop(box: Locator, top: number) {
   await expect.poll(async () => Math.round((await box.boundingBox())!.y)).toBe(top)
 }
 
-const height = async (box: Locator) => (await box.boundingBox())!.height
+/** In whole pixels, as expectTop reads a place: while the page scrolls, the browser gives 56.999996 for 57. */
+const height = async (box: Locator) => Math.round((await box.boundingBox())!.height)
 
 async function openAbout(page: Page) {
   await openPage(page)

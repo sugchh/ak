@@ -289,12 +289,16 @@ export interface Product {
    */
   description?: string | null;
   /**
-   * Shoppers see them in this order, the first one large.
+   * Shown in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.
    */
   photographs?:
     | {
         image: number | Media;
         shows?: ('full' | 'detail' | 'scale' | 'reverse' | 'label' | 'context') | null;
+        /**
+         * The one on the card, wherever it stands in the row.
+         */
+        main?: boolean | null;
         variantOption?: (number | null) | VariantOption;
         id?: string | null;
       }[]
@@ -482,7 +486,13 @@ export interface Product {
  */
 export interface Media {
   id: number;
-  alt: string;
+  /**
+   * Shown to a shopper who can’t see the photograph: what is in it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden on every product’s page. Up to 300 letters.
+   */
+  alt?: string | null;
+  /**
+   * Shown under the photograph where it stands across a page.
+   */
   caption?: {
     root: {
       type: string;
@@ -498,6 +508,8 @@ export interface Media {
     };
     [k: string]: unknown;
   } | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -509,6 +521,16 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+  sizes?: {
+    small?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1539,6 +1561,8 @@ export interface BannerBlockSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1550,6 +1574,20 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        small?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1722,6 +1760,7 @@ export interface ProductsSelect<T extends boolean = true> {
     | {
         image?: T;
         shows?: T;
+        main?: T;
         variantOption?: T;
         id?: T;
       };

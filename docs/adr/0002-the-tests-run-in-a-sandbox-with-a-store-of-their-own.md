@@ -16,7 +16,7 @@ The tests' databases are on a Postgres server of their own, apart from the devel
 
 - A new setting is missing in the tests until `tests/stack/settings.mjs` names it. That is meant: the test fails, and whoever adds the setting chooses its made-up value.
 - The sandbox replaces functions of Node itself, so it holds for Node's processes alone, and against a mistake, not against code that sets out to get round it. The browser has a switch of its own that finds no other host.
-- A service whose package takes no other address is sent to its fake by the sandbox, once `FAKED` in `tests/stack/settings.mjs` names it. None is there yet: the store calls no outside service, and Razorpay is the first, at step 11.
+- A service whose package takes no other address is sent to its fake by the sandbox, once `FAKED` in `tests/stack/settings.mjs` names it. None is there yet: the bucket of the photographs takes any address, and Razorpay may be the first that doesn't, at step 11.
 - Another server on this machine does answer a test, since the store and the fakes have to. So `pnpm dev`, which has the development database open, is out of the tests' way because no test asks for its port, and not because the sandbox refuses it.
 - Two runs that open the store can't share a machine. The second one stops before it touches the first one's database: the store holds a port of its own from its first step to its end.
 - The tests here and those of `sugchh/ak-labs` can run side by side on one Mac. Docker gives this repo's containers the project name `ak`, and every port differs: `docker-compose.yml` and `tests/stack/settings.mjs` hold them.

@@ -53,7 +53,7 @@ describe("CAT-22 and CAT-50: a save from an old tab is refused", () => {
 
   it("by what the admin panel says with each save of a form", async () => {
     const { admin } = await configPromise
-    expect(admin.components.providers).toEqual(["@/components/admin/panel-guard#PanelGuard"])
+    expect(admin.components.providers).toContain("@/components/admin/panel-guard#PanelGuard")
   })
 })
 
@@ -204,7 +204,6 @@ describe("CAT-62: a field that shoppers see says where it shows, and how long it
     addresses: "typed by shoppers, in the store's own forms (#22)",
     carts: "a shopper's own",
     changes: "read in the admin panel alone",
-    media: "the fields of a photograph are ticket #11's",
     oldAddresses: "read by the store alone",
     orders: "a shopper's own",
     transactions: "a shopper's own",
@@ -225,7 +224,11 @@ describe("CAT-62: a field that shoppers see says where it shows, and how long it
       /^products\.(hsCode|parcel\..+|variantTypes|variants|craft|itemType|category)$/,
       "for the courier and the invoice, or named in its own list",
     ],
-    [/^products\.photographs\./, "a photograph's own fields are ticket #11's"],
+    [/^products\.photographs\.variantOption$/, "which option the photograph is of"],
+    [
+      /^media\.(sizes\..+|filename|mimeType|thumbnailURL|filesize|width|height|focal[XY]|prefix|_objectKey)$/,
+      "what the file says by itself",
+    ],
   ]
   /** CAT-53 gives these their longest length, with ticket #9. */
   const LENGTH_WAITS = ["crafts.summary", "products.description", "products.sku", "products.title"]
