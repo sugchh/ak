@@ -20,7 +20,7 @@ export const inHalf = <Own extends Field>(field: Own): Own => ({
   admin: { ...field.admin, width: "50%" },
 })
 
-/** How the product comes to be in stock (CAT-3), and when it came. lib/stock-nature.ts says how each behaves. */
+/** How the product comes to be in stock (CAT-3), and when it came. `stockLine` in lib/product.ts says how each behaves. */
 export const stock: Field[] = [
   {
     type: "row",
@@ -29,7 +29,11 @@ export const stock: Field[] = [
         name: "stockNature",
         type: "select",
         label: "Stock nature",
-        admin: { components: { afterInput: ["@/components/admin/stock-hints#StockHints"] } },
+        admin: {
+          components: { afterInput: ["@/components/admin/stock-hints#StockHints"] },
+          description:
+            "Shown on the product's page, beside the price: it decides what stands there of how many are left.",
+        },
         options: [
           { label: "One of a kind", value: "one_of_a_kind" },
           { label: "Small batch", value: "small_batch" },
@@ -63,7 +67,8 @@ export const stock: Field[] = [
     label: "Days to make it",
     admin: {
       condition: (data: Data) => data?.stockNature === "made_to_order",
-      description: "Shown on the product's page, under Made after you order.",
+      description:
+        "No page has them yet. The product's page says that it is made after you order, without a number.",
     },
     fields: [
       {

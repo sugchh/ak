@@ -330,6 +330,9 @@ export interface Product {
    * Shown on the product's page, after its craft's name: where it is from, such as Birbhum. Up to 80 letters.
    */
   district?: string | null;
+  /**
+   * Shown on the product's page, after its district: Birbhum, West Bengal.
+   */
   state?:
     | (
         | 'in-an'
@@ -433,6 +436,9 @@ export interface Product {
    * Shown last among the product's facts: how to keep it. Up to 1000 letters.
    */
   care?: string | null;
+  /**
+   * Shown on the product's page, beside the price: it decides what stands there of how many are left.
+   */
   stockNature?: ('one_of_a_kind' | 'small_batch' | 'assorted' | 'made_to_order') | null;
   /**
    * Shown on the home and in the shop's order, the newest first. The products of one craft that came on the same day are one batch.
@@ -443,7 +449,7 @@ export interface Product {
    */
   assortedNote?: string | null;
   /**
-   * Shown on the product's page, under Made after you order.
+   * No page has them yet. The product's page says that it is made after you order, without a number.
    */
   daysToMake?: {
     from?: number | null;

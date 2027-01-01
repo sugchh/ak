@@ -1,9 +1,11 @@
 // @vitest-environment node
 import configPromise from "@payload-config"
-import type { Field, SanitizedCollectionConfig, SanitizedGlobalConfig } from "payload"
+import type { SanitizedCollectionConfig, SanitizedGlobalConfig } from "payload"
 import { describe, expect, it } from "vitest"
 
 import { recordedFieldsOf } from "@/plugins/recordChanges"
+
+import { fieldsIn } from "../tests/stack/fields"
 
 // The rules of step 2 that hold for every list and setting of the admin panel. Each case reads the config, so a list,
 // a setting, a field or a block that a later ticket brings fails here until it keeps the rule, or says why it needn't.
@@ -14,30 +16,6 @@ const ours = ({ slug }: { slug: string }) => !slug.startsWith("payload-")
 const all: Kept[] = [...collections, ...globals].filter(ours)
 const slugs = (kept: readonly { slug: string }[]) => kept.map(({ slug }) => slug).sort()
 
-/** A field, where it stands, and what the form says under it or under the list that it is a row of. */
-type Found = Readonly<{ path: string; field: Field; says: string }>
-const saysOf = (field: Field) => {
-  const description = field.admin && "description" in field.admin && field.admin.description
-  return typeof description === "string" ? description : ""
-}
-function fieldsIn(fields: Field[], over: string, above = ""): Found[] {
-  return fields.flatMap((field): Found[] => {
-    if (field.type === "tabs")
-      return field.tabs.flatMap((tab) =>
-        fieldsIn(tab.fields, "name" in tab && tab.name ? `${over}.${tab.name}` : over, above)
-      )
-    const path = "name" in field && field.name ? `${over}.${field.name}` : over
-    const says = saysOf(field)
-    const found = { path, field, says: says || above }
-    const below = `${above} ${says}`.trim()
-    if (field.type === "blocks")
-      return [
-        found,
-        ...field.blocks.flatMap((block) => fieldsIn(block.fields, `${path}.${block.slug}`, below)),
-      ]
-    return "fields" in field ? [found, ...fieldsIn(field.fields, path, below)] : [found]
-  })
-}
 const fieldsOf = (kept: Kept) => fieldsIn(kept.fields, kept.slug)
 
 describe("CAT-22 and CAT-50: a save from an old tab is refused", () => {
@@ -216,15 +194,21 @@ describe("CAT-62: a field that shoppers see says where it shows, and how long it
     [/\.(slug|generateSlug)$/, "an address says by itself where it stands"],
     [/\.url$/, "a link's address, under the words that show"],
     [/\.(reference|newTab)$/, "where a link leads, under the words that show"],
-    [/\.(id|createdAt|updatedAt|deletedAt|blockName|publishedOn)$/, "no page shows it"],
+    [/\.(id|createdAt|updatedAt|deletedAt|blockName|publishedOn|_status)$/, "no page shows it"],
+    [
+      /^(pages|crafts)\..*\b(type|appearance|icon|size|style|thread)$/,
+      "a choice of how a part looks, which a shopper reads no word of",
+    ],
+    [/\.claims$/, "what a product may say, and no words of its own"],
     [/^(pages|products)\.meta\./, "the Search engines tab shows it as Google does (SEO-5)"],
     [/^crafts\.spellings$|^itemTypes\.everydayNames$/, "what search reads, and no page shows"],
     [/^crafts\.skuWord$|^itemTypes\.skuCode$/, "a part of each SKU"],
     [
-      /^products\.(hsCode|parcel\..+|variantTypes|variants|craft|itemType|category)$/,
+      /^products\.(gstClass|hsCode|parcel\..+|variantTypes|variants|craft|itemType|category)$/,
       "for the courier and the invoice, or named in its own list",
     ],
     [/^products\.photographs\.variantOption$/, "which option the photograph is of"],
+    [/^products\.daysToMake\./, "for the day that step 9 promises, and no page has them yet"],
     [
       /^media\.(sizes\..+|filename|mimeType|thumbnailURL|filesize|width|height|focal[XY]|prefix|_objectKey)$/,
       "what the file says by itself",
@@ -234,7 +218,10 @@ describe("CAT-62: a field that shoppers see says where it shows, and how long it
       "kept with the photograph, and no page shows them",
     ],
   ]
-  const CONTENT = ["text", "textarea", "richText", "upload", "number", "date", "relationship"]
+  const CONTENT = [
+    ...["text", "textarea", "richText", "upload", "number", "date", "relationship"],
+    ...["select", "radio"],
+  ]
   const seen = all
     .filter(({ slug }) => !(slug in UNSEEN))
     .flatMap(fieldsOf)

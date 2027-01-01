@@ -5,21 +5,15 @@ import { expect, it } from "vitest"
 
 import { PRODUCTS } from "@/seed/catalogue"
 
+import { fieldsIn } from "../tests/stack/fields"
+
 // The rules of the product form that its config keeps, and those of every form (step 2, CAT-16, CAT-17, CAT-21 and
 // CAT-28). tests/e2e/product-form.e2e.spec.ts and tests/e2e/leave.e2e.spec.ts fill the forms in.
 
 const { admin, collections, globals } = await configPromise
 const products = collections.find(({ slug }) => slug === "products")!
 const label = (field: Field) => ("label" in field ? field.label : undefined)
-/** Every field inside these, those of a row, a group or a tab too. */
-const all = (fields: Field[]): Field[] =>
-  fields.flatMap((field) =>
-    field.type === "tabs"
-      ? field.tabs.flatMap((tab) => all(tab.fields))
-      : "fields" in field
-        ? [field, ...all(field.fields)]
-        : [field]
-  )
+const all = (fields: Field[]) => fieldsIn(fields).map(({ field }) => field)
 const names = (fields: Field[]) => all(fields).map((field) => ("name" in field ? field.name : ""))
 
 // CAT-21. A list or a setting that a later ticket adds has it by itself.

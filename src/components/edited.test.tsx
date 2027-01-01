@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { Frame } from "@/lib/data/frame"
 import type { Media, Page, Product } from "@/payload-types"
 
+import { fieldsIn } from "../../tests/stack/fields"
 import { heading, line, richText, say } from "../../tests/stack/rich-text"
 
 import { WrittenPage } from "./information/written-page"
@@ -329,9 +330,10 @@ const WAITS = {
   "crafts.sources": "#17",
 }
 
+const configured = await configPromise
 /** Each list that the store owner fills and shoppers read, by its path. */
-async function listsOfConfig() {
-  const { collections, globals } = await configPromise
+function listsOfConfig() {
+  const { collections, globals } = configured
   const SHOWN = ["pages", "products", "crafts", "header", "footer", "business"]
   /** What no page lists: search reads the names, and the shop plugin has its own for options. */
   const UNSEEN = /^(crafts\.spellings|products\.(variantTypes|variants)|products\.photographs\..+)$/
@@ -339,29 +341,15 @@ async function listsOfConfig() {
     field.type === "array" ||
     field.type === "blocks" ||
     ("hasMany" in field && field.hasMany === true)
-  const listsIn = (fields: Field[], over: string): [string, number | undefined][] =>
-    fields.flatMap((field): [string, number | undefined][] => {
-      if (field.type === "tabs")
-        return field.tabs.flatMap((tab) =>
-          listsIn(tab.fields, "name" in tab && tab.name ? `${over}.${tab.name}` : over)
-        )
-      const path = "name" in field && field.name ? `${over}.${field.name}` : over
-      const own: [string, number | undefined][] = isList(field)
-        ? [[path, "maxRows" in field ? field.maxRows : undefined]]
-        : []
-      if (field.type === "blocks")
-        return [
-          ...own,
-          ...field.blocks.flatMap((one) => listsIn(one.fields, `${path}.${one.slug}`)),
-        ]
-      return "fields" in field ? [...own, ...listsIn(field.fields, path)] : own
-    })
-  const all = [...collections, ...globals].filter(({ slug }) => SHOWN.includes(slug))
   return new Map(
-    all.flatMap(({ slug, fields }) => listsIn(fields, slug)).filter(([path]) => !UNSEEN.test(path))
+    [...collections, ...globals]
+      .filter(({ slug }) => SHOWN.includes(slug))
+      .flatMap(({ slug, fields }) => fieldsIn(fields, slug))
+      .filter(({ field, path }) => isList(field) && !UNSEEN.test(path))
+      .map(({ field, path }) => [path, "maxRows" in field ? field.maxRows : undefined])
   )
 }
-const inConfig = await listsOfConfig()
+const inConfig = listsOfConfig()
 
 describe("CAT-63: a list holds however many things it is given", () => {
   it("each list of the admin panel that shoppers read is drawn here", () => {
@@ -392,6 +380,75 @@ describe("CAT-63: a list holds however many things it is given", () => {
       }
     }
   )
+})
+
+// What the form says under a field is a promise of the store's, and no list of words can hold it true.
+describe("CAT-62: a field that says it shows on a product's page shows there", () => {
+  /** What the page says for each of them, by a product that has nothing else. */
+  const SAYS: Record<string, readonly [own: object, says: string]> = {
+    title: [{ title: "A tray" }, "A tray"],
+    subtitle: [{ subtitle: "For tea" }, "For tea"],
+    description: [{ description: "It is round." }, "It is round."],
+    photographs: [{ photographs: [{ id: 1, image: photograph(7) }] }, "Photograph 7"],
+    "photographs.image": [{ photographs: [{ id: 1, image: photograph(7) }] }, "Photograph 7"],
+    "photographs.shows": [
+      { photographs: many(2, (at) => ({ id: at, image: photograph(at), shows: "reverse" })) },
+      "The reverse. Photo 2 of 2",
+    ],
+    district: [{ craft: { id: 1, title: "Kantha" }, district: "Birbhum" }, "from Birbhum"],
+    state: [{ craft: { id: 1, title: "Kantha" }, state: "in-wb" }, "from West Bengal"],
+    materials: [{ materials: [{ id: 1, title: "Wood" }] }, "Wood"],
+    makingMethod: [{ makingMethod: { id: 1, title: "Turned" } }, "Turned"],
+    sizes: [{ sizes: [{ id: 1, measure: "height", centimetres: 31 }] }, "31 cm"],
+    "sizes.measure": [{ sizes: [{ id: 1, measure: "height", centimetres: 31 }] }, "Height"],
+    "sizes.centimetres": [{ sizes: [{ id: 1, measure: "height", centimetres: 31 }] }, "31 cm"],
+    "sizes.of": [{ sizes: [{ id: 1, measure: "height", centimetres: 31, of: "Lid" }] }, "Lid"],
+    otherFacts: [{ otherFacts: [{ id: 1, name: "Pattern", value: "Fish" }] }, "Fish"],
+    "otherFacts.name": [{ otherFacts: [{ id: 1, name: "Pattern", value: "Fish" }] }, "Pattern"],
+    "otherFacts.value": [{ otherFacts: [{ id: 1, name: "Pattern", value: "Fish" }] }, "Fish"],
+    included: [{ included: [{ id: 1, quantity: 2, item: "lids" }] }, "lids"],
+    "included.quantity": [{ included: [{ id: 1, quantity: 2, item: "lids" }] }, "Two lids"],
+    "included.item": [{ included: [{ id: 1, quantity: 2, item: "lids" }] }, "lids"],
+    "included.note": [
+      { included: [{ id: 1, quantity: 2, item: "lids", note: "of cane" }] },
+      "of cane",
+    ],
+    notIncluded: [{ notIncluded: ["vase"] }, "Vase not included"],
+    care: [{ care: "Dust it." }, "Dust it."],
+    stockNature: [{ stockNature: "one_of_a_kind", inventory: 1 }, "One of a kind."],
+    assortedNote: [{ stockNature: "assorted", assortedNote: "We choose." }, "We choose."],
+    priceInINR: [{ priceInINR: 149900 }, "₹1,499"],
+    inventory: [{ stockNature: "small_batch", inventory: 3 }, "3 left in this batch"],
+    sku: [{ sku: "KANTHA-SAR-001" }, "KANTHA-SAR-001"],
+  }
+  /** Shown somewhere else, or on this page with a later ticket. */
+  const ELSEWHERE = {
+    arrivedOn: "the home and the shop's order (#18 and #13)",
+    "photographs.variantOption": "the choice of an option (#16)",
+  }
+  const { collections } = configured
+  const products = collections.find(({ slug }) => slug === "products")!
+  const claims = fieldsIn(products.fields)
+    .filter(({ field, says }) => "name" in field && field.type !== "ui" && /\bshown\b/i.test(says))
+    .map(({ path }) => path)
+    .filter((path) => !path.endsWith(".id"))
+
+  it("each of them is drawn here, or says where else it shows", () => {
+    expect(claims.sort()).toEqual([...Object.keys(SAYS), ...Object.keys(ELSEWHERE)].sort())
+  })
+
+  it.each(Object.entries(SAYS))("%s", (path, [own, says]) => {
+    const seen = (filled: object) => {
+      const drawn = <ProductPage product={product(filled)} />
+      const { body } = dom(drawn)
+      const named = [...body.querySelectorAll("img, button")].map((each) =>
+        each instanceof HTMLImageElement ? each.alt : each.ariaLabel
+      )
+      return `${textOf(drawn)} ${named.join(" ")}`
+    }
+    expect(seen(own)).toContain(says)
+    if (path !== "title") expect(seen({})).not.toContain(says)
+  })
 })
 
 describe("CAT-59: what a page says is what the store owner wrote", () => {

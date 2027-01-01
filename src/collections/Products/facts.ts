@@ -17,7 +17,14 @@ export const facts: Field[] = [
           80
         ),
       },
-      { name: "state", type: "select", options: [...STATES] },
+      {
+        name: "state",
+        type: "select",
+        admin: {
+          description: "Shown on the product's page, after its district: Birbhum, West Bengal.",
+        },
+        options: [...STATES],
+      },
     ],
   },
   {
