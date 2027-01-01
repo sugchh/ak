@@ -280,7 +280,7 @@ export interface Product {
   itemType?: (number | null) | ItemType;
   category?: (number | null) | Category;
   /**
-   * Shown on the product's page, under Seller details, as the piece's code. It is offered once the craft and the item type are chosen. Up to 18 letters.
+   * Shown on the product's page, under Seller details. Its craft and its item type make it. Up to 18 letters.
    */
   sku?: string | null;
   /**
@@ -288,7 +288,7 @@ export interface Product {
    */
   generateSlug?: boolean | null;
   /**
-   * Where shoppers find the product, as in /products/indigo-saree. It is made from the title until you type another.
+   * Where shoppers find it, as in /products/indigo-saree. Made from the title until you type another.
    */
   slug: string;
   /**
@@ -723,7 +723,7 @@ export interface Variant {
    */
   priceInINR?: number | null;
   /**
-   * Shown on the product's page, under Seller details, as the piece's code. It is offered once the craft and the item type are chosen. Up to 18 letters.
+   * Shown on the product's page, under Seller details. Its craft and its item type make it. Up to 18 letters.
    */
   sku?: string | null;
   updatedAt: string;
