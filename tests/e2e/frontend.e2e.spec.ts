@@ -184,7 +184,7 @@ test.describe("Admins", () => {
     expect((await shopper.goto(address))?.status()).toBe(200)
     const shown = shopper.getByRole("main")
     await expect(shown.getByRole("heading", { level: 1 })).toHaveText(title)
-    await expect(shown.getByText("₹1,499", { exact: true })).toBeVisible()
+    await expect(shown.getByText("₹1,499", { exact: true }).first()).toBeVisible()
     await expect(shown.getByText("Kantha", { exact: true })).toBeVisible()
     await expect(shown.getByRole("img").first()).toBeVisible()
 
