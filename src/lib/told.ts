@@ -58,6 +58,15 @@ export function afterSave({ live, newest }: Known, name: Naming): string {
   return `Saved, but shoppers can’t see this product: ${why}`
 }
 
+/** What a list of products says of one: of the verdict on what was published, if it is. */
+export function inList(live: Verdict | undefined): string {
+  if (!live) return "Not published"
+  const { length } = live.needs
+  if (live.state !== "shown")
+    return `Hidden, for ${length === 1 ? "one reason" : `${length} reasons`}`
+  return live.isSold ? "Sold out" : "On sale"
+}
+
 const seenNow = ({ isSold }: Verdict) =>
   isSold ? "Shoppers can see this product. It has sold out" : "This product is on sale"
 

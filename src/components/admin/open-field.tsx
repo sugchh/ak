@@ -1,0 +1,87 @@
+"use client"
+
+import { useConfig, useDocumentInfo, useFormFields, useFormInitializing } from "@payloadcms/ui"
+import { useEffect, useEffectEvent, useRef } from "react"
+
+import { fieldId, fieldNamedBy } from "@/lib/field-address"
+import type { Place } from "@/lib/verdict"
+import { wayTo } from "@/lib/way-to-field"
+
+/** The field that somebody asked for, until the form that has it is there: a drawer's comes a moment later. */
+let wanted: Place | null = null
+const ASKED = "ak:open-field"
+
+/** Opens a field in the form that has it, as soon as that form is on the screen. */
+export function openField(place: Place) {
+  wanted = place
+  window.dispatchEvent(new Event(ASKED))
+}
+
+/** What takes the focus in a field. */
+const TAKES_FOCUS = "input:not([type=hidden]), textarea, select, button, [tabindex='0']"
+/** A field that isn't there by then is one that the form doesn't show. */
+const PATIENCE = 5_000
+
+/** Unfolds what is folded over a field, brings it into view, and gives it the focus. */
+function show(field: Element) {
+  for (let over = field.closest(".collapsible--collapsed"); over;) {
+    over.querySelector<HTMLElement>(".collapsible__toggle")?.click()
+    over = over.parentElement?.closest(".collapsible--collapsed") ?? null
+  }
+  field.scrollIntoView({ block: "center" })
+  const taker = field.matches(TAKES_FOCUS) ? field : field.querySelector(TAKES_FOCUS)
+  if (taker instanceof HTMLElement) taker.focus({ preventScroll: true })
+}
+
+/**
+ * Opens a field of the form round it, whichever tab it is in, when a part of the admin panel asks for it, or when the
+ * page's address names it (lib/field-address.ts). It stands in the form of every list and setting
+ * (plugins/keepReasons.ts), and draws nothing.
+ */
+export function OpenField() {
+  const { collectionSlug, globalSlug, id } = useDocumentInfo()
+  const { getEntityConfig } = useConfig()
+  const dispatchFields = useFormFields(([, dispatch]) => dispatch)
+  const isInitializing = useFormInitializing()
+  const mark = useRef<HTMLSpanElement>(null)
+
+  const open = useEffectEvent((path: string) => {
+    const config = collectionSlug
+      ? getEntityConfig({ collectionSlug })
+      : getEntityConfig({ globalSlug: globalSlug ?? "" })
+    const fields = config?.fields ?? []
+    const [holder, tab] = wayTo(fields, path) ?? []
+    const at = fields.findIndex((field) => field === holder)
+    const activeTab = holder?.tabs?.findIndex((each) => each === tab)
+    if (activeTab !== undefined) dispatchFields({ type: "UPDATE", path: `_index-${at}`, activeTab })
+
+    const until = Date.now() + PATIENCE
+    const look = () => {
+      const field = mark.current?.closest("form")?.querySelector(`[id="${fieldId(path)}"]`)
+      if (field) show(field)
+      else if (Date.now() < until) requestAnimationFrame(look)
+    }
+    look()
+  })
+  const take = useEffectEvent(() => {
+    if (!wanted || wanted.list !== collectionSlug || wanted.id !== Number(id)) return
+    const { path } = wanted
+    wanted = null
+    open(path)
+  })
+
+  useEffect(() => {
+    if (isInitializing) return
+    take()
+    window.addEventListener(ASKED, take)
+    return () => window.removeEventListener(ASKED, take)
+  }, [isInitializing])
+  useEffect(() => {
+    // A form in a drawer isn't the one that the page's address is of.
+    const isPage = mark.current?.closest("dialog, [role=dialog]") === null
+    const path = fieldNamedBy(window.location.hash)
+    if (!isInitializing && isPage && path) open(path)
+  }, [isInitializing])
+
+  return <span ref={mark} hidden />
+}

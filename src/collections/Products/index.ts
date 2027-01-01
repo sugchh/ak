@@ -21,7 +21,13 @@ import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { hasOptions, sku, stock } from "./stock"
-import { optionEndpoints, productEndpoints } from "./verdict"
+import {
+  optionEndpoints,
+  productEndpoints,
+  verdict,
+  verdictOfOption,
+  withHiddenProducts,
+} from "./verdict"
 import { title, words } from "./words"
 
 // A product and its options: the shop plugin's stock and options, and the store's own fields around them (CAT-1). Each
@@ -40,7 +46,7 @@ export const VariantsCollection: CollectionOverride = ({ defaultCollection }) =>
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
-  fields: [...withOnePrice(defaultCollection.fields), sku],
+  fields: [verdictOfOption, ...withOnePrice(defaultCollection.fields), sku],
 })
 
 /** The values that an option is chosen by, such as Red. An option without one is kept from shoppers (CAT-7). */
@@ -63,7 +69,8 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   endpoints: [...(defaultCollection.endpoints || []), ...productEndpoints],
   admin: {
     ...defaultCollection.admin,
-    defaultColumns: ["title", PRICE, "inventory", "_status"],
+    components: withHiddenProducts(defaultCollection.admin?.components),
+    defaultColumns: ["title", PRICE, "inventory", "verdict", "_status"],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
@@ -94,6 +101,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   },
   fields: [
     title,
+    verdict,
     {
       type: "tabs",
       tabs: [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { afterSave, told, type Named } from "./told"
+import { afterSave, inList, told, type Named } from "./told"
 import { verdictOf, type Reason } from "./verdict"
 import { option, whole, withOptions } from "./verdict.fixtures"
 
@@ -65,6 +65,16 @@ describe("after a save", () => {
       "Saved, but shoppers can’t see this product: it’s in the trash"
     )
   })
+})
+
+it("a list says in a word or two whether shoppers see a product", () => {
+  expect([shown, sold, hidden, undefined].map(inList)).toEqual([
+    "On sale",
+    "Sold out",
+    "Hidden, for 2 reasons",
+    "Not published",
+  ])
+  expect(inList(verdictOf({ ...whole, hsCode: null }))).toBe("Hidden, for one reason")
 })
 
 describe("the form's panel", () => {
