@@ -2,13 +2,15 @@ import { randomUUID } from "node:crypto"
 
 import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test"
 
-import { adminOf, shopperOf } from "../stack/users.mjs"
+import { adminOf, shopperOf, SLOTS } from "../stack/users.mjs"
 
 export { expect, type Page }
 
 type Users = {
   /** A store owner whom no other case signs in as meanwhile. */
   admin: ReturnType<typeof adminOf>
+  /** Another store owner, for a case of two, whom no other case signs in as meanwhile. */
+  colleague: ReturnType<typeof adminOf>
   /** A shopper with one order, whom no other case signs in as meanwhile. */
   shopper: ReturnType<typeof shopperOf>
   /** A shopper who has just made an account, with no cart, address or order yet. */
@@ -19,6 +21,7 @@ type Users = {
 export const test = base.extend<Users>({
   // Playwright asks for the braces, even of a fixture that needs no other.
   admin: async ({}, give, { parallelIndex }) => give(adminOf(parallelIndex)),
+  colleague: async ({}, give, { parallelIndex }) => give(adminOf(SLOTS - 1 - parallelIndex)),
   shopper: async ({}, give, { parallelIndex }) => give(shopperOf(parallelIndex)),
   newShopper: async ({ request }, give) => {
     const account = { email: `${randomUUID()}@test.com`, password: "not-for-production" }

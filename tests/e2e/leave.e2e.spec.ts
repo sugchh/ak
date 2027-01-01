@@ -235,32 +235,41 @@ test("a form that saves itself asks too, while the store doesn't take what was t
   await page.request.delete(`/api/pages/${id}`)
 })
 
+/** Signs out in another tab of the same browser, and gives that tab. */
+async function signOutElsewhere(page: Page) {
+  const other = await page.context().newPage()
+  await other.goto("/admin")
+  const out = other.locator('a[href="/admin/logout"]').first()
+  // The menu is closed on a laptop, until somebody opens it.
+  await out.evaluate((link: HTMLElement) => link.click())
+  await expect(other).toHaveURL(/\/admin\/login/)
+  return other
+}
+async function signInThere(other: Page, { email, password }: Owner) {
+  await expect(other).toHaveURL(/\/admin\/login/)
+  await other.locator("#field-email").fill(email)
+  await other.locator("#field-password").fill(password)
+  await other.locator('button[type="submit"]').click()
+  await isHome(other)
+}
+
 // Payload leaves a form for its page to sign in by itself, and what was typed went with it (CAT-33).
 test.describe("when the session ends, what was typed stays", () => {
   const SAYS = "You’ve been signed out. Sign in again in another tab, then save here."
 
   test("as somebody signs out in another tab, and it is saved once they are back", async ({
     page,
-    context,
     admin,
   }) => {
     await openFromList(page)
     await title(page).fill("Typed before it ended")
-    const other = await context.newPage()
-    await other.goto("/admin")
-    const out = other.locator('a[href="/admin/logout"]').first()
-    // The menu is closed on a laptop, until somebody opens it.
-    await out.evaluate((link: HTMLElement) => link.click())
+    const other = await signOutElsewhere(page)
     await expect(notice(page, SAYS)).toBeVisible()
-    await expect(other).toHaveURL(/\/admin\/login/)
     await expect(title(page)).toHaveValue("Typed before it ended")
     await goHome(page)
     await stay(page).click()
 
-    await other.locator("#field-email").fill(admin.email)
-    await other.locator("#field-password").fill(admin.password)
-    await other.locator('button[type="submit"]').click()
-    await isHome(other)
+    await signInThere(other, admin)
     await page.locator("#action-save-draft").click()
     await expect(success(page)).toBeVisible()
     await expect(title(page)).toHaveValue("Typed before it ended")
@@ -281,12 +290,8 @@ test.describe("when the session ends, what was typed stays", () => {
 // the form's own owner for somebody else then, and "Go back" in that question leaves without asking (CAT-21).
 test.describe("a form that was kept as the session ended is still its owner's once they are back", () => {
   /** Signs in again in the other tab, and comes back to this one. */
-  async function comeBack(page: Page, other: Page, { email, password }: Owner) {
-    await expect(other).toHaveURL(/\/admin\/login/)
-    await other.locator("#field-email").fill(email)
-    await other.locator("#field-password").fill(password)
-    await other.locator('button[type="submit"]').click()
-    await isHome(other)
+  async function comeBack(page: Page, other: Page, owner: Owner) {
+    await signInThere(other, owner)
     // Each tab of Playwright's has the focus all the time, so this one is told that somebody came back to it.
     const isKnown = page.waitForResponse(/\/api\/users\/me/).catch(() => null)
     await page.evaluate(() => window.dispatchEvent(new Event("focus")))
@@ -303,19 +308,18 @@ test.describe("a form that was kept as the session ended is still its owner's on
       )
       await title(page).fill(words)
       await answer
+      // It asks nothing about a letter that comes while it takes that answer in.
+      await page.waitForTimeout(500)
     }
     await expect(page.getByText("Document locked")).toBeHidden()
     await expect(title(page)).toHaveValue("Typed after it, twice")
   }
 
-  test("after a sign-out in another tab", async ({ page, context, admin }) => {
+  test("after a sign-out in another tab", async ({ page, admin }) => {
     await openFromList(page)
     await title(page).fill("Typed before it ended")
     await isReadAgain(page)
-    const other = await context.newPage()
-    await other.goto("/admin")
-    const out = other.locator('a[href="/admin/logout"]').first()
-    await out.evaluate((link: HTMLElement) => link.click())
+    const other = await signOutElsewhere(page)
     await expect(notice(page, "You’ve been signed out.")).toBeVisible()
     await comeBack(page, other, admin)
     await expectOwn(page)
@@ -334,6 +338,115 @@ test.describe("a form that was kept as the session ended is still its owner's on
     await other.goto("/admin")
     await comeBack(page, other, admin)
     await expectOwn(page)
+  })
+})
+
+// Two people may look after one store in one browser. The store keeps who changed a price, and the form that one of them
+// left would be saved in the name of the other.
+test.describe("a form that somebody else comes back to", () => {
+  const whose = (page: Page) => page.getByRole("dialog").filter({ hasText: "Somebody else typed" })
+  /** Payload keeps a form locked for five minutes after the last letter, and nobody else saves it until then. */
+  async function unlock(page: Page) {
+    const gone = await page.request.delete("/api/payload-locked-documents?where[id][exists]=true")
+    await expect(gone).toBeOK()
+  }
+  const kept = async (page: Page, route: string) =>
+    (await (await page.request.get(`/api/${route}?draft=true&depth=0`)).json()).title
+
+  test("says whose words it holds, and is saved in the other's name once they want that", async ({
+    page,
+    admin,
+    colleague,
+  }) => {
+    const name = await openFromList(page)
+    const route = `products/${page.url().split("/").at(-1)}`
+    await title(page).fill("Typed by the first")
+    await isReadAgain(page)
+    await unlock(page)
+    const other = await signOutElsewhere(page)
+    await expect(notice(page, "You’ve been signed out.")).toBeVisible()
+    await signInThere(other, colleague)
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    await expect(whose(page)).toContainText(
+      `${admin.email} typed what isn’t saved here, and you are signed in as ${colleague.email}.`
+    )
+    expect(await kept(page, route)).toBe(name)
+    await whose(page).getByRole("button", { name: "Keep it" }).click()
+    await expect(title(page)).toHaveValue("Typed by the first")
+    await page.locator("#action-save-draft").click()
+    await expect(success(page)).toBeVisible()
+    expect(await kept(page, route)).toBe("Typed by the first")
+  })
+
+  /** A page whose last words weren't saved as its owner was signed out, and somebody else in the other tab. */
+  async function leaveHalfSaved(page: Page, colleague: Owner) {
+    const name = `Left ${word()}`
+    const { id } = await saved(page, "pages", {
+      title: name,
+      hero: { type: "none" },
+      layout: [{ blockType: "content" }],
+      _status: "published",
+    })
+    await openForm(page, `collections/pages/${id}`)
+    await page.route(/autosave=true/, (route) => route.abort())
+    await title(page).fill("Typed by the first")
+    await expect(notice(page, "The store wasn’t reached.")).toBeVisible()
+    await unlock(page)
+    const other = await signOutElsewhere(page)
+    await expect(notice(page, "You’ve been signed out.")).toBeVisible()
+    await page.unroute(/autosave=true/)
+    await signInThere(other, colleague)
+    return { name, route: `pages/${id}` }
+  }
+
+  test("saves nothing by itself at their first letter, before they have read that", async ({
+    page,
+    colleague,
+  }) => {
+    const { name, route } = await leaveHalfSaved(page, colleague)
+    const sent: string[] = []
+    page.on("request", (request) => {
+      if (request.url().includes("autosave=true")) sent.push(request.url())
+    })
+    // At once, and with nothing that tells the tab that somebody has come back to it.
+    await title(page).press("End")
+    await title(page).pressSequentially("!")
+    await expect(whose(page)).toBeVisible()
+    await page.waitForTimeout(1_500)
+    expect(sent).toEqual([])
+    expect(await kept(page, route)).toBe(name)
+
+    await whose(page).getByRole("button", { name: "Keep it" }).click()
+    await title(page).press("End")
+    await title(page).pressSequentially("!")
+    await expect.poll(() => kept(page, route)).toBe("Typed by the first!!")
+  })
+
+  // No page to sign in tells this tab of it, such as one in the shop.
+  test("says so too where the tab never heard that the first one had signed out", async ({
+    page,
+    colleague,
+  }) => {
+    await openFromList(page)
+    await title(page).fill("Typed by the first")
+    await isReadAgain(page)
+    await expect(await page.request.post("/api/users/logout")).toBeOK()
+    await signIn(page, colleague)
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    await expect(whose(page)).toBeVisible()
+  })
+
+  test("is read again without what the first one typed, once they want that", async ({
+    page,
+    colleague,
+  }) => {
+    const { name, route } = await leaveHalfSaved(page, colleague)
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    await whose(page)
+      .getByRole("button", { name: /^Leave it/ })
+      .click()
+    await expect(title(page)).toHaveValue(name)
+    expect(await kept(page, route)).toBe(name)
   })
 })
 

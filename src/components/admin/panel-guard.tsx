@@ -1,43 +1,32 @@
 "use client"
 
-import { ServerFunctionsProvider, toast, useAuth, useServerFunctions } from "@payloadcms/ui"
+import { ServerFunctionsProvider, toast, useServerFunctions } from "@payloadcms/ui"
 import type { ServerFunctionClient } from "payload"
-import { useCallback, useEffect, useRef, type ReactNode } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, type ReactNode } from "react"
 
-import { guardPanel, NOT_REACHED, SIGNED_OUT } from "@/lib/panel-line"
+import { guardPanel, NOT_REACHED, SIGNED_OUT, type PanelLine } from "@/lib/panel-line"
 
-import { useComeBack } from "./use-come-back"
+import { useWhoseWords } from "./whose-words"
 
 const say = (words: string) => void toast.error(words, { id: words })
 const FAILED = "Something went wrong in the store. Try again in a moment."
 
 /**
- * Has Payload learn who is signed in again, once somebody comes back to a tab that has lost its session. A form is kept
- * there (CAT-21), and is saved once they have signed in in another tab, which tells this one nothing. Payload locks a
- * form in the name of whoever types in it, and would say that it is locked by somebody else: by its own owner.
- */
-function useOwnerAgain() {
-  const { fetchFullUser, user } = useAuth()
-  useComeBack(() => {
-    if (!user) void fetchFullUser()
-  })
-}
-
-/**
  * Has each failure in the admin panel read in plain words (CAT-33), whichever of Payload's forms and lists meets it:
  * what they ask of Payload's API goes through lib/panel-line.ts, and what they ask of its server functions through
- * here. It draws nothing of its own.
+ * here. It draws nothing of its own but the question of `useWhoseWords`.
  */
 export function PanelGuard({ children }: Readonly<{ children?: ReactNode }>) {
-  useOwnerAgain()
   const { serverFunction } = useServerFunctions()
-  const isSignedOut = useRef<() => Promise<boolean | null>>(() => Promise.resolve(null))
+  const line = useRef<PanelLine | null>(null)
+  const { isTheirs, question } = useWhoseWords(line)
+  const theirs = useEffectEvent(isTheirs)
 
   useEffect(() => {
     const { fetch: own } = globalThis
-    const guard = guardPanel(own, say)
+    const guard = guardPanel(own, say, (account) => theirs(account))
     window.fetch = guard.fetch
-    isSignedOut.current = guard.isSignedOut
+    line.current = guard
     return () => {
       window.fetch = own
     }
@@ -51,12 +40,23 @@ export function PanelGuard({ children }: Readonly<{ children?: ReactNode }>) {
       try {
         return await serverFunction({ name, args: asked })
       } catch (error) {
-        const isOut = await isSignedOut.current()
-        say(isOut === null ? NOT_REACHED : isOut ? `${SIGNED_OUT}, then try again.` : FAILED)
+        const account = await line.current?.accountNow()
+        say(
+          account === undefined
+            ? NOT_REACHED
+            : account === null
+              ? `${SIGNED_OUT}, then try again.`
+              : FAILED
+        )
         throw error
       }
     },
     [serverFunction]
   )
-  return <ServerFunctionsProvider serverFunction={guarded}>{children}</ServerFunctionsProvider>
+  return (
+    <ServerFunctionsProvider serverFunction={guarded}>
+      {children}
+      {question}
+    </ServerFunctionsProvider>
+  )
 }

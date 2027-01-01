@@ -41,6 +41,9 @@ function settle() {
   if (isPageUnsaved()) window.addEventListener("beforeunload", askOfBrowser)
 }
 
+/** Lets the page be read again without a question, once somebody has chosen that in one of the panel's own. */
+export const leaveUnasked = () => window.removeEventListener("beforeunload", askOfBrowser)
+
 /** Notes that somebody typed in a drawer whose form doesn't say by itself what it holds. */
 export function noteTyped(drawer: string) {
   if ([...open].some((form) => form.drawer === drawer)) return

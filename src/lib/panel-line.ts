@@ -14,6 +14,7 @@ export const SIGNED_OUT = "You’ve been signed out. Sign in again"
 const THEN_SAVE = `${SIGNED_OUT}, then save.`
 const THEN_TRY = `${SIGNED_OUT}, then try again.`
 const THEN_SAVE_HERE = `${SIGNED_OUT} in another tab, then save here.`
+const READ_FIRST = "Somebody else typed this. Read whose words they are first, then save."
 /** What a list says over the reason, when none of its rows was changed. */
 const NOTHING_CHANGED = "Nothing was changed."
 
@@ -106,22 +107,41 @@ const never = new Promise<never>(() => {})
 
 /**
  * Stands between the panel and `ask`, the browser's own fetch. `say` shows a message of its own, for what no form and
- * no list shows, and shows the same words once however often they are said.
+ * no list shows, and shows the same words once however often they are said. `isTheirs` says whether an account may save
+ * what was typed here: it typed it itself, or has read who did.
  */
-export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
+export function guardPanel(
+  ask: typeof fetch,
+  say: (words: string) => void,
+  isTheirs: (account: unknown) => boolean
+) {
   /** Who is signed in, as the store last said. */
   let session: unknown
+  /** Whether a session has ended here. The next one may be somebody else's, and the forms of this one stay open. */
+  let hasEnded = false
   /** The form's own saves, by the address of its document: the states that it has passed, and the newest. */
   const ownSaves = new Map<string, { passed: Set<string>; newest: string }>()
 
-  /** Whether nobody is signed in any more who may open the panel, or null when the store doesn't say. */
-  async function isSignedOut(): Promise<boolean | null> {
+  /** The account that is signed in and may open the panel: null for none, and undefined when the store doesn't say. */
+  async function accountNow(): Promise<unknown> {
     const response = await ask(ME, { credentials: "include" }).catch(() => null)
-    if (!response?.ok) return null
+    if (!response?.ok) return undefined
     const me: unknown = await response.json()
     const user = isObject(me) ? me["user"] : undefined
-    const roles: unknown = isObject(user) ? user["roles"] : undefined
-    return !(Array.isArray(roles) && roles.includes("admin"))
+    if (isObject(user) && Array.isArray(user["roles"]) && user["roles"].includes("admin"))
+      return user["id"]
+    hasEnded = true
+    return null
+  }
+  const isSignedOut = async () => (await accountNow()) === null
+  /** Why a form that was kept can't be saved yet, or undefined. The store itself refuses a save by nobody. */
+  async function whyHeld() {
+    const account = await accountNow()
+    if (account === undefined) return NOT_REACHED
+    if (account === null) return undefined
+    if (!isTheirs(account)) return READ_FIRST
+    hasEnded = false
+    return undefined
   }
 
   /** What to say of an answer that refuses everything, or undefined for what it says itself. */
@@ -158,6 +178,7 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
   async function open({ url }: Asked, send: () => Promise<Response>) {
     if (isPutOut(url) && isPageUnsaved()) {
       // The form would be gone, with what was typed in it (CAT-21).
+      hasEnded = true
       say(THEN_SAVE_HERE)
       letGo()
       return never
@@ -194,7 +215,15 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
   }
 
   async function press(asked: Asked, send: (headers?: Headers) => Promise<Response>) {
-    const { url, method, headers, isItself } = asked
+    const { url, method, headers, form, isItself } = asked
+    const held = form && hasEnded && !SIGNING.test(url.pathname) ? await whyHeld() : undefined
+    if (held) {
+      const status = held === NOT_REACHED ? 503 : 409
+      if (!isItself) return answer(asked, status, held)
+      // Whose words they are is asked by a question of its own.
+      if (held === NOT_REACHED) say(held)
+      return Response.json({ errors: [] }, { status })
+    }
     const isOne = isOfOne(asked)
     const opened = isOne ? openedAt(asked) : undefined
     if (opened !== undefined) headers.set(OPENED_AT, opened)
@@ -245,5 +274,6 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
     }
     return isOfOne(asked) ? inTurn(asked, send) : press(asked, send)
   }
-  return { fetch: guarded, isSignedOut }
+  return { fetch: guarded, accountNow, hasEnded: () => hasEnded }
 }
+export type PanelLine = ReturnType<typeof guardPanel>

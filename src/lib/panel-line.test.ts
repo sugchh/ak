@@ -9,6 +9,8 @@ import { keepTyped, noteTyped } from "./unsaved"
 
 const ask = vi.fn<typeof fetch>()
 const say = vi.fn<(words: string) => void>()
+/** Whether what was typed in the panel's forms is whoever's is signed in now, or they know that it isn't. */
+const isTheirs = vi.fn<(id: unknown) => boolean>()
 let panel: ReturnType<typeof guardPanel>
 
 const json = (body: object, status = 200) => Response.json(body, { status })
@@ -37,9 +39,13 @@ const read = async (answer: Response) => ({
 beforeEach(() => {
   ask.mockReset()
   say.mockReset()
-  panel = guardPanel(ask, say)
+  isTheirs.mockReset().mockReturnValue(true)
+  panel = guardPanel(ask, say, isTheirs)
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  history.replaceState(null, "", "/")
+})
 
 describe("a press that the store doesn't answer", () => {
   it.each([
@@ -153,6 +159,53 @@ describe("a press once the session has ended", () => {
     expect(say).toHaveBeenCalledExactlyOnceWith(`${SIGNED_OUT}, then save.`)
     answerWith({ "/api/users/refresh-token": cut })
     expect((await panel.fetch("/api/users/refresh-token", { method: "post" })).status).toBe(200)
+  })
+})
+
+// Two people who may both open the panel can use one browser. What one typed would be saved in the other's name.
+describe("a form that was kept once the session ended", () => {
+  const saved = () => json({ doc: {} })
+  const signedOut = { "/api/pages/5": () => json({}, 403), "/api/users/me": () => json({}) }
+  const SAVES = [
+    ["by itself", "?draft=true&autosave=true"],
+    ["by a press", "?draft=true"],
+  ] as const
+  const sent = () => ask.mock.calls.filter(([, init]) => init?.method === "PATCH").length
+
+  it.each(SAVES)(
+    "isn't saved %s before somebody else has read whose words it holds",
+    async (_, asked) => {
+      answerWith(signedOut)
+      await save({}, asked)
+      isTheirs.mockReturnValue(false)
+      answerWith({ "/api/pages/5": saved, "/api/users/me": () => json(ME) })
+      for (const each of [1, 2]) expect((await save({}, asked)).status, String(each)).toBe(409)
+      expect(isTheirs).toHaveBeenLastCalledWith(1)
+      expect(sent()).toBe(1)
+      isTheirs.mockReturnValue(true)
+      expect((await save({}, asked)).status).toBe(200)
+    }
+  )
+
+  it.each(SAVES)(
+    "isn't saved %s while the store doesn't say who is signed in",
+    async (_, asked) => {
+      answerWith(signedOut)
+      await save({}, asked)
+      answerWith({ "/api/pages/5": saved, "/api/users/me": cut })
+      expect((await save({}, asked)).status).toBe(503)
+      expect(sent()).toBe(1)
+    }
+  )
+
+  it("is asked of no more once its own owner is back", async () => {
+    answerWith(signedOut)
+    await save({})
+    answerWith({ "/api/pages/5": saved, "/api/users/me": () => json(ME) })
+    await save({})
+    isTheirs.mockClear()
+    await save({})
+    expect(isTheirs).not.toHaveBeenCalled()
   })
 })
 
