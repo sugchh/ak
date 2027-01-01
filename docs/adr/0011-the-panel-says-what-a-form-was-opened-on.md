@@ -4,9 +4,10 @@ Payload writes the whole of a document back at each save. So a tab that was open
 
 - **Every save of a form names the state that the form was opened on**, in a header. The store compares it with the newest state while it holds the document's row, so of two saves at one moment one is refused. A bulk edit reads all that it changes before it writes the first, so it has the list to itself meanwhile. A request without the header opened no form, and isn't refused: the store's own code, or a press of Payload's that sends no form.
 - **The header is added where the panel's requests leave it**, in one part that stands between Payload's screens and the browser's fetch. The same part turns a lost line and an ended session into plain words. It knows the form's own last save, which a form that saves itself may not have heard of as the next one leaves.
-- **A rule that holds for many lists is a plugin over the config.** It finds what it is about by itself: each list and setting, each amount and count, each page that saves itself as a draft. What a later step brings has the rule without asking for it, and `src/editing-rules.test.ts` fails where a decision is needed.
+- **A rule that holds for many lists is a plugin over the config.** It finds what it is about by itself: each list and setting, each amount and count, each page that saves itself as a draft. What a later step brings has the rule without asking for it, and the check stops where a decision is needed.
 - **What is recorded of a price, a count or a Business detail is a row for each change**, with the name of who made it. So it says nothing of a later save that left the value alone, and stays when an account goes.
 - **Each address that a product was published at is a row that leads to the product**, and not to another address. So a third move needs no chain. No other product is given the address, or the links that shoppers have to the first would open the second. It is free again once the first is deleted for good.
+- **The store itself reads those rows at a shopper's visit, without the access rules** (`src/lib/data/old-addresses.ts`). Nobody else may read them, since they also name what is hidden. The product that an address leads to is read with the rules on, so a shopper learns of none that they can't see.
 
 ## Considered options
 
@@ -18,5 +19,5 @@ Payload writes the whole of a document back at each save. So a tab that was open
 ## Consequences
 
 - A screen that saves by a request of its own sends the header by itself, as the count in the list of products does.
-- The part that reads the panel's requests knows Payload's addresses and the shape of its answers. An update of Payload is tried against `tests/e2e/editing.e2e.spec.ts`, which presses each kind of form and list with the line cut and with the session gone.
+- The part that reads the panel's requests knows Payload's addresses and the shape of its answers. So an update of Payload has to be tried in each kind of form and list, with the line cut and with the session gone.
 - An order takes stock off with no save, so an open form of the product doesn't know of it, and would write its own count back. Step 10 has to say what a sale does to an open form.
