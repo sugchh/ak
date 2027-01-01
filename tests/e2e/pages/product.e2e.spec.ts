@@ -231,7 +231,7 @@ test("stands with a name alone, sold, made to order, and with three times as muc
   for (const id of made) await expect(await owner.request.delete(`/api/products/${id}`)).toBeOK()
 })
 
-// PRD-38: the day is a badge of cards alone. Those of Similar pieces may say it on this page too, once #16 brings them.
+// LST-43: no card says it either, so the cards that #16 brings are held to it here too.
 test("never says when a product arrived, on sale, made to order or sold", async ({
   page,
   admin,
@@ -240,14 +240,12 @@ test("never says when a product arrived, on sale, made to order or sold", async 
   const owner = await (await browser.newContext()).newPage()
   await signIn(owner, admin)
   const diary = await diaryOf(owner.request)
-  /** All that the page says, to whoever reads it and to a screen reader, but for the cards. */
+  /** All that the page says, to whoever reads it and to a screen reader. */
   const said = () =>
     page.locator("main, [role=dialog], dialog").evaluateAll((parts) =>
       parts
         .map((part) => {
           const own = part.cloneNode(true) as Element
-          for (const heading of own.querySelectorAll("h2, h3"))
-            if (/^Similar /.test(heading.textContent)) heading.closest("section")?.remove()
           for (const unread of own.querySelectorAll("script, style, noscript")) unread.remove()
           const names = [...own.querySelectorAll("[aria-label], [alt], [title], [datetime]")]
           const read = ["aria-label", "alt", "title", "datetime"]
