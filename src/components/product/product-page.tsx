@@ -169,7 +169,7 @@ export function ProductPage({ product }: Readonly<{ product: Product }>) {
       <div className={`${pageContainer} pt-4 pb-10 md:pt-6 md:pb-16`}>
         <div className="grid grid-cols-1 gap-3 md:gap-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-6">
           <div className="min-w-0">
-            {/* The shop and its categories join the trail with their pages, at ticket #13. */}
+            {/* The shop joins the trail with its page, at ticket #13. */}
             <PageBreadcrumb trail={[HOME_CRUMB]} />
             <div className="mt-2">
               <Gallery product={product} />

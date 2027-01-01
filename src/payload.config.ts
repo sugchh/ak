@@ -15,7 +15,6 @@ import path from "path"
 import { buildConfig } from "payload"
 import { fileURLToPath } from "url"
 
-import { Categories } from "@/collections/Categories"
 import { Changes } from "@/collections/Changes"
 import { Crafts } from "@/collections/Crafts"
 import { ItemTypes } from "@/collections/ItemTypes"
@@ -61,7 +60,6 @@ export default buildConfig({
     Media,
     Crafts,
     ItemTypes,
-    Categories,
     Materials,
     MakingMethods,
     OldAddresses,

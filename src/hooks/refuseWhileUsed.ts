@@ -7,7 +7,6 @@ import { whoHas } from "@/lib/data/who-has"
 const NAMES = {
   craft: "craft",
   itemType: "item type",
-  category: "category",
   materials: "material",
   makingMethod: "making method",
 } as const

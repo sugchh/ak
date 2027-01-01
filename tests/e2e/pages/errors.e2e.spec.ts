@@ -35,6 +35,22 @@ test("an address that names nothing shows the page not found, once", async ({ pa
   expect(await storeFaultsOf(page)).toEqual([])
 })
 
+/** Puts a failure in the place of a row. Each row ends with its line, but a long text says how many bytes it has. */
+function failRow(rows: string, name: string) {
+  const all = Buffer.from(rows)
+  for (let at = 0; at < all.length;) {
+    const start = all.toString("latin1", at, at + 40)
+    const [head, row, bytes] = /^([\da-f]*):(?:T([\da-f]+),)?/.exec(start)!
+    const end = bytes ? at + head.length + parseInt(bytes, 16) : all.indexOf("\n", at) + 1
+    if (row === name) {
+      const failure = Buffer.from(`${name}:E{"digest":"2199386493"}\n`)
+      return Buffer.concat([all.subarray(0, at), failure, all.subarray(end)]).toString()
+    }
+    at = end
+  }
+  throw new Error(`The page has no row ${name}`)
+}
+
 /**
  * Answers an address with its real page, but for the page's own part: in its place stands what Next.js
  * sends when that part throws on the server while the page is on its way, a digest and no words.
@@ -51,8 +67,7 @@ const failOnTheWay = (page: Page, address: string) =>
     const rows = pushed.join("")
     // The last folder of the address holds the page itself, and names the row that it is in.
     const name = rows.match(/"s":"__PAGE__".*?"children":\["\$L([\da-f]+)"/)![1]
-    const failed = rows.replace(new RegExp(`^${name}:.*$`, "m"), `${name}:E{"digest":"2199386493"}`)
-    expect(failed).not.toBe(rows)
+    const failed = failRow(rows, name!)
     const body = html.replace(/ROWS(\d+)/g, (_, at) =>
       at === "0" ? JSON.stringify(failed).replaceAll("<", "\\u003c") : '""'
     )
@@ -226,8 +241,8 @@ test.describe("after a second try that came to nothing", () => {
   }
   /** Opens a page that failed, at an address of its own, and answers each page change from then on. */
   async function openFailed(page: Page, answer: (route: Route) => Promise<unknown>) {
-    await failOnTheWay(page, "/about?category=1")
-    await page.goto("/about?category=1")
+    await failOnTheWay(page, "/products/tray-1")
+    await page.goto("/products/tray-1")
     await expect(heading(page, "Something went wrong on our side")).toBeVisible()
     await page.waitForLoadState("networkidle")
     await page.route("**/*?*_rsc=*", async (route) =>

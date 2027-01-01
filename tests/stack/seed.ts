@@ -26,22 +26,14 @@ const image = await savePhotograph(28, "Test Image")
 // All that a shopper has to see of a product, so that each one here is on sale.
 const lists = { ...(await listsFor(payload)), photographs: [{ image: image.id }] }
 
-const categories = new Map<string, number>()
-for (const title of ["Textiles", "Jewellery"]) {
-  const data = { title, slug: title.toLowerCase() }
-  const { id } = await payload.create({ collection: "categories", data, context })
-  categories.set(title, id)
-}
-const of = (title: string) => categories.get(title)!
-
 const apron = await payload.create({
   collection: "products",
-  data: productCalled("Apron", { ...lists, priceInINR: 300000, category: of("Textiles") }),
+  data: productCalled("Apron", { ...lists, priceInINR: 300000 }),
   context,
 })
 await payload.create({
   collection: "products",
-  data: productCalled("Test Product", { ...lists, category: of("Jewellery") }),
+  data: productCalled("Test Product", lists),
   context,
 })
 // A product as a shopper meets one, from the store's own sample data: the page of a product shows it.
@@ -81,10 +73,16 @@ const careNotes = await payload.create({
   context,
 })
 /**
- * An address for a link that a case presses. The store has no page but About yet, and it takes About with a
- * category in its address for another page (components/layout/page-change.tsx), so such a press changes the page.
+ * An address for a link that a case presses. A link shows only while its page exists, and the store has no pages yet
+ * but About and the products'. So each link of a page to come leads to a product of its own, which no case changes.
  */
-const pageOf = (category: number) => `/about?category=${category}`
+const pageOf = (tray: number) => `/products/tray-${tray}`
+for (const tray of [1, 2, 3, 4, 5, 6, 7])
+  await payload.create({
+    collection: "products",
+    data: productCalled(`Tray ${tray}`, lists),
+    context,
+  })
 // About as AboutLaptop and AboutPhone draw it, then a block of words and a notice of the kinds that a page may
 // also hold: older cases read their long words, their addresses and their link.
 const prints: number[] = []
@@ -222,7 +220,6 @@ const withOptions = await payload.create({
   // What is left of it is counted for each option, and not here.
   data: productCalled("Test Product With Variants", {
     ...lists,
-    category: of("Jewellery"),
     inventory: 0,
     enableVariants: true,
     variantTypes: [colour.id],
@@ -238,17 +235,17 @@ for (const option of colours.values()) {
 }
 
 const typed = (label: string, url: string) => ({ link: { type: "custom" as const, label, url } })
-const chosen = (label: string, relationTo: "pages" | "categories", value: number) => ({
+const chosen = (label: string, relationTo: "pages" | "itemTypes", value: number) => ({
   link: { type: "reference" as const, label, reference: { relationTo, value } },
 })
-// The shop's pages come with their steps, so a link to the shop or to a category shows nowhere yet.
+// The shop's pages come with their steps, so a link to the shop or to an item type shows nowhere yet.
 const shopLinks = [
   typed("The shop", "/shop"),
   typed("All pieces", pageOf(1)),
-  typed("Textiles", pageOf(2)),
-  typed("Home and living", pageOf(3)),
-  typed("Jewellery", pageOf(4)),
-  chosen("Jewellery, by its category", "categories", categories.get("Jewellery")!),
+  typed("Crafts of India", pageOf(2)),
+  typed("Gifts under ₹1,000", pageOf(3)),
+  typed("Sarees", pageOf(4)),
+  chosen("Trays, by their item type", "itemTypes", lists.itemType),
   chosen("About the stall", "pages", about.id),
 ]
 await payload.updateGlobal({

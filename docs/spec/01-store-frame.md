@@ -11,18 +11,18 @@ The header, the phone menu, the footer, the design, and the behaviour that every
 
 ## Links
 
-- **FRM-1** The header's links, the menu's links and the footer's columns are edited in the admin panel, in the Header and Footer settings. A link goes to a page, a category, a craft or an address typed by hand. One to a category waits until categories are shown (LST-42).
+- **FRM-1** The header's links, the menu's links and the footer's columns are edited in the admin panel, in the Header and Footer settings. A link goes to a page, a craft, an item type or an address typed by hand.
 - **FRM-2** The announcement bar's sentences are edited in the Header settings. No sentence, no bar.
-- **FRM-3** A link shows only when its page exists. Each step adds the links to the pages it builds. A link to a category, a craft or an item type shows only while it has a product for sale, in the menu, the footer and every list, so Art waits for its first one. A category also waits for its switch (LST-42). Interface gap 128.
+- **FRM-3** A link shows only when its page exists. Each step adds the links to the pages it builds. A link to a craft or an item type shows only while it has a product for sale, in the menu, the footer and every list. Interface gap 128.
 - **FRM-4** The menu's first item is "All pieces", so its name matches the page it opens. Fixes: U22.
 
 ## Moving between pages
 
 - **FRM-5** When a link changes the page, the focus moves to the page's main part, and the next Tab reaches that page's first control. It never lands in the footer. Fixes: G112.
-- **FRM-6** After a page change, a screen reader hears the new page's heading, never the heading of the page just left. Moving the focus to the new heading may do this and FRM-5 together. Check it on category, product and craft pages. Fixes: G113.
+- **FRM-6** After a page change, a screen reader hears the new page's heading, never the heading of the page just left. Moving the focus to the new heading may do this and FRM-5 together. Check it on the shop, product and craft pages. Fixes: G113.
 - **FRM-7** "Skip to content" moves the focus without adding a step to the browser's history, so Back still leaves the page. It is a pill, like everything else a shopper presses. Fixes: G98. Interface gap 220.
 - **FRM-8** On a phone, Back closes whatever is open on top: the menu, Filters, Sort, All types, the bag drawer, a dialog or the full-screen photo. A second Back leaves the page. Ticked filters stay ticked after the first Back. Use `CloseWatcher` where the browser has it, and a history step elsewhere. Fixes: G22.
-- **FRM-9** An address with capital letters goes to the same address in small letters, for every page that has a name in its address: `/shop/Textiles` opens `/shop/textiles`. Fixes: G65.
+- **FRM-9** An address with capital letters goes to the same address in small letters, for every page that has a name in its address: `/crafts/Kantha` opens `/crafts/kantha`. Fixes: G65.
 - **FRM-10** The words of the page not found are "We can't find this page", with the "Arre!" sticker, a row of new products and a way to search. Fixes: U43.
 
 ## When the line drops or the store fails
@@ -182,10 +182,9 @@ What this step doesn't do yet, because a page or a part of a later step brings i
 Until step 3 builds the home, `/` leads to About by a redirect of `next.config.ts`, which that step takes away.
 
 - **FRM-1** A link of the header, the menu or the footer to a craft can be chosen, and shows once step 6 has built the craft's page.
-- **FRM-3** A category, a craft or an item type whose last product an order takes keeps its link for up to a day, since the shop plugin lowers the stock without telling the store. Step 4 brings lists and links up to date at the next page load (LST-29).
+- **FRM-3** A craft or an item type whose last product an order takes keeps its link for up to a day, since the shop plugin lowers the stock without telling the store. Step 4 brings lists and links up to date at the next page load (LST-29).
 - **What comes over unchanged** The rest of `components/ui`. The badge comes with the first product card, at step 3. The dialog, the sort's menu, the page numbers and the choices of a filter: step 4. The look of a field: step 7. A field's error and the fields of a form: step 8. The fact tag, and the toast with its Undo and Close: step 10.
 - **What comes over unchanged** A flush link, a quiet link, a card's link, the zoom buttons and a small notice's box in the store's looks: each with the step that draws it.
-- **FRM-6** A category counts as a page of its own though its name is in the query. When step 4 gives it an address, that exception goes.
 - **FRM-8 and FRM-66** Filters, Sort and All types (step 4), the full-screen photo (step 5) and the bag drawer (step 10) each take the part that closes the menu on Back, and the one that holds back a second press. A sheet has both by itself, and a dialog or a menu under a button calls them. A change of the address closes what is open, so ticks stay out of the address until the sheet is closed.
 - **FRM-10** The words of the page not found, and its way home: ticket #13. Until then an address that names nothing shows Next.js's own page, which doesn't name its language either.
 - **FRM-11** A page number and a filter of the store's own: step 4. Its search form gives its word back when the line is cut, and "Try again" searches again, and no page holds the form yet. What keeps the page takes every page change for a new step in the history, so a filter that replaces the address of a page with a loader would go one step too far back when it is lost: step 4 sees to it.

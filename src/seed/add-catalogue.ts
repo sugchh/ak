@@ -3,19 +3,12 @@ import path from "node:path"
 
 import type { Payload } from "payload"
 
-import {
-  CATEGORIES,
-  CRAFTS,
-  ITEM_TYPES,
-  MATERIALS,
-  PRODUCTS,
-  type SampleProduct,
-} from "./catalogue"
+import { CRAFTS, ITEM_TYPES, MATERIALS, PRODUCTS, type SampleProduct } from "./catalogue"
 
 const DAY = 24 * 60 * 60 * 1000
 
 /**
- * Puts the sample catalogue into a store that holds none of it: the crafts, the item types, the categories and the
+ * Puts the sample catalogue into a store that holds none of it: the crafts, the item types and the
  * materials, and then the products with their photographs. It gives each product's number by its name in the address.
  */
 export async function addCatalogue(payload: Payload): Promise<Map<string, number>> {
@@ -40,9 +33,6 @@ export async function addCatalogue(payload: Payload): Promise<Map<string, number
   const itemType = await numbered(ITEM_TYPES, (data) =>
     payload.create({ collection: "itemTypes", data, context })
   )
-  const category = await numbered(CATEGORIES, (data) =>
-    payload.create({ collection: "categories", data, context })
-  )
   const material = await numbered(
     MATERIALS.map((title) => ({ title })),
     (data) => payload.create({ collection: "materials", data, context })
@@ -64,7 +54,6 @@ export async function addCatalogue(payload: Payload): Promise<Map<string, number
         ...product,
         craft: craft(product.craft),
         itemType: itemType(product.itemType),
-        category: category(product.category),
         materials: product.materials.map(material),
         photographs: shown,
         arrivedOn: new Date(Date.now() - arrivedDaysAgo * DAY).toISOString(),

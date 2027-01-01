@@ -22,7 +22,7 @@ export const redrawFrame: GlobalAfterChangeHook = ({ req: { context } }) => {
 }
 
 /**
- * After a change to a page, a category, a product or one of its options, any of which can bring a link or
+ * After a change to a page, a craft, a product or one of its options, any of which can bring a link or
  * take it away. A draft's own saves change nothing that a visitor sees: the admin panel names them in the
  * address, but for the first, which it makes while it draws the form of a new document. Next.js refuses to
  * have a page drawn again from there, and the form would stay empty.

@@ -2,8 +2,8 @@
 // Next.js moves no focus as a link changes the page, so the browser does what is left: the focus stays on
 // the pressed link, or goes nowhere when the link went with its page. This moves it.
 
-import { usePathname, useSearchParams } from "next/navigation"
-import { Suspense, useEffect, useRef } from "react"
+import { usePathname } from "next/navigation"
+import { useEffect, useRef } from "react"
 
 import "@/lib/history-steps"
 
@@ -14,19 +14,8 @@ import "@/lib/history-steps"
  * stylesheets switch that one off.
  */
 export function PageChange() {
-  return (
-    <Suspense fallback={null}>
-      <Announcement />
-    </Suspense>
-  )
-}
-
-function Announcement() {
-  const path = usePathname()
-  // A category is a page of its own, though its name is in the query until step 4 gives it an address. A
-  // change in the rest of the query, such as another order, is still the same page.
-  const category = useSearchParams().get("category")
-  const page = `${path}?${category ?? ""}`
+  // A change in the query, such as another order, is still the same page.
+  const page = usePathname()
   const shown = useRef(page)
   const words = useRef<HTMLParagraphElement>(null)
 

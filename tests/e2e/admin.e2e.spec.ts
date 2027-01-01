@@ -446,16 +446,16 @@ test.describe("Admin Panel", () => {
     await expect(stall).toHaveText(["About the stall", old])
     await page.goto("/admin/globals/footer")
 
-    expect(await save(changed, "/about?category=8")).toBe(200)
+    expect(await save(changed, "/products/apron")).toBe(200)
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About the stall", changed])
-    await expect(stall.last()).toHaveAttribute("href", "/about?category=8")
+    await expect(stall.last()).toHaveAttribute("href", "/products/apron")
 
     // The form refuses an address that is no path of the store and no safe address, and says why.
     expect(await save(changed, "javascript:alert(1)")).toBe(400)
     await expect(page.getByText("Type a path of this store").first()).toBeVisible()
 
-    expect(await save(old, "/about?category=7")).toBe(200)
+    expect(await save(old, "/products/tray-7")).toBe(200)
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About the stall", old])
   })
@@ -594,12 +594,13 @@ test.describe("Admin Panel", () => {
     {
       what: "a collection",
       open: async (page: Page) => {
-        await page.goto("/admin/collections/categories")
-        await page.getByRole("link", { name: "Jewellery", exact: true }).click()
+        // The list opens on the newest, and other cases make item types meanwhile.
+        await page.goto("/admin/collections/itemTypes?search=Tray")
+        await page.getByRole("link", { name: "Tray", exact: true }).click()
       },
       field: "title",
       wrong: "",
-      right: "Jewellery",
+      right: "Tray",
       words: /^This field is required/,
     },
   ]) {

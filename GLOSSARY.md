@@ -18,10 +18,6 @@ _Avoid_: Basket (a basket is something the store sells)
 The products a shopper has saved to look at again. It holds none of them: anyone can still buy one.
 _Avoid_: Saved list, favourites
 
-**Category**:
-One of the four broad kinds of product: Textiles, Home and living, Art, and Jewellery. Each product has one, and no page shows them until the store owner switches them on.
-_Avoid_: Using it for a craft or an item type
-
 **Item type**:
 What a product is as an object, such as a saree, a diary or a hand fan. Every product has one.
 _Avoid_: Category, product type
@@ -75,7 +71,7 @@ Of a product, that shoppers can see it and buy it, as the admin panel says after
 _Avoid_: Live, active
 
 **For sale**:
-Of a product, that shoppers can see it and at least one of it can be bought now, or one of its options if it has any. A category or a craft has something for sale while one of its products is.
+Of a product, that shoppers can see it and at least one of it can be bought now, or one of its options if it has any. A craft or an item type has something for sale while one of its products is.
 _Avoid_: Available, active, live
 
 ### Buying

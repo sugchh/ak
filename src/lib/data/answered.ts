@@ -37,7 +37,7 @@ async function movedAmong(asking: Asking, paths: string[]): Promise<string[]> {
 }
 
 /**
- * The paths among these that a page answers. A link follows a page, a product, a category, a craft and an item
+ * The paths among these that a page answers. A link follows a page, a product, a craft and an item
  * type as each is published, moved, sold out or taken away in the admin panel (hooks/redrawFrame.ts). An order
  * takes stock off with no hook of Payload's, so after one a link follows within the hour that a page is kept.
  */

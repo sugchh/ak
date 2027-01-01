@@ -25,7 +25,7 @@ beforeAll(async () => {
   await payload.create({ collection: "users", data: owner })
   token = (await call(POST, "users/login", { body: owner })).body.token
   lists = await listsFor(payload)
-  photographs = lists.photographs as { image: number }[]
+  photographs = lists.photographs
 })
 
 const save = async (handler: typeof POST, route: string, body: object) => {
@@ -134,7 +134,6 @@ describe("the form's panel", () => {
       "Height in cm",
       "Craft",
       "Item type",
-      "Category",
     ])
     expect(needs.map(shown)).toEqual(
       expect.arrayContaining([

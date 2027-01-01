@@ -39,11 +39,9 @@ describe("a link to what was chosen", () => {
   const chosen = (relationTo: string, value: unknown) =>
     addressOfLink({ type: "reference", reference: { relationTo, value } } as LinkField)
 
-  it("leads to a page while a visitor can open it, and to the shop's list of a category", () => {
+  it("leads to a page while a visitor can open it", () => {
     expect(chosen("pages", { id: 1, slug: "care", _status: "published" })).toBe("/care")
     expect(chosen("pages", { id: 2, slug: "care", _status: "draft" })).toBeNull()
-    expect(chosen("categories", { id: 3, slug: "art" })).toBe("/shop?category=3")
-    expect(chosen("categories", 3)).toBeNull()
   })
 
   // Steps 4 and 6 build the two pages.
@@ -55,7 +53,7 @@ describe("a link to what was chosen", () => {
     expect(chosen("crafts", 4)).toBeNull()
   })
 
-  // Any other list was taken for the categories, so a craft's link opened the category of the same number.
+  // A list without a case of its own was once taken for another, so a craft's link opened a page of that one.
   it("leads nowhere when nobody has said where the pages of its list are", () => {
     expect(chosen("a-list-without-pages", { id: 3, slug: "kantha" })).toBeFalsy()
   })

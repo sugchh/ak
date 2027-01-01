@@ -31,7 +31,6 @@ const LISTS = [
   "media",
   "crafts",
   "itemTypes",
-  "categories",
   "materials",
   "makingMethods",
 ] as const satisfies readonly CollectionSlug[]
@@ -102,7 +101,6 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
   })
   const crafts = await read("crafts")
   const itemTypes = await read("itemTypes")
-  const categories = await read("categories")
   const materials = await read("materials")
   const methods = await read("makingMethods")
   const optionsOf = new Map<unknown, Variant[]>()
@@ -120,7 +118,6 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
     makingMethod: filled(methods, product.makingMethod) ?? null,
     craft: filled(crafts, product.craft) ?? null,
     itemType: filled(itemTypes, product.itemType) ?? null,
-    category: filled(categories, product.category) ?? null,
     variants: { docs: optionsOf.get(product.id) ?? [] },
   }))
 }

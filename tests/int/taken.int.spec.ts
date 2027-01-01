@@ -183,14 +183,8 @@ describe("what two documents of a list may not share", () => {
       { title: "Bags", slug: "bag", plural: "bags", skuCode: "SAC" },
       { slug: "“Bag” has this address already. Type another." },
     ],
-    "two categories, an address": [
-      { title: "Art", slug: "art" },
-      { title: "Arts", slug: "art" },
-      { slug: "“Art” has this address already. Type another." },
-    ],
   }
-  const listOf = (title: string) =>
-    title.startsWith("two crafts") ? "crafts" : title.includes("types") ? "itemTypes" : "categories"
+  const listOf = (title: string) => (title.startsWith("two crafts") ? "crafts" : "itemTypes")
 
   const published = (title: string, skuWord: string, more: Body = {}) =>
     save(POST, "crafts", { title, skuWord, ...CRAFT, ...more, _status: "published" })

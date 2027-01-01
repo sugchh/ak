@@ -5,7 +5,7 @@ import type { RequiredDataFromCollectionSlug } from "payload"
 // Each ticket adds its own part, and ticket #20 adds the rest of the 73 products and the button that fills a store.
 
 /** What a list of the admin panel takes for each of its documents. */
-type Kept<List extends "crafts" | "itemTypes" | "categories"> = RequiredDataFromCollectionSlug<List>
+type Kept<List extends "crafts" | "itemTypes"> = RequiredDataFromCollectionSlug<List>
 
 export const CRAFTS: Kept<"crafts">[] = [
   {
@@ -30,10 +30,6 @@ export const ITEM_TYPES: Kept<"itemTypes">[] = [
   },
 ]
 
-export const CATEGORIES: Kept<"categories">[] = [
-  { title: "Home and living", slug: "home-and-living" },
-]
-
 export const MATERIALS = ["Textile", "Paper"]
 
 type ProductData = RequiredDataFromCollectionSlug<"products">
@@ -42,12 +38,11 @@ type Photographed = NonNullable<ProductData["photographs"]>[number]
 /** A product with the names of what it is chosen from, and its photographs as files of this folder. */
 export type SampleProduct = Omit<
   ProductData,
-  "craft" | "itemType" | "category" | "materials" | "photographs" | "arrivedOn" | "_status"
+  "craft" | "itemType" | "materials" | "photographs" | "arrivedOn" | "_status"
 > &
   Readonly<{
     craft: string
     itemType: string
-    category: string
     materials: string[]
     photographs: { file: string; alt: string; shows?: Photographed["shows"] }[]
     /** How many days before the store is filled it arrived, so that the newest batch is always recent (CAT-43). */
@@ -62,7 +57,6 @@ export const PRODUCTS: SampleProduct[] = [
       "A vivid sky-blue diary cover with rust, cream and gold-toned floral motifs over rows of pale running stitches. A small tab fastener closes the cover; the pattern continues across the back cover, and the diary has a plain inner cover and unruled-looking pages.",
     craft: "Kantha",
     itemType: "Diary",
-    category: "Home and living",
     photographs: [
       {
         file: "./photographs/sky-blue-floral-diary-1.webp",

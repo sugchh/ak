@@ -53,11 +53,14 @@ export const optionOf = (
   ...more,
 })
 
-type Chosen = Required<
-  Pick<ProductData, "craft" | "itemType" | "category" | "materials" | "photographs">
->
+type Chosen = {
+  craft: number
+  itemType: number
+  materials: number[]
+  photographs: { image: number }[]
+}
 
-/** What a whole product is chosen from, made once in a store: a craft, an item type, a category, a material and a photograph. */
+/** What a whole product is chosen from, made once in a store: a craft, an item type, a material and a photograph. */
 export async function listsFor(payload: Payload): Promise<Chosen> {
   // No page of a store that is being filled is open, so there is none to draw again.
   const context = { disableRevalidate: true }
@@ -79,11 +82,6 @@ export async function listsFor(payload: Payload): Promise<Chosen> {
     data: { title: "Tray", slug: "tray", plural: "trays", skuCode: "TRY" },
     context,
   })
-  const category = await payload.create({
-    collection: "categories",
-    data: { title: "Stall", slug: "stall" },
-    context,
-  })
   const material = await payload.create({
     collection: "materials",
     data: { title: "Wood" },
@@ -100,7 +98,6 @@ export async function listsFor(payload: Payload): Promise<Chosen> {
   return {
     craft: craft.id,
     itemType: itemType.id,
-    category: category.id,
     materials: [material.id],
     photographs: [{ image: image.id }],
   }

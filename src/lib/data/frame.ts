@@ -42,7 +42,7 @@ type Lists = NonNullable<FrameLink["reference"]>["relationTo"]
 /** What has a product for sale in each list that a link may lead to, by its number. A page needs none. */
 type ForSale = Readonly<Record<Exclude<Lists, "pages">, ReadonlySet<number>>>
 
-/** Whether a link leads to a category, say, with nothing for sale, which no shopper needs. */
+/** Whether a link leads to a craft, say, with nothing for sale, which no shopper needs. */
 const isToNothingForSale = ({ type, reference }: FrameLink, forSale: ForSale) =>
   type === "reference" &&
   !!reference &&
@@ -74,15 +74,14 @@ const curlyOrNone = (field: string | null | undefined) => curly(typedIn(field) ?
 export const readFrame = cache(async () => {
   const payload = await getPayload({ config: configPromise })
   const asVisitor = { depth: 1, overrideAccess: false }
-  const [header, footer, business, categories, crafts, itemTypes] = await Promise.all([
+  const [header, footer, business, crafts, itemTypes] = await Promise.all([
     payload.findGlobal({ slug: "header", ...asVisitor }),
     payload.findGlobal({ slug: "footer", ...asVisitor }),
     payload.findGlobal({ slug: "business", ...asVisitor }),
-    forSaleBy(payload, "category"),
     forSaleBy(payload, "craft"),
     forSaleBy(payload, "itemType"),
   ])
-  const forSale: ForSale = { categories, crafts, itemTypes }
+  const forSale: ForSale = { crafts, itemTypes }
 
   const links = itemsOf(header.links, forSale)
   const menu = itemsOf(header.menuLinks, forSale)

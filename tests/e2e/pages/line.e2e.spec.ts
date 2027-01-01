@@ -28,13 +28,14 @@ async function expectSaid(page: Page, words: string) {
 }
 /** The message's own button, which presses the lost thing again. */
 const again = (page: Page) => page.getByRole("button", { name: "Try again" })
-/** A link of the header, which changes the page though it is About that comes again (tests/stack/seed.ts). */
+/** A link of the header, which leads to a product's page, drawn at each visit (tests/stack/seed.ts). */
 const inHeader = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name, exact: true })
 
 /**
  * Has each page change ask the store. About is whole once it was fetched ahead, and a press would ask for nothing,
- * so what is fetched ahead is lost here.
+ * so what is fetched ahead is lost here. A product's page asks anyway, and its cases wait for an idle network,
+ * which comes 30 s late while the answer of the way home, fetched ahead, is left half read.
  */
 const loseAhead = (page: Page) =>
   page.route(/[?&]_rsc=/, async (route) =>
@@ -80,7 +81,7 @@ for (const [when, cut] of Object.entries(CUTS)) {
     await loseAhead(page)
     await openAbout(page)
     await page.waitForLoadState("networkidle")
-    const pressed = inHeader(page, "Textiles")
+    const pressed = inHeader(page, "Crafts of India")
     const before = await page.getByRole("main").innerText()
     await page.evaluate(() => Object.assign(window, { isSamePage: true }))
 
@@ -95,7 +96,7 @@ for (const [when, cut] of Object.entries(CUTS)) {
 
     await mend()
     await again(page).click()
-    await expect(page).toHaveURL("/about?category=2")
+    await expect(page).toHaveURL("/products/tray-2")
     await expect(page.getByRole("main")).not.toBeEmpty()
     await expect(again(page)).toHaveCount(0)
   })
@@ -133,7 +134,7 @@ test("a page that doesn't come in ten seconds is given up, and one that comes la
   const before = await page.getByRole("main").innerText()
   const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
   let asked = 0
-  await page.route("**/about?category=2&_rsc=*", async (route) => {
+  await page.route("**/products/tray-2?_rsc=*", async (route) => {
     if (await route.request().headerValue("next-router-prefetch")) return route.fallback()
     asked += 1
     const answer = await route.fetch()
@@ -141,7 +142,7 @@ test("a page that doesn't come in ten seconds is given up, and one that comes la
     await route.fulfill({ response: answer })
   })
   const pressed = Date.now()
-  await inHeader(page, "Textiles").click()
+  await inHeader(page, "Crafts of India").click()
   await expectSaid(page, NOT_OPENED)
   expect(Date.now() - pressed).toBeGreaterThan(9_900)
   expect(Date.now() - pressed).toBeLessThan(12_000)
@@ -151,7 +152,7 @@ test("a page that doesn't come in ten seconds is given up, and one that comes la
   expect(await page.getByRole("main").innerText()).toBe(before)
 
   await again(page).click()
-  await expect(page).toHaveURL("/about?category=2")
+  await expect(page).toHaveURL("/products/tray-2")
   await expect(again(page)).toHaveCount(0)
 })
 
@@ -167,19 +168,19 @@ for (const when of ["in time", "late"]) {
     await openAbout(page)
     await page.waitForLoadState("networkidle")
     const before = await page.getByRole("main").innerText()
-    await inHeader(page, "Textiles").click()
-    await expect(page).toHaveURL("/about?category=2")
+    await inHeader(page, "Crafts of India").click()
+    await expect(page).toHaveURL("/products/tray-2")
     const { promise: isTime, resolve: goOn } = Promise.withResolvers<void>()
-    const asked: (string | null)[] = []
+    const asked: string[] = []
     await page.route(/[?&]_rsc=/, async (route) => {
       const request = route.request()
       if (await request.headerValue("next-router-prefetch")) return route.fallback()
-      asked.push(new URL(request.url()).searchParams.get("category"))
+      asked.push(new URL(request.url()).pathname)
       await isTime
       await route.continue()
     })
-    await inHeader(page, "Jewellery").click()
-    await expect.poll(() => asked).toEqual(["4"])
+    await inHeader(page, "Sarees").click()
+    await expect.poll(() => asked).toEqual(["/products/tray-4"])
     await page.goBack()
     const expectLeftAlone = async () => {
       await expect(page).toHaveURL("/about")
@@ -195,7 +196,7 @@ for (const when of ["in time", "late"]) {
     goOn()
     await page.waitForTimeout(500)
     await expectLeftAlone()
-    expect(asked).toEqual(["4"])
+    expect(asked).toEqual(["/products/tray-4"])
   })
 }
 
@@ -215,12 +216,12 @@ test("a link pressed offline while another page is on its way is the one that Tr
     await isTime
     await route.abort("connectionreset").catch(() => {})
   })
-  await inHeader(page, "Textiles").click()
+  await inHeader(page, "Crafts of India").click()
   // The first one goes on for ten seconds in a browser that only says that it is offline.
   await page.evaluate(() =>
     Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false })
   )
-  await inHeader(page, "Jewellery").click()
+  await inHeader(page, "Sarees").click()
   await expectSaid(page, OFFLINE)
   loseIt()
   await page.waitForTimeout(1_000)
@@ -231,7 +232,7 @@ test("a link pressed offline while another page is on its way is the one that Tr
   await page.unrouteAll({ behavior: "wait" })
   await page.evaluate(() => delete (navigator as { onLine?: boolean }).onLine)
   await again(page).click()
-  await expect(page).toHaveURL("/about?category=4")
+  await expect(page).toHaveURL("/products/tray-4")
   await expect(again(page)).toHaveCount(0)
 })
 
@@ -266,7 +267,7 @@ test.describe("the message that a press came to nothing", () => {
     await page.context().setOffline(false)
     // A press of the link itself, and not of the message's button.
     await link.press("Enter")
-    await expect(page).toHaveURL("/about?category=1")
+    await expect(page).toHaveURL("/products/tray-1")
     await expect(page.getByText(OFFLINE)).toHaveCount(0)
   })
 
@@ -343,7 +344,7 @@ for (const [way, prepare] of Object.entries(WAYS_BACK)) {
     await expect(menu).toBeVisible()
     await page.context().setOffline(false)
     await again(page).click()
-    await expect(page).toHaveURL("/about?category=1")
+    await expect(page).toHaveURL("/products/tray-1")
   })
 }
 

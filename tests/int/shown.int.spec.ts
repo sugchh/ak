@@ -34,7 +34,7 @@ const fileOf = async (name: string) => {
   return { name, data, mimetype: "image/webp", size: data.length }
 }
 
-/** A whole product with a craft, a type, a category, a material, a method, a photograph and two options of its own. */
+/** A whole product with a craft, a type, a material, a method and a photograph of its own. */
 async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
   made += 1
   const title = `Tray ${made}`
@@ -42,7 +42,7 @@ async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
   const skus = `STALL${letters}-${letters}`
   const own = { title, slug: `tray-${made}` }
   const words = { place: "Birbhum, West Bengal", summary: "Trays." }
-  const save = async (collection: "crafts" | "itemTypes" | "categories", data: object) =>
+  const save = async (collection: "crafts" | "itemTypes", data: object) =>
     (await payload.create({ collection, data: { ...own, ...data } as never, context })).id
   const craft = await save("crafts", {
     skuWord: `STALL${letters}`,
@@ -51,7 +51,6 @@ async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
     ...words,
   })
   const itemType = await save("itemTypes", { plural: "trays", skuCode: letters })
-  const category = await save("categories", {})
   const { id: material } = await payload.create({
     collection: "materials",
     data: { title: "Cotton", claims: ["cotton"] },
@@ -73,7 +72,6 @@ async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
     data: productCalled(title, {
       craft,
       itemType,
-      category,
       materials: [material],
       makingMethod: method,
       photographs: [{ image }],
@@ -83,7 +81,7 @@ async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
     context,
   })
   const { id, slug } = product
-  return { id, slug, skus, craft, itemType, category, material, method, image }
+  return { id, slug, skus, craft, itemType, material, method, image }
 }
 type Own = Awaited<ReturnType<typeof ownProduct>>
 
@@ -127,8 +125,7 @@ const change =
   (collection: "media" | "materials" | "makingMethods" | "variants" | "products") =>
   (id: number, data: object) =>
     payload.update({ collection, id, data: data, context })
-type Listed =
-  "crafts" | "itemTypes" | "categories" | "materials" | "media" | "variantOptions" | "variants"
+type Listed = "crafts" | "itemTypes" | "materials" | "media" | "variantOptions" | "variants"
 const remove = (collection: Listed, id: number) => payload.delete({ collection, id, context })
 /** Takes it out of the database itself, since Payload's own ways refuse that while a product has it (CAT-30). */
 const lose = (collection: Listed, id: number) =>
@@ -157,6 +154,14 @@ describe("a product that is whole", () => {
     expect(await isShown(own), "a size of its own hides nothing").toBe(true)
   })
 
+  // LST-42: the store has no broader lists for now.
+  it("is shown by its craft and its item type, with no category to be asked for", async () => {
+    const own = await ownProduct()
+    expect(await isShown(own)).toBe(true)
+    expect((await call(GET, `products/${own.id}`)).body).not.toHaveProperty("category")
+    expect((await call(GET, "categories")).status).toBe(404)
+  })
+
   it("is read by the store owner whatever it lacks", async () => {
     const own = await ownProduct({ hsCode: null })
     expect(await isShown(own)).toBe(false)
@@ -175,7 +180,6 @@ describe("a product that is whole", () => {
       ["its photograph, deleted", {}, ({ image }) => remove("media", image)],
       ["its craft, deleted", {}, ({ craft }) => lose("crafts", craft)],
       ["its item type, deleted", {}, ({ itemType }) => lose("itemTypes", itemType)],
-      ["its category, deleted", {}, ({ category }) => lose("categories", category)],
       ["its material, deleted", {}, ({ material }) => lose("materials", material)],
       [
         "what its material backs",

@@ -1,4 +1,4 @@
-import type { Category, Craft, ItemType, Material, Media, Product, Variant } from "@/payload-types"
+import type { Craft, ItemType, Material, Media, Product, Variant } from "@/payload-types"
 
 // A product that holds all that a shopper has to see, with what it is chosen from, as the verdict reads it.
 
@@ -22,7 +22,6 @@ const saree: ItemType = {
   skuCode: "SAR",
   ...at,
 }
-const textiles: Category = { id: 1, title: "Textiles", slug: "textiles", ...at }
 export const material = (title: string, claims: Material["claims"] = []): Material => ({
   id: 1,
   title,
@@ -78,7 +77,6 @@ export const whole: Product = {
   parcel: { grams: 400, length: 30, width: 20, height: 5 },
   craft: kantha,
   itemType: saree,
-  category: textiles,
   _status: "published",
   ...at,
 }

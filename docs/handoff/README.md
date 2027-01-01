@@ -14,7 +14,7 @@ This repo began on 1 January 2027 with the store's own files from `sugchh/ak-lab
 
 The choices below, which the store owner hasn't answered yet.
 
-Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a category it links to was deleted meanwhile.
+Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a craft or an item type that it links to was deleted meanwhile.
 
 Waiting for its step: each sign-up takes two connections to the database. `src/collections/Users/hooks/ensureFirstUserIsAdmin.ts` asks Payload for the users without the change's own `req`, while the change keeps its first connection. Of 20 sign-ups at one moment, all were refused after 5 s, and another page waited 4.7 s meanwhile. Pass `req`, with `limit: 1`, and add a case of 20 sign-ups beside the one of 20 carts in `carts.int.spec.ts` (ticket #21).
 

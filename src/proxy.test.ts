@@ -23,7 +23,7 @@ function sentTo(address: string) {
 
 describe("an address with capital letters", () => {
   it.each([
-    ["/shop/Textiles", "/shop/textiles"],
+    ["/crafts/Kantha", "/crafts/kantha"],
     ["/About", "/about"],
     ["/LOGIN", "/login"],
     ["/Products/Sky-Blue-Floral-Diary", "/products/sky-blue-floral-diary"],

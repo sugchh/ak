@@ -4,8 +4,8 @@ The data behind every page, the forms that edit it, rupee prices, photographs an
 
 ## Data
 
-- **CAT-1** A product has a title, an address (slug), a description, photographs in order, one category, one craft, a district, an item type, materials, sizes, what's included, care, a stock nature, an arrival date, a GST class, an HS code, a parcel weight and size, options, a price, a stock count and a SKU.
-- **CAT-2** Craft, item type and category are lists of their own in the admin panel. An item type holds its name, its plural, its three-letter SKU code, its everyday names and a photograph, if the store owner chooses one. Without it, Shop by type shows a photograph of its newest product. A category holds its name and its address. A craft holds its names, its spellings, the word that its SKUs start with, such as KANTHA, the words for its pieces, which start as "Kantha pieces" and can be typed over as in "thread and bead jewellery", its place, its summary, its story, its sources, up to three photographs and its thread (CRF-10).
+- **CAT-1** A product has a title, an address (slug), a description, photographs in order, one craft, a district, an item type, materials, sizes, what's included, care, a stock nature, an arrival date, a GST class, an HS code, a parcel weight and size, options, a price, a stock count and a SKU.
+- **CAT-2** Craft and item type are lists of their own in the admin panel. An item type holds its name, its plural, its three-letter SKU code, its everyday names and a photograph, if the store owner chooses one. Without it, Shop by type shows a photograph of its newest product. A craft holds its names, its spellings, the word that its SKUs start with, such as KANTHA, the words for its pieces, which start as "Kantha pieces" and can be typed over as in "thread and bead jewellery", its place, its summary, its story, its sources, up to three photographs and its thread (CRF-10).
 - **CAT-3** Each stock nature behaves as one of a kind, a small batch, an assorted design or made to order.
 - **CAT-4** Amounts are stored in paise and always shown in rupees with Indian grouping: ₹1,499, ₹1,25,000, and ₹4,912.63 only when there are paise. A zero amount for delivery reads "Free".
 - **CAT-5** A variant or a product has exactly one price field, and it is the price a shopper pays. No second price list or regional price exists. Fixes: G125.
@@ -42,7 +42,7 @@ The data behind every page, the forms that edit it, rupee prices, photographs an
 ## The admin panel
 
 - **CAT-29** The product list opens on the newest first, and shows the SKU, the item type, the price, the stock count and the verdict. Search finds a product by title or SKU, and the count can be changed from the list. Fixes: U67, U76.
-- **CAT-30** An item type that products use can't be deleted. The refusal says how many products have it. The same rule holds for crafts and categories. Fixes: G127.
+- **CAT-30** An item type that products use can't be deleted. The refusal says how many products have it. The same rule holds for crafts. Fixes: G127.
 - **CAT-31** Creating an item type asks for its name, plural and SKU code in one form, and its products can be sold as soon as it is saved. Fixes: G128.
 - **CAT-32** An arrival date is a date field that refuses a day after today. Fixes: G48.
 - **CAT-33** A failure reads in plain words: "You've been signed out. Sign in again, then save", or "The store wasn't reached. Check your connection, then try again." A technical message is never shown alone. Fixes: G49.
@@ -80,7 +80,6 @@ The store owner changes what the store says and shows in the admin panel, withou
 | A craft: names, place, summary, story, sources, photographs, thread                | Crafts                              | CAT-2, CRF-10            |
 | A product                                                                          | Products                            | CAT-1, CAT-15            |
 | The item types, their photographs and everyday names                               | Item types                          | CAT-2, LST-17            |
-| The categories                                                                     | Categories                          | CAT-2                    |
 | About, Help and the policies                                                       | Pages                               | WRT-1 to WRT-8           |
 | Delivery charges, the cash limit, return and dispatch days, addresses, the GSTIN   | Business details                    | WRT-1, WRT-2             |
 | The blog: its articles and topics, and the words at its top                        | Articles, Topics, and Pages, Blog   | BLG-1, BLG-2, BLG-6      |
@@ -94,18 +93,17 @@ The store owner changes what the store says and shows in the admin panel, withou
 
 What Google and WhatsApp show for a page is written by the code from the page's own content. The store owner sees it in the admin panel, and can change any of it there. This is their request of 31 December 2026.
 
-- **SEO-1** The form of every product, craft, category, article and written page, the home included, has a tab named "Search engines". It holds a title, a description, a picture for shared links, and "Show in search results". A page without a form of its own, such as All pieces, has the same fields in the Search engines settings.
+- **SEO-1** The form of every product, craft, article and written page, the home included, has a tab named "Search engines". It holds a title, a description, a picture for shared links, and "Show in search results". A page without a form of its own, such as All pieces, has the same fields in the Search engines settings.
 - **SEO-2** Each field starts as Automatic. The form shows the automatic text in its place, under the word "Automatic", and it changes while the store owner types a new name, price or description. The store keeps no copy of it, so a page renamed next year has the right title that day.
 - **SEO-3** What the store owner types takes its place and is marked "Yours". It stays as typed when the product changes. The automatic text stands under it, and "Back to automatic" returns to it. So does emptying the field.
 - **SEO-4** The Search engines settings hold the pattern that makes the automatic text, one for each kind of page, and the store owner can change it. A pattern is ordinary words with parts in it, picked from a list: name, summary, description, craft, district, item type, materials, price, number of products and store name. Words in square brackets belong to the parts inside them, and go when one of those is empty. A long description or summary is cut at a whole word, so that the parts after it still fit the lengths of SEO-5. A pattern shows its result for three real pages before it is saved. They start as follows.
 
-| Kind of page | Title                  | Description                                                                  |
-| ------------ | ---------------------- | ---------------------------------------------------------------------------- |
-| Product      | {name} \| {store name} | {description} [{craft} from {district}.] [{price}.]                          |
-| Craft        | {name} \| {store name} | {summary}                                                                    |
-| Category     | {name} \| {store name} | {name} from the stall, the newest first, each with its photograph and price. |
-| Written page | {name} \| {store name} | {summary}                                                                    |
-| Article      | {name} \| {store name} | {summary}                                                                    |
+| Kind of page | Title                  | Description                                         |
+| ------------ | ---------------------- | --------------------------------------------------- |
+| Product      | {name} \| {store name} | {description} [{craft} from {district}.] [{price}.] |
+| Craft        | {name} \| {store name} | {summary}                                           |
+| Written page | {name} \| {store name} | {summary}                                           |
+| Article      | {name} \| {store name} | {summary}                                           |
 
 - **SEO-5** The tab draws the page as a Google result and as a link in WhatsApp, as each stands now. It counts the letters and says what will be cut: a title over about 60, a description over about 155. It advises and never refuses.
 - **SEO-6** The picture for shared links is the first photograph (CAT-25), or the store's own picture, kept in the Search engines settings, where a page has none. The store owner can choose another, and the marked point stays in view (CAT-56).
@@ -118,7 +116,7 @@ What Google and WhatsApp show for a page is written by the code from the page's 
 
 ## The seed
 
-- **CAT-39** The seed button adds the 73 products and their 182 photographs, the crafts, Thread and bead jewellery among them with Bankura as the district of its 43 products, where the old catalogue says Birbhum (CRF-8), the item types, the categories, the written pages, the header, the footer, the home page, Crafts of India, and the patterns and the picture of Search engines. The button's box on the dashboard is built from Payload's own parts.
+- **CAT-39** The seed button adds the 73 products and their 182 photographs, the crafts, Thread and bead jewellery among them with Bankura as the district of its 43 products, where the old catalogue says Birbhum (CRF-8), the item types, the written pages, the header, the footer, the home page, Crafts of India, and the patterns and the picture of Search engines. The button's box on the dashboard is built from Payload's own parts.
 - **CAT-40** It leaves out the old catalogue's SKUs, its confirmation notes, its confidence marks, its original file names and anything else that isn't for shoppers or for selling.
 - **CAT-41** It adds no customer, address or order.
 - **CAT-42** It refuses to run unless the store is in development and its database is on this machine. The refusal happens before anything is deleted.
@@ -136,7 +134,7 @@ These come from the old store's open GitHub issues, named at the end of each rul
 - **CAT-49** The admin panel shows who last changed a price, a stock count, the delivery charge, a Business detail or an address for order alerts, and when. Old issue 54.
 - **CAT-50** CAT-22 holds for Pages, Crafts, Articles, Reviews, Emails, Search engines, Ordering, Order alerts, Business details, Header and Footer too, so an old tab can't reopen a paused store. Old issue 276.
 - **CAT-51** An amount is refused when it is negative, has more than two decimals or is above ₹10,00,000. Old issue 95.
-- **CAT-52** A SKU already in use is refused under its own field, naming the product that has it. Two crafts, item types or categories can't share an address, two crafts can't share a word for SKUs, and two item types can't share a code. Old issues 145, 252.
+- **CAT-52** A SKU already in use is refused under its own field, naming the product that has it. Two crafts or two item types can't share an address, two crafts can't share a word for SKUs, and two item types can't share a code. Old issues 145, 252.
 - **CAT-53** The title, the description, the SKU and a craft's summary each have a longest length. The form says it under the field, and never cuts a paste. Old issues 252, 257, 279.
 - **CAT-54** The check on claims also reads the facts' own values. A making method that the store adds says which claims it supports. Old issue 272.
 - **CAT-55** A page sends the browser a stock count only where it shows one. Old issue 271.

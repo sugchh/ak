@@ -21,7 +21,7 @@ This store does everything the current ArtisanKatha store does, for shoppers and
 | [1](01-store-frame.md)              | The store's frame: design, header, menu, footer, and what every page shares | 0          |
 | [2](02-products-and-admin.md)       | Products, crafts, the admin panel, rupees, photographs and the seed         | 1          |
 | [3](03-home.md)                     | The home page                                                               | 2          |
-| [4](04-listings-and-search.md)      | Shop, categories, filters and search                                        | 2          |
+| [4](04-listings-and-search.md)      | Shop, filters and search                                                    | 2          |
 | [5](05-product-page.md)             | The product page                                                            | 2          |
 | [6](06-crafts.md)                   | Craft pages                                                                 | 4          |
 | [7](07-written-pages.md)            | About, Help, the policies, and the words table                              | 2          |
@@ -114,8 +114,8 @@ Some findings left a choice open, or go against an earlier decision. These are t
 | There is a wishlist. Saving asks for no sign-in: the list stays on the device, and joins the account at sign-in.                                                                                    | WSH-1, WSH-9, WSH-13               |
 | The first version has a blog, and reviews from buyers that show only once the store owner approves them. A low answer is never a reason to keep one back.                                           | BLG-1, RVW-1, RVW-10, RVW-12       |
 | A craft's page opens with one paragraph of its story, and the whole list of its products follows at once.                                                                                           | CRF-1                              |
-| Jewellery of thread and beads is a craft of its own, not Dokra. A category or a craft with nothing for sale is in no menu and no list.                                                              | CRF-8, FRM-3                       |
-| Categories stay in the admin panel, and no page shows them until the store owner switches them on.                                                                                                  | LST-42                             |
+| Jewellery of thread and beads is a craft of its own, not Dokra. A craft with nothing for sale is in no menu and no list.                                                                            | CRF-8, FRM-3                       |
+| The store has no categories over its item types and its crafts, until the store owner asks for them.                                                                                                | LST-42                             |
 | Every product's photographs stand in one frame, with the thumbnails there for a single photograph too.                                                                                              | PRD-27                             |
 | The bar with Add to bag shows on a tablet and a laptop too, whenever the page's own button is off the screen.                                                                                       | PRD-4                              |
 | A card says "1 left" in bold alone. The pink dot stands on the product's own page.                                                                                                                  | LST-13                             |

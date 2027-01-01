@@ -12,8 +12,8 @@ import { currentNavItem } from "@/lib/current-nav"
 // The navigation's items (DESIGN.md, Header). From 768 px to 1,023 px they are a strip whose words
 // stand 24 px apart, and the strip scrolls sideways when enlarged text leaves it no room. From
 // 1,024 px they are a centred row, 32 px apart from 1,440 px, which wraps onto a second centred
-// line before it leaves the page's margins. Each cell is at least 44 px each way, so "Art" is as
-// easy to press as "Home and living". Each item is in the Label role at 600, kajal.
+// line before it leaves the page's margins. Each cell is at least 44 px each way, so a short word is as
+// easy to press as a long one. Each item is in the Label role at 600, kajal.
 //
 // Under a pointer and a press a thin line draws itself under the words (theme.css's nav-line).
 //

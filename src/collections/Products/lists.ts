@@ -12,7 +12,7 @@ const copyFrom: Field = {
   },
 }
 
-/** Where the product belongs: its craft, its item type and its category, one of each, beside the form. */
+/** Where the product belongs: its craft and its item type, one of each, beside the form. */
 export const lists: Field[] = [
   {
     name: "craft",
@@ -28,10 +28,4 @@ export const lists: Field[] = [
     relationTo: "itemTypes",
   },
   copyFrom,
-  {
-    name: "category",
-    type: "relationship",
-    admin: { position: "sidebar", sortOptions: "title" },
-    relationTo: "categories",
-  },
 ]

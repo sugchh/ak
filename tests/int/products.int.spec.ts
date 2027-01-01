@@ -8,7 +8,7 @@ import { photograph } from "../stack/photograph.mjs"
 import { productCalled } from "../stack/product"
 import { call } from "./call"
 
-// What a product, a craft, an item type and a category hold (step 2, CAT-1 to CAT-6 and CAT-51), saved and read by
+// What a product, a craft and an item type hold (step 2, CAT-1 to CAT-6 and CAT-51), saved and read by
 // Payload's own API, as the admin panel's forms save them and as anyone may read them.
 
 // No page is drawn here, so there is none to draw again.
@@ -62,10 +62,9 @@ const mediaOf = async (alt: string) => {
 
 // CAT-1
 it("a product holds everything that its page, its parcel and its invoice need", async () => {
-  const [craft, itemType, category, textile, paper, method] = [
+  const [craft, itemType, textile, paper, method] = [
     await save("crafts", KANTHA),
     await save("itemTypes", DIARY),
-    await save("categories", { title: "Home and living" }),
     await save("materials", { title: "Textile" }),
     await save("materials", { title: "Paper" }),
     await save("makingMethods", { title: "Hand embroidered", claims: ["hand_embroidered"] }),
@@ -99,7 +98,6 @@ it("a product holds everything that its page, its parcel and its invoice need", 
     photographs: [{ image: front }, { image: back, shows: "reverse" }],
     craft: craft.id,
     itemType: itemType.id,
-    category: category.id,
     materials: [textile.id, paper.id],
     makingMethod: method.id,
     _status: "published",
@@ -127,10 +125,9 @@ it("a product holds everything that its page, its parcel and its invoice need", 
     { image: { id: back, alt: "The back" }, shows: "reverse" },
   ])
   const names = ({ title }: { title: string }) => title
-  expect([read.craft, read.itemType, read.category, read.makingMethod].map(names)).toEqual([
+  expect([read.craft, read.itemType, read.makingMethod].map(names)).toEqual([
     "Kantha",
     "Diary",
-    "Home and living",
     "Hand embroidered",
   ])
   expect(read.materials.map(names)).toEqual(["Textile", "Paper"])
@@ -256,11 +253,6 @@ describe("the lists that a product is chosen from", () => {
     })
     await save("materials", { title: "Silk and cotton", claims: ["silk", "cotton"] })
     await save("materials", { title: "Textile" })
-  })
-
-  it("a category holds its name and its address", async () => {
-    const { id } = await save("categories", { title: "Jewellery" })
-    expect(await seen(`categories/${id}`)).toMatchObject({ title: "Jewellery", slug: "jewellery" })
   })
 })
 

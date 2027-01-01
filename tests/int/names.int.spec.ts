@@ -10,10 +10,10 @@ import { productCalled } from "../stack/product"
 // (FRM-9). One that the store owner typed with capitals would never open.
 const context = { disableRevalidate: true }
 
-it("a name typed with capital letters is saved in small letters, for a page, a product and a category", async () => {
+it("a name typed with capital letters is saved in small letters, for a page, a product and an item type", async () => {
   const payload = await getPayload({ config })
   const saved = async (
-    collection: "pages" | "products" | "categories",
+    collection: "pages" | "products" | "itemTypes",
     data: Record<string, unknown>
   ) => {
     const made = await payload.create({ collection, data: data as never, context })
@@ -32,7 +32,8 @@ it("a name typed with capital letters is saved in small letters, for a page, a p
   // Payload makes each name from the title, so none is sent.
   const product = { ...productCalled("Apron"), slug: undefined }
   expect(await saved("products", product)).toEqual(["apron", "festive-edit"])
-  expect(await saved("categories", { title: "Art" })).toEqual(["art", "festive-edit"])
+  const itemType = { title: "Hand Fan", plural: "hand fans", skuCode: "FAN" }
+  expect(await saved("itemTypes", itemType)).toEqual(["hand-fan", "festive-edit"])
 })
 
 it("a link typed with capital letters shows, and leads to the page in small letters", async () => {
