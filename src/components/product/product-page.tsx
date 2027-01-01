@@ -9,7 +9,9 @@ import { pageContainer, phoneInset4 } from "@/lib/layout"
 import { formatINR } from "@/lib/money"
 import { factsOf, netQuantity, offerOf, provenanceOf, stockLine, type Fact } from "@/lib/product"
 import { HEADINGS, INCLUDING_GST, SELLER } from "@/lib/product-words"
+import { JsonLd, productJsonLd } from "@/lib/seo/json-ld"
 import type { Product } from "@/payload-types"
+import { getServerSideURL } from "@/utilities/getURL"
 
 // A product's page, as SareeLaptop, SareePhone, PieceTablet and the two sold pieces draw it: sheets of cotton on
 // cloth. It draws what the product holds. What a shopper does with it comes with later steps, each in the place that
@@ -148,13 +150,14 @@ function SellerDetails({ product }: Readonly<{ product: Product }>) {
 export function ProductPage({ product }: Readonly<{ product: Product }>) {
   return (
     <div className="min-h-[inherit] bg-cloth">
+      <JsonLd data={productJsonLd(product, getServerSideURL())} />
       <div className={`${pageContainer} pt-4 pb-10 md:pt-6 md:pb-16`}>
         <div className="grid grid-cols-1 gap-3 md:gap-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-6">
           <div className="min-w-0">
             {/* The shop and its categories join the trail with their pages, at ticket #13. */}
             <PageBreadcrumb trail={[HOME_CRUMB]} />
             <div className="mt-2">
-              <Gallery photographs={product.photographs} />
+              <Gallery product={product} />
             </div>
           </div>
           {/* Its first line stands level with the photograph's top: under the trail's 44 px and 8 px more. */}

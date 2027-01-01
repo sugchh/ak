@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 import { addressNow } from "@/lib/data/old-addresses"
 
-import { productCalled } from "../stack/product"
+import { listsFor, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
@@ -15,16 +15,20 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 
 let payload: Payload
 let owner: Awaited<ReturnType<typeof openStore>>
+/** What a shopper has to see of each product here, or they would find none of them. */
+let lists: Awaited<ReturnType<typeof listsFor>>
+const whole = (title: string) => productCalled(title, lists)
 const at = (name: string) => addressNow({ payload }, `/products/${name}`)
 
 beforeAll(async () => {
   owner = await openStore()
   payload = owner.payload
+  lists = await listsFor(payload)
 })
 
 describe("an old address of a product", () => {
   it("leads to the newest after one change, a second and a third", async () => {
-    const { id } = await owner.save("products", productCalled("Blue mat"))
+    const { id } = await owner.save("products", whole("Blue mat"))
     for (const slug of ["sea-mat", "sky-mat", "ocean-mat"])
       await owner.save(`products/${id}`, { slug })
     for (const old of ["blue-mat", "sea-mat", "sky-mat"])
@@ -35,10 +39,13 @@ describe("an old address of a product", () => {
   })
 
   it("is the product's who takes it later, and leads to that one once it moves too", async () => {
-    const first = await owner.save("products", productCalled("Red tray"))
+    const first = await owner.save("products", whole("Red tray"))
     await owner.save(`products/${first.id}`, { slug: "crimson-tray" })
     // A draft takes nothing from shoppers.
-    const second = await owner.save("products?draft=true", { title: "Red tray", slug: "red-tray" })
+    const second = await owner.save("products?draft=true", {
+      ...whole("Red tray"),
+      _status: "draft",
+    })
     expect(await at("red-tray")).toBe("/products/crimson-tray")
     await owner.save(`products/${second.id}`, { _status: "published" })
     await owner.save(`products/${second.id}`, { slug: "rust-tray" })
@@ -46,7 +53,7 @@ describe("an old address of a product", () => {
   })
 
   it("moves with a published change alone, also over a time when it was hidden", async () => {
-    const { id } = await owner.save("products", productCalled("Green fan"))
+    const { id } = await owner.save("products", whole("Green fan"))
     await owner.save(`products/${id}?draft=true`, { slug: "leaf-fan" })
     expect(await at("leaf-fan")).toBeNull()
     await owner.save(`products/${id}`, { _status: "draft" })
@@ -55,8 +62,17 @@ describe("an old address of a product", () => {
     expect(await at("green-fan")).toBe("/products/leaf-fan")
   })
 
+  it("gives nothing away of a product that shoppers can't see for what it lacks", async () => {
+    const { id } = await owner.save("products", whole("Tall lamp"))
+    await owner.save(`products/${id}`, { slug: "high-lamp" })
+    await owner.save(`products/${id}`, { hsCode: null })
+    expect(await at("tall-lamp")).toBeNull()
+    await owner.save(`products/${id}`, { hsCode: "7419" })
+    expect(await at("tall-lamp")).toBe("/products/high-lamp")
+  })
+
   it("gives nothing away of a product that is a draft, in the trash or deleted", async () => {
-    const { id } = await owner.save("products", productCalled("Old vase"))
+    const { id } = await owner.save("products", whole("Old vase"))
     await owner.save(`products/${id}`, { slug: "unseen-vase" })
     await owner.save(`products/${id}`, { _status: "draft" })
     expect(await at("old-vase")).toBeNull()
@@ -78,7 +94,7 @@ describe("an old address of a product", () => {
 })
 
 it("a cart keeps a product whose address changed, since it holds the product's number", async () => {
-  const { id } = await owner.save("products", productCalled("Long scarf"))
+  const { id } = await owner.save("products", whole("Long scarf"))
   const cart = await call(POST, "carts", { body: { items: [{ product: id, quantity: 1 }] } })
   await owner.save(`products/${id}`, { slug: "silk-scarf" })
   const read = await call(

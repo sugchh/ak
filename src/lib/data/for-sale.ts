@@ -3,7 +3,8 @@ import type { Payload, Where } from "payload"
 /**
  * What "for sale" means, wherever the store asks it of its products: a published product with one left to
  * buy, and of a product with options, a published option with one left. What a product had in stock before
- * it got its options counts for nothing.
+ * it got its options counts for nothing. Ask it as a visitor, with the access rules on, which leave out a
+ * product that is hidden from the store (access/shownProducts.ts).
  */
 export const IS_FOR_SALE: Where = {
   and: [

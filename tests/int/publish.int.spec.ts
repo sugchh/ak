@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
 import { photograph } from "../stack/photograph.mjs"
-import { productCalled } from "../stack/product"
+import { listsFor, productCalled } from "../stack/product"
 import { line, linkWith, richText } from "../stack/rich-text"
 import { call } from "./call"
 import { openStore } from "./owner"
@@ -19,6 +19,8 @@ let owner: Awaited<ReturnType<typeof openStore>>
 /** A photograph that says what it shows, and one that says nothing. */
 let named: number
 let nameless: number
+/** What a shopper has to see of a product beside its own facts. */
+let lists: Awaited<ReturnType<typeof listsFor>>
 
 const context = { disableRevalidate: true }
 const mediaOf = async (name: string, alt: string) => {
@@ -61,6 +63,7 @@ beforeAll(async () => {
   payload = owner.payload
   named = await mediaOf("bowl.webp", "A bowl")
   nameless = await mediaOf("tray.webp", " ")
+  lists = await listsFor(payload)
   await owner.save("pages", { ...PAGE, ...WORDS, _status: "published" })
 })
 
@@ -105,6 +108,7 @@ describe("a link that leads nowhere", () => {
 
   it("keeps a page from being published, as a button and in its words, typed or chosen", async () => {
     const draft = await owner.save("pages?draft=true", { ...PAGE, ...WORDS, slug: "draft" })
+    await owner.save("products", productCalled("Hidden mat"))
     const toDraft = { linkType: "internal", doc: { relationTo: "pages", value: draft.id } }
     const fields = await refusals("pages", {
       ...withButtons(typed("To nothing", "/no-such-page"), chosen("To a draft", "pages", draft.id)),
@@ -115,6 +119,10 @@ describe("a link that leads nowhere", () => {
           blockType: "content",
           columns: [{ enableLink: true, ...typed("Under the words", "/shopp") }],
         },
+        {
+          blockType: "content",
+          columns: [{ enableLink: true, ...typed("To a hidden one", "/products/hidden-mat") }],
+        },
       ],
     })
     expect(fields).toEqual({
@@ -123,6 +131,8 @@ describe("a link that leads nowhere", () => {
       "layout.0.columns.0.richText": "“the draft” leads nowhere: that page isn’t published.",
       "layout.1.columns.0.richText": nowhere("a typed one", "/products/never-there"),
       "layout.2.columns.0.link.url": nowhere("Under the words", "/shopp"),
+      // A product that the store owner finds and no shopper does.
+      "layout.3.columns.0.link.url": nowhere("To a hidden one", "/products/hidden-mat"),
     })
   })
 
@@ -136,7 +146,7 @@ describe("a link that leads nowhere", () => {
   })
 
   it("is none that leads to a published page, a product, its old address, another site, a phone or the page itself", async () => {
-    const mat = await owner.save("products", productCalled("Blue mat"))
+    const mat = await owner.save("products", productCalled("Blue mat", lists))
     await owner.save(`products/${mat.id}`, { slug: "sky-mat" })
     const { docs } = (await call(GET, "pages?where[slug][equals]=about")).body
     const links = [
@@ -173,16 +183,16 @@ describe("a link that leads nowhere", () => {
 // CAT-61
 describe("the versions", () => {
   const LISTS = [
-    { list: "pages", data: { ...PAGE, ...WORDS }, field: "title" },
-    { list: "crafts", data: KANTHA, field: "summary" },
-    { list: "products", data: productCalled("A bowl"), field: "subtitle" },
+    { list: "pages", data: () => ({ ...PAGE, ...WORDS }), field: "title" },
+    { list: "crafts", data: () => KANTHA, field: "summary" },
+    { list: "products", data: () => productCalled("A bowl", lists), field: "subtitle" },
   ]
 
   it.each(LISTS)(
     "of one of $list are the last 100, and each can be brought back",
     async ({ list, data, field }) => {
       const slug = `${list}-versions`
-      const { id } = await owner.save(list, { ...data, slug, _status: "published" })
+      const { id } = await owner.save(list, { ...data(), slug, _status: "published" })
       for (let save = 1; save <= 104; save += 1)
         await owner.save(`${list}/${id}`, { [field]: `Words ${save}`, _status: "published" })
       const versions = `${list}/versions?where[parent][equals]=${id}&sort=createdAt&limit=200`
@@ -203,7 +213,7 @@ describe("the versions", () => {
   )
 
   it("of a page that could not be published now is brought back as a draft alone", async () => {
-    const mat = await owner.save("products", productCalled("Red mat"))
+    const mat = await owner.save("products", productCalled("Red mat", lists))
     const first = { ...withButtons(typed("The mat", "/products/red-mat")), slug: "with-mat" }
     const { id } = await owner.save("pages", { ...first, _status: "published" })
     await owner.save(`pages/${id}`, { hero: { type: "none", links: [] }, _status: "published" })

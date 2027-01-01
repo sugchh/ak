@@ -1,4 +1,5 @@
 import type { Asking } from "./answered"
+import { shownProducts } from "./verdicts"
 
 /** The lists whose documents may move, each with the folder of their addresses. */
 const FOLDERS = { products: "/products" } as const
@@ -27,7 +28,14 @@ export async function addressNow(
     collection: leadsTo.relationTo,
     overrideAccess: false,
     select: { slug: true },
-    where: { and: [{ id: { equals: leadsTo.value } }, { _status: { equals: "published" } }] },
+    where: {
+      and: [
+        { id: { equals: leadsTo.value } },
+        { _status: { equals: "published" } },
+        // Whoever runs the store reads a hidden one too, and the address is for shoppers.
+        { id: { in: await shownProducts(req ?? { payload }) } },
+      ],
+    },
     ...first,
   })
   const now = docs[0] && addressIn(leadsTo.relationTo, docs[0].slug)

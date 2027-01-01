@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import { login } from "../helpers/login"
-import { expect, signIn, test, type Page } from "./fixtures"
+import { expect, factsOfDiary, signIn, test, type Page } from "./fixtures"
 
 // What shoppers and the store owner do. Each step of docs/spec that builds a page brings its journeys.
 
@@ -27,7 +27,8 @@ test.describe("Admins", () => {
   test.beforeEach(({ page, admin }) => login({ page, user: admin }))
 
   test("can update and view prices on products", async ({ page }) => {
-    await page.goto("/admin/collections/products")
+    // The list opens on the newest, and other cases make products meanwhile.
+    await page.goto("/admin/collections/products?search=Test Product")
     const testProductLink = page.getByRole("link", { name: "Test Product", exact: true })
     await testProductLink.click()
 
@@ -109,11 +110,10 @@ test.describe("Admins", () => {
     await publishChangesButton.click()
     await expect(page.locator(".status__value")).toHaveText("Published")
 
-    // A visitor may read it from now on. The shop shows it once its step has built that.
-    const found = await request.get(
-      "/api/products?where[slug][equals]=new-product-with-variants&depth=0"
-    )
-    expect((await found.json()).docs).toHaveLength(1)
+    // It is saved, and no visitor reads it until it has an option to buy, and all else that it needs (CAT-7).
+    const found = "/api/products?where[slug][equals]=new-product-with-variants&depth=0"
+    expect((await (await page.request.get(found)).json()).docs).toHaveLength(1)
+    expect((await (await request.get(found)).json()).docs).toEqual([])
   })
 
   /** Presses Save Draft in the form of a new product: one saves on a press alone (CAT-61), and gets its address by it. */
@@ -174,11 +174,16 @@ test.describe("Admins", () => {
     await expect(page.locator(".status__value")).toHaveText("Published")
     expect(await draft()).toMatchObject({ priceInINR: 149900, inventory: 2, _status: "published" })
 
+    // CAT-7: it opens once it holds all that a shopper has to see. tests/e2e/verdict.e2e.spec.ts fills that in by hand.
+    expect((await shopper.goto(address))?.status()).toBe(404)
+    const facts = await factsOfDiary(page.request)
+    const id = page.url().split("/").at(-1)
+    await expect(await page.request.patch(`/api/products/${id}`, { data: facts })).toBeOK()
     expect((await shopper.goto(address))?.status()).toBe(200)
     const shown = shopper.getByRole("main")
     await expect(shown.getByRole("heading", { level: 1 })).toHaveText(title)
     await expect(shown.getByText("₹1,499", { exact: true })).toBeVisible()
-    await expect(shown.getByText("Kantha")).toBeVisible()
+    await expect(shown.getByText("Kantha", { exact: true })).toBeVisible()
     await expect(shown.getByRole("img").first()).toBeVisible()
 
     // And the list of products says the same.
@@ -190,7 +195,7 @@ test.describe("Admins", () => {
   test("the form refuses a price that is negative, has three decimals or is above ₹10,00,000, and rounds none", async ({
     page,
   }) => {
-    await page.goto("/admin/collections/products")
+    await page.goto("/admin/collections/products?search=Apron")
     await page.getByRole("link", { name: "Apron", exact: true }).click()
     await page.getByRole("button", { name: "Product Details" }).click()
     const price = page.getByLabel("Price, ₹")
@@ -228,7 +233,8 @@ test.describe("Admins", () => {
     const saveButton = page.locator("#action-save")
     await saveButton.click()
 
-    const successMessage = page.locator("text=Updated successfully")
+    // CAT-10
+    const successMessage = page.getByText("Saved. This product is on sale")
     await expect(successMessage).toBeVisible()
   }
 })

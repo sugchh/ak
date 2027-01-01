@@ -26,12 +26,19 @@ import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { hasOptions, sku, stock } from "./stock"
+import {
+  optionEndpoints,
+  productEndpoints,
+  verdict,
+  verdictOfOption,
+  withHiddenProducts,
+} from "./verdict"
 import { title, words } from "./words"
 
 // A product and its options: the shop plugin's stock and options, and the store's own fields around them (CAT-1). Each
 // group of the store's fields is a file beside this one.
 
-/** What the header, the menu and the footer link to follows what is for sale. */
+/** What the header, the menu and the footer link to follows what is for sale, and what shoppers can see. */
 const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionConfig["hooks"]> => ({
   ...hooks,
   afterChange: [...(hooks?.afterChange ?? []), redrawLinks],
@@ -52,8 +59,15 @@ export const VariantsCollection: CollectionOverride = ({ defaultCollection }) =>
   ...defaultCollection,
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
-  fields: [...withOnePrice(defaultCollection.fields), sku],
+  endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
+  fields: [verdictOfOption, ...withOnePrice(defaultCollection.fields), sku],
   versions: savesOnPress,
+})
+
+/** The values that an option is chosen by, such as Red. An option without one is kept from shoppers (CAT-7). */
+export const VariantOptionsCollection: CollectionOverride = ({ defaultCollection }) => ({
+  ...defaultCollection,
+  hooks: withRedrawnLinks(defaultCollection),
 })
 
 /** A field that stands on the form while the product has no options, since each option has its own. */
@@ -66,13 +80,13 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   ...defaultCollection,
   // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
   access: { ...defaultCollection.access, read: adminOrShownProduct, readVersions: adminOnly },
-  endpoints: [...(defaultCollection.endpoints || []), saveCount],
+  endpoints: [...(defaultCollection.endpoints || []), ...productEndpoints, saveCount],
   hooks: withProductsOwn(withRedrawnLinks(defaultCollection)),
   defaultSort: "-createdAt",
   admin: {
     ...defaultCollection.admin,
     components: {
-      ...defaultCollection.admin?.components,
+      ...withHiddenProducts(defaultCollection.admin?.components),
       edit: {
         ...defaultCollection.admin?.components?.edit,
         PublishButton: {
@@ -81,8 +95,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
         },
       },
     },
-    // The verdict takes its place after the count (#8).
-    defaultColumns: ["title", "sku", "itemType", PRICE, "inventory", "_status"],
+    defaultColumns: ["title", "sku", "itemType", PRICE, "inventory", "verdict", "_status"],
     listSearchableFields: ["title", "sku"],
     livePreview: {
       url: ({ data, req }) =>
@@ -114,6 +127,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   },
   fields: [
     title,
+    verdict,
     {
       type: "tabs",
       tabs: [

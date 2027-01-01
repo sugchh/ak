@@ -7,7 +7,11 @@ import type { Order, Page, Product } from "@/payload-types"
 import { RUPEES } from "@/lib/money"
 import { getServerSideURL } from "@/utilities/getURL"
 import { CartsCollection } from "@/collections/Carts"
-import { ProductsCollection, VariantsCollection } from "@/collections/Products"
+import {
+  ProductsCollection,
+  VariantOptionsCollection,
+  VariantsCollection,
+} from "@/collections/Products"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
 import { customerOnlyFieldAccess } from "@/access/customerOnlyFieldAccess"
@@ -73,7 +77,10 @@ export const plugins: Plugin[] = [
     },
     products: {
       productsCollectionOverride: ProductsCollection,
-      variants: { variantsCollectionOverride: VariantsCollection },
+      variants: {
+        variantOptionsCollectionOverride: VariantOptionsCollection,
+        variantsCollectionOverride: VariantsCollection,
+      },
     },
   }),
   inRupeesPlugin,

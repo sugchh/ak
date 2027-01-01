@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { GET, POST } from "@/app/(payload)/api/[...slug]/route"
 import { POST as GRAPHQL } from "@/app/(payload)/api/graphql/route"
 
-import { productCalled } from "../stack/product"
+import { listsFor, optionOf, productCalled } from "../stack/product"
 import { STORE } from "../stack/settings.mjs"
 import { call } from "./call"
 
@@ -22,6 +22,8 @@ const people = new Map<string, string | undefined>([["a stranger", undefined]])
 let hidden: number
 let thrown: number
 let changed: number
+/** A craft that has a draft newer than what was published. */
+let kantha: number
 /** A published option of each of the first two, whose own title says the product's. */
 let options: number[]
 
@@ -41,9 +43,14 @@ beforeAll(async () => {
   const large = await payload.create({
     collection: "variantOptions",
     data: { label: "Large", value: "large", variantType: size.id },
+    context,
   })
-  const create = async (title: string, more: Parameters<typeof productCalled>[1]) =>
-    (await payload.create({ collection: "products", data: productCalled(title, more), context })).id
+  // Whole, so that nothing but their state keeps them from shoppers.
+  const lists = await listsFor(payload)
+  const create = async (title: string, more: Parameters<typeof productCalled>[1]) => {
+    const data = productCalled(title, { ...lists, ...more })
+    return (await payload.create({ collection: "products", data, context })).id
+  }
   const withSizes = { enableVariants: true, variantTypes: [size.id] }
   hidden = await create(`${SECRET} tray`, { ...withSizes, _status: "draft" })
   thrown = await create(`${SECRET} mat`, withSizes)
@@ -52,12 +59,11 @@ beforeAll(async () => {
   const draft = { title: `${SECRET} bowl`, priceInINR: 77700 }
   await payload.update({ ...change, id: changed, data: draft, draft: true })
 
-  const optionOf = async (product: number) => {
-    const sold = { priceInINR: 55500, _status: "published" } as const
-    const data = { product, options: [large.id], ...sold }
+  const sell = async (product: number) => {
+    const data = optionOf(product, [large.id])
     return (await payload.create({ collection: "variants", data, context })).id
   }
-  options = [await optionOf(hidden), await optionOf(thrown)]
+  options = [await sell(hidden), await sell(thrown)]
   await payload.update({ ...change, id: thrown, data: { deletedAt: new Date().toISOString() } })
 
   const layout = [{ blockType: "content" as const }]
@@ -65,14 +71,15 @@ beforeAll(async () => {
   await payload.create({ collection: "pages", data: page, draft: true, context })
 
   const craft = { skuWord: "KANTHA", place: "Birbhum", summary: "Stitches." }
-  const kantha = { ...craft, title: "Kantha", slug: "kantha", _status: "published" as const }
+  const words = { ...craft, title: "Kantha", slug: "kantha", _status: "published" as const }
   const { id } = await payload.create({
     collection: "crafts",
-    data: { ...kantha, thread: "running_stitch" },
+    data: { ...words, thread: "running_stitch" },
     context,
   })
   const unseen = { title: `${SECRET} name`, slug: "unseen-name" }
   await payload.update({ collection: "crafts", id, data: unseen, draft: true, context })
+  kantha = id
   const made = { ...craft, title: `${SECRET} craft`, slug: "unseen-craft" }
   await payload.create({ collection: "crafts", data: made, draft: true, context })
 })
@@ -112,9 +119,10 @@ describe.each(["a stranger", "a shopper"])("%s", (who) => {
   // CAT-61: a craft saves itself as a draft too.
   it("reads a craft as it was published, and none that nobody has published", async () => {
     const { docs: read } = (await ask("crafts")).body
-    expect(read).toMatchObject([{ title: "Kantha", slug: "kantha" }])
+    const names = read.map(({ title }: { title: string }) => title)
+    expect(names.sort()).toEqual(["Kantha", "Stall craft"])
     // Payload answers a question for drafts with nothing, or with what was published.
-    for (const asked of ["crafts?draft=true", `crafts/${read[0].id}?draft=true`])
+    for (const asked of ["crafts?draft=true", `crafts/${kantha}?draft=true`])
       expect(JSON.stringify((await ask(asked)).body), asked).not.toMatch(/Unseen|unseen/)
     const { docs } = await payload.findVersions({ collection: "crafts", depth: 0 })
     expect((await ask("crafts/versions")).status).toBe(403)

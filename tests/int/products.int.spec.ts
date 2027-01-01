@@ -123,10 +123,12 @@ it("a product holds everything that its page, its parcel and its invoice need", 
   expect(read.materials.map(names)).toEqual(["Textile", "Paper"])
 })
 
-// CAT-7 tells whether shoppers see one, and CAT-10 says what is missing, so no save may ask for it.
+// CAT-10 says what is missing, so no save may ask for it. CAT-7 keeps the product from shoppers until then.
 it("a product is saved with its title alone, and what it lacks is missing and no error", async () => {
   const { id } = await save("products", { title: "A bowl", _status: "published" })
-  expect(await seen(`products/${id}`)).toMatchObject({ title: "A bowl", slug: "a-bowl" })
+  const { body } = await call(GET, `products/${id}`, { token })
+  expect(body).toMatchObject({ title: "A bowl", slug: "a-bowl", _status: "published" })
+  expect((await call(GET, `products/${id}`)).status).toBe(404)
 })
 
 // CAT-3

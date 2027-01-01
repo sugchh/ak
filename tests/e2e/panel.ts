@@ -25,3 +25,6 @@ export async function openForm(page: Page, address: string) {
 /** What the admin panel says in a message of its own, over the page. */
 export const notice = (page: Page, words: string | RegExp) =>
   page.locator("[data-sonner-toast]").filter({ hasText: words }).first()
+
+/** What it says after a save that passed. A product's says what shoppers now see (CAT-10). */
+export const success = (page: Page) => notice(page, /successfully|^Saved/)

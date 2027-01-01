@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from "payload"
 import { OWN_PAGES, WRITTEN_PAGES } from "@/lib/own-pages"
 
 import { addressNow } from "./old-addresses"
+import { shownProducts } from "./verdicts"
 
 /** Who asks: a page of the store, or a save in the admin panel, whose own transaction the questions then join. */
 export type Asking = Readonly<{ payload: Payload; req?: PayloadRequest }>
@@ -13,14 +14,16 @@ async function namesIn(
   collection: "pages" | "products",
   names: string[]
 ): Promise<string[]> {
+  // Whoever runs the store reads a draft too, and a product that is hidden. A link of theirs is for shoppers.
+  const shown =
+    collection === "products" ? [{ id: { in: await shownProducts(req ?? { payload }) } }] : []
   const { docs } = await payload.find({
     collection,
     depth: 0,
     overrideAccess: false,
     pagination: false,
     select: { slug: true },
-    // Whoever runs the store may read a draft too.
-    where: { and: [{ slug: { in: names } }, { _status: { equals: "published" } }] },
+    where: { and: [{ slug: { in: names } }, { _status: { equals: "published" } }, ...shown] },
     ...(req && { req }),
   })
   return docs.map(({ slug }) => slug)

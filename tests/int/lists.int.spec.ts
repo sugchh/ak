@@ -6,7 +6,7 @@ import { DELETE, GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
 import { forSaleBy } from "@/lib/data/for-sale"
 
-import { productCalled } from "../stack/product"
+import { listsFor, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
@@ -18,10 +18,13 @@ vi.mock("next/cache", () => ({ revalidatePath: redraw }))
 
 let payload: Payload
 let owner: Awaited<ReturnType<typeof openStore>>
+/** What a shopper has to see of a product beside its own facts. */
+let lists: Awaited<ReturnType<typeof listsFor>>
 
 beforeAll(async () => {
   owner = await openStore()
   payload = owner.payload
+  lists = await listsFor(payload)
 })
 
 const KANTHA = { title: "Kantha", skuWord: "KANTHA", place: "Birbhum", summary: "Stitches." }
@@ -121,7 +124,10 @@ it("an item type asks for its name, plural and code at once, and its products ar
     plural: "hand fans",
     skuCode: "FAN",
   })
-  const product = await owner.save("products", productCalled("Palm fan", { itemType: fan.id }))
+  const product = await owner.save(
+    "products",
+    productCalled("Palm fan", { ...lists, itemType: fan.id, sku: "STALL-FAN-001" })
+  )
   expect(await forSaleBy(payload, "itemType")).toContain(fan.id)
   expect((await call(GET, `products/${product.id}`)).body.itemType.title).toBe("Hand fan")
 })
@@ -198,7 +204,7 @@ describe("the count of a product, changed from the list", () => {
   it("is what shoppers get at once, and changes nothing else", async () => {
     const before = await owner.save(
       "products",
-      productCalled("A mat", { inventory: 3, subtitle: "Woven" })
+      productCalled("A mat", { ...lists, inventory: 3, subtitle: "Woven" })
     )
     redraw.mockClear()
     const { status, body } = await change(before.id, 8, before.updatedAt)
@@ -219,7 +225,10 @@ describe("the count of a product, changed from the list", () => {
     expect((await change(draft.id, 2)).status).toBe(200)
     expect((await call(GET, `products/${draft.id}`)).status).toBe(404)
 
-    const shown = await owner.save("products", productCalled("Shown mat", { inventory: 1 }))
+    const shown = await owner.save(
+      "products",
+      productCalled("Shown mat", { ...lists, inventory: 1 })
+    )
     await owner.save(`products/${shown.id}?draft=true`, { title: "Unseen name" })
     expect((await change(shown.id, 6)).status).toBe(200)
     expect((await call(GET, `products/${shown.id}`)).body).toMatchObject({
@@ -231,7 +240,7 @@ describe("the count of a product, changed from the list", () => {
   })
 
   it("is refused to a list that was opened before another save, and to whoever doesn't run the store", async () => {
-    const tray = await owner.save("products", productCalled("A tray", { inventory: 5 }))
+    const tray = await owner.save("products", productCalled("A tray", { ...lists, inventory: 5 }))
     await owner.save(`products/${tray.id}`, { subtitle: "Of sabai" })
     const old = await change(tray.id, 9, tray.updatedAt)
     expect([old.status, old.body.errors[0].message]).toEqual([
@@ -245,7 +254,7 @@ describe("the count of a product, changed from the list", () => {
   })
 
   it("is a whole number from 0", async () => {
-    const { id } = await owner.save("products", productCalled("A bowl", { inventory: 5 }))
+    const { id } = await owner.save("products", productCalled("A bowl", { ...lists, inventory: 5 }))
     for (const wrong of [-1, 1.5, "many", null]) {
       const { status, body } = await change(id, wrong)
       expect([status, body.errors?.[0].message]).toEqual([

@@ -1,16 +1,20 @@
 import { randomUUID } from "node:crypto"
 
-import { productCalled } from "../stack/product"
-import { expect, type Page, signIn, test } from "./fixtures"
-import { notice, openForm, saved } from "./panel"
+import { diaryOf, expect, type Page, signIn, test } from "./fixtures"
+import { notice, openForm, saved, success } from "./panel"
 
 // How the store owner looks after products, crafts, item types and pages in the admin panel, without breaking what
 // shoppers see (step 2, CAT-22 to CAT-33, CAT-49 and CAT-67). Each case has documents of its own. What changes About or a
 // setting is in admin.e2e.spec.ts.
 
 const word = () => randomUUID().slice(0, 8)
-const product = (page: Page, title: string, more = {}) =>
-  saved(page, "products", { ...productCalled(title), sku: null, ...more })
+/** A product of one's own, with all that a shopper has to see of it, unless the case says otherwise. */
+async function product(page: Page, title: string, more: object = {}) {
+  const slug = title.toLowerCase().replaceAll(" ", "-")
+  const diary = await diaryOf(page.request)
+  const own = { title, slug, priceInINR: 100000, inventory: 9, _status: "published" }
+  return saved(page, "products", { ...diary, ...own, ...more })
+}
 const title = (page: Page) => page.locator("input#field-title")
 const publish = (page: Page) => page.locator("#action-save")
 
@@ -27,7 +31,7 @@ test.describe("two tabs", () => {
     for (const tab of [page, other]) await openForm(tab, `collections/products/${id}`)
     await title(other).fill("Their bowl")
     await publish(other).click()
-    await expect(notice(other, "successfully")).toBeVisible()
+    await expect(success(other)).toBeVisible()
 
     await title(page).fill("My bowl")
     // Payload's own dialog would cover the form a moment after the first letter, and offer nothing but to lose it.
@@ -65,7 +69,7 @@ test.describe("two tabs", () => {
       await tab.getByRole("dialog").getByRole("button", { name: "Confirm" }).click()
     }
     await unpublish(first)
-    await expect(notice(first, "successfully")).toBeVisible()
+    await expect(success(first)).toBeVisible()
     for (const words of ["Taken out", "And back"]) {
       await title(first).fill(words)
       await publish(first).click()
@@ -102,7 +106,7 @@ test.describe("two tabs", () => {
     }
     await expect(publish(page)).toBeEnabled()
     await publish(page).click()
-    await expect(notice(page, "successfully")).toBeVisible()
+    await expect(success(page)).toBeVisible()
     await expect(notice(page, "another tab")).toHaveCount(0)
     const kept = await (await page.request.get(`/api/pages/${id}`)).json()
     expect(kept.title).toMatch(/( more){6}$/)
@@ -136,10 +140,10 @@ test("changing the address of a published product asks first, and the old one le
 
   await publish(page).click()
   await question.getByRole("button", { name: "Change the address" }).click()
-  await expect(notice(page, "successfully")).toBeVisible()
+  await expect(success(page)).toBeVisible()
   await move(`jar-${name}`)
   await question.getByRole("button", { name: "Change the address" }).click()
-  await expect(notice(page, "successfully")).toBeVisible()
+  await expect(success(page)).toBeVisible()
 
   for (const old of ["vase", "urn"]) {
     const answer = await visitor.get(`/products/${old}-${name}?from=whatsapp`, { maxRedirects: 0 })
@@ -150,7 +154,7 @@ test("changing the address of a published product asks first, and the old one le
   await openForm(page, `collections/products/${id}`)
   await title(page).fill("A jar")
   await publish(page).click()
-  await expect(notice(page, "successfully")).toBeVisible()
+  await expect(success(page)).toBeVisible()
 
   // Nothing is given away of one that is hidden, by any address that it had.
   await saved(page, `products/${id}`, { _status: "draft" })
@@ -177,7 +181,15 @@ test("the list of products opens on the newest, finds one by its title or SKU, a
   await page.goto("/admin/collections/products")
   const rows = page.locator("tbody tr")
   const heads = page.locator("thead th")
-  for (const head of ["Title", "SKU", "Item type", "Price, ₹", "Stock count", "Status"])
+  for (const head of [
+    "Title",
+    "SKU",
+    "Item type",
+    "Price, ₹",
+    "Stock count",
+    "Shoppers see it",
+    "Status",
+  ])
     await expect(heads.filter({ hasText: head })).toHaveCount(1)
   const row = (words: string) => rows.filter({ hasText: words })
   const search = page.locator('input[placeholder^="Search"]')
@@ -285,7 +297,7 @@ test("the form says who last changed a price, as soon as it is saved", async ({ 
   await page.getByRole("button", { name: "Product Details" }).click()
   await page.locator("input#field-priceInINR").fill("1,250")
   await publish(page).click()
-  await expect(notice(page, "successfully")).toBeVisible()
+  await expect(success(page)).toBeVisible()
   const field = page.locator(".field-type").filter({ has: page.locator("input#field-priceInINR") })
   await expect(field.last()).toContainText(
     new RegExp(`${admin.email} changed this on \\d+ \\w+ \\d{4} at \\d+:\\d\\d`, "i")
@@ -414,7 +426,7 @@ test.describe("a press that fails", () => {
 
       await signIn(page, admin)
       await press()
-      await expect(notice(page, "successfully")).toBeVisible()
+      await expect(success(page)).toBeVisible()
       await expect(typed).toHaveValue(words)
     })
   }
@@ -548,6 +560,6 @@ test("a page that can't be published says what is missing, and a press on it ope
   await expect(missing).toHaveCount(0)
   await expect(publish(page)).toBeEnabled()
   await publish(page).click()
-  await expect(notice(page, "successfully")).toBeVisible()
+  await expect(success(page)).toBeVisible()
   await page.request.delete(`/api/pages/${id}`)
 })

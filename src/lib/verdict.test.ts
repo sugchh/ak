@@ -1,0 +1,324 @@
+import { describe, expect, it } from "vitest"
+
+import type { Craft, Product } from "@/payload-types"
+
+import { verdictOf, type Reason } from "./verdict"
+import { material, option, photo, whole, withOptions } from "./verdict.fixtures"
+
+// The rules that decide whether shoppers see a product (CAT-7), from the old store's publishable.test.ts. Each case
+// breaks a product that is whole, and reads the reason: the field that it leads to, and its words.
+
+/** A reason as `[the field, its words]`, and the thing that it is of when that isn't the product itself. */
+const short = ({ of, at, says }: Reason) => [of ? `${of}: ${at.path}` : at.path, says]
+const needsOf = (more: Partial<Product>) => verdictOf({ ...whole, ...more }).needs.map(short)
+const notesOf = (more: Partial<Product>) => verdictOf({ ...whole, ...more }).notes.map(short)
+const ZERO = "0, which counts as missing"
+
+describe("a product that holds all it needs", () => {
+  it("is shown, with nothing to need and nothing to note", () => {
+    expect(verdictOf(whole)).toEqual({ state: "shown", isSold: false, needs: [], notes: [] })
+  })
+
+  it("is shown once it has sold too, and says so", () => {
+    expect(verdictOf({ ...whole, inventory: 0 })).toMatchObject({ state: "shown", isSold: true })
+    expect(verdictOf(withOptions(option(1, "Red", { inventory: 0 })))).toMatchObject({
+      state: "shown",
+      isSold: true,
+    })
+  })
+
+  it("is hidden while it is a draft or in the trash, and is told what it needs there too", () => {
+    expect(verdictOf({ ...whole, _status: "draft" })).toMatchObject({ state: "draft", needs: [] })
+    const thrown = { ...whole, deletedAt: whole.updatedAt, hsCode: null }
+    expect(verdictOf(thrown)).toMatchObject({ state: "trash", needs: [{ at: { path: "hsCode" } }] })
+  })
+})
+
+// CAT-7
+describe("what a shopper has to see", () => {
+  it.each<[string, Partial<Product>]>([
+    ["title", { title: " " }],
+    ["slug", { slug: "" }],
+    ["photographs", { photographs: [] }],
+    ["district", { district: " " }],
+    ["state", { state: null }],
+    ["materials", { materials: [] }],
+    ["included", { included: null }],
+    ["stockNature", { stockNature: null }],
+    ["priceInINR", { priceInINR: null }],
+    ["sku", { sku: null }],
+    ["gstClass", { gstClass: null }],
+    ["hsCode", { hsCode: " " }],
+    ["parcel.grams", { parcel: { ...whole.parcel!, grams: null } }],
+    ["parcel.length", { parcel: { ...whole.parcel!, length: null } }],
+    ["parcel.width", { parcel: { ...whole.parcel!, width: null } }],
+    ["parcel.height", { parcel: { ...whole.parcel!, height: null } }],
+    ["craft", { craft: null }],
+    ["itemType", { itemType: null }],
+    ["category", { category: null }],
+  ])("hides a product without its %s, and says that it is missing", (path, more) => {
+    expect(verdictOf({ ...whole, ...more }).state).toBe("hidden")
+    expect(needsOf(more)).toEqual([[path, "missing"]])
+  })
+
+  it("names everything that is missing, and not the first alone, in the order of the form", () => {
+    const { id, slug, title, createdAt, updatedAt } = whole
+    const bare: Product = { id, slug, title, createdAt, updatedAt, _status: "published" }
+    expect(verdictOf(bare).needs.map(({ at }) => at.path)).toEqual([
+      "photographs",
+      "district",
+      "state",
+      "materials",
+      "included",
+      "stockNature",
+      "priceInINR",
+      "sku",
+      "gstClass",
+      "hsCode",
+      "parcel.grams",
+      "parcel.length",
+      "parcel.width",
+      "parcel.height",
+      "craft",
+      "itemType",
+      "category",
+    ])
+  })
+
+  // CAT-11: one that was deleted, or that no shopper may read, comes as a bare number.
+  it("takes what the store no longer holds, or hasn't published, for missing", () => {
+    expect(needsOf({ craft: 9, materials: [9] })).toEqual([
+      ["materials", "missing"],
+      ["craft", "missing"],
+    ])
+    const draft = { ...(whole.craft as Craft), _status: "draft" as const }
+    expect(needsOf({ craft: draft })).toEqual([["craft", "Kantha isn’t published"]])
+  })
+})
+
+// CAT-8
+describe("a 0", () => {
+  it.each<[string, Partial<Product>]>([
+    ["priceInINR", { priceInINR: 0 }],
+    ["parcel.grams", { parcel: { ...whole.parcel!, grams: 0 } }],
+    ["parcel.length", { parcel: { ...whole.parcel!, length: 0 } }],
+    ["parcel.width", { parcel: { ...whole.parcel!, width: 0 } }],
+    ["parcel.height", { parcel: { ...whole.parcel!, height: 0 } }],
+  ])("counts as missing for %s, and hides the product", (path, more) => {
+    expect(needsOf(more)).toEqual([[path, ZERO]])
+  })
+
+  it("hides nothing for a size of the product's own, and the form notes it", () => {
+    const sizes: Product["sizes"] = [
+      { measure: "length", centimetres: 550 },
+      { measure: "width", centimetres: 0 },
+      { measure: "height", centimetres: null },
+    ]
+    expect(needsOf({ sizes })).toEqual([])
+    expect(notesOf({ sizes })).toEqual([
+      ["Size 2: sizes.1.centimetres", ZERO],
+      ["Size 3: sizes.2.centimetres", "missing"],
+    ])
+  })
+
+  it("hides nothing for a product without any size, and the form notes that", () => {
+    for (const sizes of [null, []]) {
+      expect(needsOf({ sizes })).toEqual([])
+      expect(notesOf({ sizes })).toEqual([["sizes", "missing"]])
+    }
+  })
+
+  // CAT-51, and the store owner's 1,499.50.
+  it("is no price with paise, which hides nothing", () => {
+    expect(needsOf({ priceInINR: 149950 })).toEqual([])
+  })
+})
+
+// CAT-9
+describe("a photograph", () => {
+  const withAlts = (...alts: string[]) => ({
+    photographs: alts.map((alt, at) => ({ image: photo(at + 1, alt), shows: "detail" as const })),
+  })
+
+  it("without its words is left out by itself, and the product stays on sale with another", () => {
+    const more = withAlts("The saree", "", "  ", "Its border", "Its end")
+    expect(verdictOf({ ...whole, ...more }).state).toBe("shown")
+    expect(notesOf(more)).toEqual([
+      ["Photograph 2 (photo-2.webp): alt", "missing, so shoppers don’t see this photograph"],
+      ["Photograph 3 (photo-3.webp): alt", "missing, so shoppers don’t see this photograph"],
+    ])
+  })
+
+  it("is what hides the product once none of them has its words", () => {
+    expect(needsOf(withAlts("", " "))).toEqual([
+      ["Photograph 1 (photo-1.webp): alt", "missing, and no photograph has its words"],
+      ["Photograph 2 (photo-2.webp): alt", "missing, and no photograph has its words"],
+    ])
+  })
+
+  it("leads to its own form, by its number there", () => {
+    const { needs } = verdictOf({ ...whole, ...withAlts("") })
+    expect(needs[0]?.at).toEqual({ list: "media", id: 1, path: "alt" })
+  })
+
+  it("that is deleted leaves its place empty, which hides the product only when it was the last", () => {
+    const gone = { image: 9 }
+    expect(needsOf({ photographs: [gone] })).toEqual([
+      ["Photograph 1: photographs.0.image", "missing"],
+    ])
+    const more = { photographs: [...whole.photographs!, gone] }
+    expect(needsOf(more)).toEqual([])
+    expect(notesOf(more)).toEqual([["Photograph 4: photographs.3.image", "missing"]])
+  })
+})
+
+describe("a stock nature", () => {
+  it("asks for the note of an assorted design, and both days of a product made to order", () => {
+    expect(needsOf({ stockNature: "assorted" })).toEqual([["assortedNote", "missing"]])
+    expect(needsOf({ stockNature: "assorted", assortedNote: "We choose." })).toEqual([])
+    expect(needsOf({ stockNature: "made_to_order" })).toEqual([
+      ["daysToMake.from", "missing"],
+      ["daysToMake.to", "missing"],
+    ])
+    expect(needsOf({ stockNature: "made_to_order", daysToMake: { from: 0, to: 28 } })).toEqual([])
+  })
+
+  it("one of a kind is a single piece: one at most in stock, and one option at most", () => {
+    const stockNature = "one_of_a_kind"
+    expect(needsOf({ stockNature, inventory: 1 })).toEqual([])
+    expect(needsOf({ stockNature, inventory: 0 }), "once it has sold").toEqual([])
+    expect(needsOf({ stockNature, inventory: 3 })).toEqual([
+      ["inventory", "3, and one of a kind is a single piece"],
+    ])
+    const two = withOptions(option(1, "Red", { inventory: 1 }), option(2, "Blue", { inventory: 0 }))
+    expect(verdictOf({ ...two, stockNature }).needs.map(short)).toEqual([
+      ["variants", "2 are published, and one of a kind is a single piece"],
+    ])
+  })
+})
+
+describe("a SKU and an address", () => {
+  it("say the shape that they need", () => {
+    expect(needsOf({ sku: "KANTHA-SAR-1" })).toEqual([
+      ["sku", "“KANTHA-SAR-1” isn’t of the shape of KANTHA-SAR-001"],
+    ])
+    expect(needsOf({ sku: "DOKRA-SAR-001" })).toEqual([
+      ["sku", "“DOKRA-SAR-001” doesn’t start with KANTHA-SAR, for its craft and its item type"],
+    ])
+    expect(needsOf({ slug: "papier-mâché" })[0]?.[1]).toContain("Type papier-mache.")
+  })
+})
+
+// CAT-7, CAT-11 and CAT-12
+describe("an option", () => {
+  it("is held to its own price and SKU, and the product to neither", () => {
+    expect(verdictOf(withOptions(option(1, "Red"), option(2, "Blue"))).state).toBe("shown")
+    const { needs } = verdictOf(
+      withOptions(option(1, "Red", { priceInINR: 0 }), option(2, "Blue", { sku: null }))
+    )
+    expect(needs.map(short)).toEqual([
+      ["Option Red: priceInINR", ZERO],
+      ["Option Blue: sku", "missing"],
+    ])
+    expect(needs[0]?.at).toEqual({ list: "variants", id: 1, path: "priceInINR" })
+  })
+
+  it("that is a draft counts for nothing, and the form notes it", () => {
+    const { state, notes } = verdictOf(
+      withOptions(option(1, "Red"), option(2, "Blue", { _status: "draft", priceInINR: null }))
+    )
+    expect(state).toBe("shown")
+    expect(notes.map(short)).toEqual([
+      ["Option Blue: options", "a draft, so shoppers don’t see it"],
+    ])
+  })
+
+  it("is asked for once the product is sold as options, and one that is published", () => {
+    expect(verdictOf(withOptions()).needs.map(short)).toEqual([["variants", "missing"]])
+    const draft = option(1, "Red", { _status: "draft" })
+    expect(verdictOf(withOptions(draft)).needs.map(short)).toEqual([
+      ["variants", "none is published"],
+    ])
+  })
+
+  it("is named as its values are now, whatever its own title still says", () => {
+    const renamed = option(1, "Crimson", { title: "Indigo Kantha saree — Red", sku: null })
+    expect(verdictOf(withOptions(renamed)).needs[0]?.of).toBe("Option Crimson")
+  })
+
+  it("whose value was deleted has no name to choose it by, which hides the product", () => {
+    const nameless = option(1, "Red", { options: [] })
+    expect(verdictOf(withOptions(nameless)).needs.map(short)).toEqual([
+      ["Option Indigo Kantha saree — Red: options", "missing"],
+    ])
+  })
+})
+
+describe("a claim", () => {
+  it("that no fact backs hides the product, wherever shoppers would read it", () => {
+    const photographs = [{ image: photo(1, "A handmade saree") }, ...whole.photographs!.slice(1)]
+    const more = {
+      title: "Silk saree",
+      subtitle: "A rare find",
+      description: "A handloom saree.",
+      photographs,
+    }
+    expect(needsOf(more)).toEqual([
+      ["title", "says “Silk”, which needs a silk material"],
+      ["subtitle", "says “rare”, which is never allowed in a product’s words"],
+      [
+        "description",
+        "says “handloom”, which needs a making method that is handwoven, and its loom among the other facts",
+      ],
+      ["Photograph 1 (photo-1.webp): alt", "says “handmade”, which needs a making method by hand"],
+    ])
+  })
+
+  it("stands once a material, the making method, a loom or a dye backs it", () => {
+    const makingMethod = {
+      ...material("Handwoven"),
+      claims: ["handwoven" as const],
+    }
+    const description = "A handloom saree of cotton, handmade, with natural dyes."
+    expect(needsOf({ description })).toHaveLength(3)
+    const otherFacts = [
+      { name: " loom", value: "Pit loom" },
+      { name: "Dyes", value: "Indigo" },
+    ]
+    expect(needsOf({ description, makingMethod, otherFacts })).toEqual([])
+  })
+
+  it("isn't all that a handwoven product needs: its loom is asked for whatever its words say", () => {
+    const makingMethod = { ...material("Handwoven"), claims: ["handwoven" as const] }
+    expect(needsOf({ makingMethod })).toEqual([
+      ["otherFacts", "no loom, which a handwoven product has to name, such as Loom: Pit loom"],
+    ])
+  })
+})
+
+describe("what would be better, and hides nothing", () => {
+  // CAT-14
+  it("is a weight under 20 g, which may have been typed in kilograms", () => {
+    const light = "This is very light. Is the weight in grams?"
+    const weighing = (grams: number) => notesOf({ parcel: { ...whole.parcel!, grams } })
+    expect(weighing(0.4)).toEqual([["parcel.grams", light]])
+    expect(weighing(19)).toEqual([["parcel.grams", light]])
+    expect(weighing(20)).toEqual([])
+    expect(weighing(0), "which is missing").toEqual([])
+  })
+
+  it("is no subtitle, no day of arrival, few photographs, and none up close or for scale", () => {
+    const more = {
+      subtitle: null,
+      arrivedOn: null,
+      photographs: [{ image: photo(1, "The saree"), shows: "full" as const }],
+    }
+    expect(verdictOf({ ...whole, ...more }).state).toBe("shown")
+    expect(notesOf(more)).toEqual([
+      ["subtitle", "none yet"],
+      ["photographs", "fewer than three"],
+      ["photographs", "none is up close or for scale"],
+      ["arrivedOn", "missing, so the product is in no arrival batch"],
+    ])
+  })
+})

@@ -1,9 +1,9 @@
 import type { ClientField } from "payload"
 import { expect, it } from "vitest"
 
-import { wayTo } from "./field-way"
+import { nameOfField } from "./name-of-field"
 
-// CAT-67 and CAT-33: the form names a field as its labels do, and knows what to open to get there.
+// CAT-67 and CAT-33: the form names a field as its labels do.
 
 const text = (name: string, label: string) => ({ type: "text", name, label })
 const FIELDS = [
@@ -56,30 +56,19 @@ const BLOCKS: Record<string, unknown> = {
   "layout.1.blockType": "columns",
   "layout.0.blockType": "band",
 }
-const way = (path: string) => wayTo(FIELDS, path, (at) => BLOCKS[at])
+const name = (path: string) => nameOfField(FIELDS, path, (at) => BLOCKS[at])
 
 it("names a field by its label, in its tab and its row", () => {
-  expect(way("title")).toEqual({ name: "Name", tabs: [], rows: [] })
-  expect(way("district")).toEqual({ name: "District", tabs: [], rows: [] })
-  expect(way("hero.words")).toEqual({ name: "Opening › Words", tabs: ["Opening"], rows: [] })
-  expect(way("meta.title")).toEqual({ name: "SEO › Title", tabs: ["SEO"], rows: [] })
-  expect(way("layout.0.heading")).toEqual({
-    name: "Content › Band of words 1 › Heading",
-    tabs: ["Content"],
-    rows: [{ path: "layout", at: 0 }],
-  })
-  expect(way("layout.1.columns.2.link")).toEqual({
-    name: "Content › Columns 2 › Column 3 › Link",
-    tabs: ["Content"],
-    rows: [
-      { path: "layout", at: 1 },
-      { path: "layout.1.columns", at: 2 },
-    ],
-  })
+  expect(name("title")).toBe("Name")
+  expect(name("district")).toBe("District")
+  expect(name("hero.words")).toBe("Opening › Words")
+  expect(name("meta.title")).toBe("SEO › Title")
+  expect(name("layout.0.heading")).toBe("Content › Band of words 1 › Heading")
+  expect(name("layout.1.columns.2.link")).toBe("Content › Columns 2 › Column 3 › Link")
 })
 
 it("names a list itself, and knows no field that isn't there", () => {
-  expect(way("layout")).toEqual({ name: "Content › Layout", tabs: ["Content"], rows: [] })
-  expect(way("layout.0.nothing")).toBeNull()
-  expect(way("nothing")).toBeNull()
+  expect(name("layout")).toBe("Content › Layout")
+  expect(name("layout.0.nothing")).toBeNull()
+  expect(name("nothing")).toBeNull()
 })

@@ -10,9 +10,9 @@ import {
 } from "@payloadcms/ui"
 import { useState, type CSSProperties } from "react"
 
-import { wayTo } from "@/lib/field-way"
+import { nameOfField } from "@/lib/name-of-field"
 
-import { openField } from "./open-field"
+import { useOpenField } from "./open-field"
 
 type Reason = Readonly<{ path: string; message: string; held: string }>
 
@@ -40,6 +40,7 @@ export function RefusedList() {
   const isModified = useFormModified()
   const { collectionSlug, globalSlug, data } = useDocumentInfo()
   const { getEntityConfig } = useConfig()
+  const openField = useOpenField()
   const [kept, setKept] = useState<readonly Reason[]>([])
 
   const heldAt = (path: string) => JSON.stringify(fields[path]?.value ?? null)
@@ -71,23 +72,16 @@ export function RefusedList() {
       </p>
       <ul style={{ margin: 0, paddingInlineStart: "1.25rem" }}>
         {reasons.map(({ path, message }) => {
-          const way = wayTo(config.fields, path, (at) => fields[at]?.value)
+          const name = nameOfField(config.fields, path, (at) => fields[at]?.value)
           return (
             <li key={path}>
-              {way ? (
-                <button
-                  type="button"
-                  style={OPENS_IT}
-                  onClick={({ currentTarget }) => {
-                    const form = currentTarget.closest("form")
-                    if (form) void openField(form, path, way)
-                  }}
-                >
-                  {way.name}
-                </button>
-              ) : (
-                path
-              )}
+              <button
+                type="button"
+                style={OPENS_IT}
+                onClick={({ currentTarget }) => openField(currentTarget.closest("form"), path)}
+              >
+                {name ?? path}
+              </button>
               {`: ${message}`}
             </li>
           )

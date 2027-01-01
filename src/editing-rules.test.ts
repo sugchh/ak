@@ -139,11 +139,13 @@ describe("CAT-61: how each list saves, and the versions that can be brought back
   })
 
   it("nobody but who runs the store reads a version or a draft", async () => {
+    const stranger = { req: { user: null } } as never
     for (const { slug, access, versions } of collections.filter(ours)) {
       if (!versions) continue
-      const stranger = { req: { user: null } } as never
       expect(await access.readVersions?.(stranger), slug).toBe(false)
-      expect(JSON.stringify(await access.read(stranger)), slug).toContain('"published"')
+      // Which product a shopper sees is a question for the database: tests/int/shown.int.spec.ts asks it.
+      if (!savesOnPress.includes(slug))
+        expect(await access.read(stranger), slug).toEqual({ _status: { equals: "published" } })
     }
   })
 })
