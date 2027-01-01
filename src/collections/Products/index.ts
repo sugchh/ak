@@ -26,7 +26,7 @@ import { title, words } from "./words"
 // A product and its options: the shop plugin's stock and options, and the store's own fields around them (CAT-1). Each
 // group of the store's fields is a file beside this one.
 
-/** What the header, the menu and the footer link to follows what is for sale. */
+/** What the header, the menu and the footer link to follows what is for sale, and what shoppers can see. */
 const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionConfig["hooks"]> => ({
   ...hooks,
   afterChange: [...(hooks?.afterChange ?? []), redrawLinks],
@@ -39,6 +39,12 @@ export const VariantsCollection: CollectionOverride = ({ defaultCollection }) =>
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   fields: [...withOnePrice(defaultCollection.fields), sku],
+})
+
+/** The values that an option is chosen by, such as Red. An option without one is kept from shoppers (CAT-7). */
+export const VariantOptionsCollection: CollectionOverride = ({ defaultCollection }) => ({
+  ...defaultCollection,
+  hooks: withRedrawnLinks(defaultCollection),
 })
 
 /** A field that stands on the form while the product has no options, since each option has its own. */
