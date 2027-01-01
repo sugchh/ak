@@ -337,7 +337,7 @@ test("a product with options has the price of the first that is left, and never 
     await save("variants", { product, options: [option], ...sold })
   }
   await page.goto(`/products/${slug}`)
-  await expect(main(page).getByText("₹3,300", { exact: true })).toBeVisible()
+  await expect(main(page).getByText("₹3,300", { exact: true }).first()).toBeVisible()
   await expect(main(page).getByText("2 left in this batch")).toBeVisible()
   await expect(main(page).getByText("₹5,000")).toHaveCount(0)
   await expect(await owner.request.delete(`/api/products/${product}`)).toBeOK()

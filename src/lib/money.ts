@@ -18,13 +18,16 @@ const MOST = 10_00_000_00
 /** 1234567 becomes 12,34,567: the last three digits, then pairs. */
 const grouped = (digits: string) => digits.replace(/\B(?=(?:\d{2})*\d{3}$)/g, ",")
 
+/** What stands before an amount below zero: the minus sign, which is as wide as a digit, and no hyphen. */
+const MINUS = "\u2212"
+
 /** An amount as a shopper reads it: ₹1,499, ₹1,25,000, and ₹4,912.63 only when there are paise. */
 export function formatINR(paise: number): string {
   if (!Number.isSafeInteger(paise)) throw new TypeError(`No whole number of paise: ${paise}`)
   const digits = String(Math.abs(paise)).padStart(3, "0")
   const part = digits.slice(-2)
   const rupees = `₹${grouped(digits.slice(0, -2))}${part === "00" ? "" : `.${part}`}`
-  return paise < 0 ? `-${rupees}` : rupees
+  return paise < 0 ? `${MINUS}${rupees}` : rupees
 }
 
 /** What a shopper pays for a delivery: a charge of nothing reads Free (CAT-4). */
@@ -46,7 +49,8 @@ export function paiseTyped(typed: string): number | null | undefined {
 
 /** An amount in paise as it may be typed again, without the sign of the rupee. One that is refused stays whole. */
 export function rupeesTyped(paise: number): string {
-  if (Number.isSafeInteger(paise)) return formatINR(paise).replace("₹", "")
+  // A keyboard has a hyphen for the minus sign.
+  if (Number.isSafeInteger(paise)) return formatINR(paise).replace("₹", "").replace(MINUS, "-")
   const [digits = "", rest = ""] = String(Math.abs(paise)).split(".")
   const all = digits.padStart(3, "0")
   return `${paise < 0 ? "-" : ""}${grouped(all.slice(0, -2))}.${all.slice(-2)}${rest}`

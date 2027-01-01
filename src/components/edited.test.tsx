@@ -451,6 +451,19 @@ describe("CAT-62: a field that says it shows on a product's page shows there", (
   })
 })
 
+// DESIGN.md, the Rupee Rule. The drawings have the one in Seller details so too.
+it("every amount on a product's page is bold, in figures of one width", () => {
+  const { body } = dom(<ProductPage product={product({ priceInINR: 149900, inventory: 3 })} />)
+  const amounts = [...body.querySelectorAll("main *, body *")].filter(
+    ({ children, textContent }) => children.length === 0 && textContent.includes("₹")
+  )
+  expect(amounts.map(({ textContent }) => textContent)).toEqual(["₹1,499", "₹1,499"])
+  for (const { classList } of amounts) {
+    expect([...classList]).toContain("tabular-nums")
+    expect([...classList].some((name) => name === "font-bold" || name === "text-price")).toBe(true)
+  }
+})
+
 describe("CAT-59: what a page says is what the store owner wrote", () => {
   const mark = (name: string) => `Written ${name}.`
 

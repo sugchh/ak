@@ -7,7 +7,15 @@ import { MadeToOrder, StockPill } from "@/components/product/stock-line"
 import { Fold } from "@/components/ui/fold"
 import { pageContainer, phoneInset4 } from "@/lib/layout"
 import { formatINR } from "@/lib/money"
-import { factsOf, netQuantity, offerOf, provenanceOf, stockLine, type Fact } from "@/lib/product"
+import {
+  factsOf,
+  isRead,
+  netQuantity,
+  offerOf,
+  provenanceOf,
+  stockLine,
+  type Fact,
+} from "@/lib/product"
 import { HEADINGS, INCLUDING_GST, SELLER } from "@/lib/product-words"
 import { JsonLd, productJsonLd } from "@/lib/seo/json-ld"
 import type { Product } from "@/payload-types"
@@ -43,7 +51,7 @@ function Buying({ product }: Readonly<{ product: Product }>) {
           <WrittenWords text={subtitle} />
         </p>
       )}
-      {typeof craft === "object" && craft && (
+      {isRead(craft) && (
         <p className="mt-4 lg:mt-3">
           <span className="font-bold">
             <WrittenWords text={craft.title} />
@@ -122,9 +130,16 @@ function SellerDetails({ product }: Readonly<{ product: Product }>) {
   const { itemType } = product
   const { price, sku } = offerOf(product)
   const rows = [
-    { term: SELLER.name, words: typeof itemType === "object" ? itemType?.title : null },
+    { term: SELLER.name, words: isRead(itemType) && itemType.title },
     { term: SELLER.quantity, words: netQuantity(product) },
-    { term: SELLER.price, words: price === null ? null : `${formatINR(price)} ${SELLER.taxes}` },
+    {
+      term: SELLER.price,
+      words: price !== null && (
+        <>
+          <span className="font-bold tabular-nums">{formatINR(price)}</span> {SELLER.taxes}
+        </>
+      ),
+    },
     { term: SELLER.origin, words: SELLER.country },
     { term: SELLER.code, words: sku },
   ]

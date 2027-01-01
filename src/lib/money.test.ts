@@ -19,7 +19,9 @@ describe("formatINR", () => {
   })
 
   it("keeps the sign of an amount below zero, as a credit note's line has it", () => {
-    expect(formatINR(-25050)).toBe("-₹250.50")
+    // DESIGN.md, the Rupee Rule: the minus sign, and no hyphen.
+    expect(formatINR(-25050)).toBe("−₹250.50")
+    expect(paiseTyped(formatINR(-25050))).toBe(-25050)
   })
 
   it("refuses what is no whole number of paise, such as an amount in rupees passed by mistake", () => {
