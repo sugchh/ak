@@ -77,6 +77,20 @@ test("Back and Forward ask first, and the form keeps what was typed until somebo
   await expect(page.getByRole("link", { name })).toBeVisible()
 })
 
+// Such a one doesn't say which way a step went, so the guard takes each for Back.
+test("Back asks in a browser without the Navigation API too", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "navigation", { value: undefined }))
+  const name = await openFromList(page)
+  await title(page).fill("Typed and not saved")
+  await step(page, -1)
+  await stay(page).click()
+  await expect(title(page)).toHaveValue("Typed and not saved")
+  await step(page, -1)
+  await leave(page).click()
+  await expect(page.getByRole("link", { name })).toBeVisible()
+  await expect(title(page)).toHaveCount(0)
+})
+
 test("a reload and a closed tab ask in the browser's own words, and only while something is unsaved", async ({
   page,
 }) => {

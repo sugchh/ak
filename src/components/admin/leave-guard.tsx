@@ -71,7 +71,7 @@ function onStep(event: PopStateEvent) {
       own = "away from it"
       history.go(-way)
     })
-  } else if (event.state === null && before && isElsewhere) {
+  } else if (event.state === null && (step !== null || (before && isElsewhere))) {
     // A list that was the tab's first page writes its address before the router has written there what it knows. At such
     // a step the router does nothing, and the form would stay under the list's address.
     panel.now?.open(location.href)
