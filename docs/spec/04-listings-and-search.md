@@ -1,8 +1,8 @@
-# 4. Shop, categories, filters and search
+# 4. Shop, filters and search
 
 ## What comes over unchanged
 
-- The shop, a page for each category once they are shown (LST-42), and search, 24 products a page, with page numbers.
+- The shop and search, 24 products a page, with page numbers.
 - Filters by item type, craft and price, each value with its count. Values in one group widen the list, and groups narrow it.
 - Sorting by newest and by price, both ways.
 - The filter panel beside the list from 1,440 px, and a sheet below that. Shop by type above the list.
@@ -12,7 +12,7 @@
 ## Filters and sorting
 
 - **LST-1** In the filter sheet, each tick updates every count and which values are off, together with the button's total. Unticking a value brings the others back without closing the sheet. Fixes: G21.
-- **LST-2** While new products are on their way, the cards fade and the store's loader stands over them, as FRM-64 says, after a filter, a sort, a page number or a category alike. Sort's button and its sheet show the new order at once. Fixes: G23. Interface gaps 105, 252.
+- **LST-2** While new products are on their way, the cards fade and the store's loader stands over them, as FRM-64 says, after a filter, a sort or a page number alike. Sort's button and its sheet show the new order at once. Fixes: G23. Interface gaps 105, 252.
 - **LST-3** A second choice made while the first is loading adds to it. Filter to sarees, then sort by price before the page answers: the list is sarees by price. Removing two filters quickly removes both. Every control starts from the address last asked for. Fixes: G99.
 - **LST-4** The sheet's button applies the ticks even while a count is on its way, "No pieces match" included. Fixes: G66.
 - **LST-5** After a filter chip is removed, the focus goes to the next chip, or to the count when none is left. The list keeps its place, and a second press on a chip that is going never reaches its neighbour. Fixes: G67. Interface gaps 184, 236.
@@ -33,14 +33,14 @@
 
 ## Search
 
-- **LST-14** Search looks at the title, the craft and its spellings, the item type and its everyday names, the category, the materials, the district and the SKU.
+- **LST-14** Search looks at the title, the craft and its spellings, the item type and its everyday names, the materials, the district and the SKU.
 - **LST-15** Simple plurals match: "birds" finds "bird". "Colorful" finds "colourful" and "gray" finds "grey". Fixes: G11.
 - **LST-16** When the words together find nothing, the words that match no product are dropped, and the page says so: "Nothing for 'stitch'. 17 pieces for kantha saree." Fixes: G11.
 - **LST-17** Everyday names live on each item type, where the store owner edits them. They start with: necklace and earrings for jewellery set; notebook and journal for diary; spoon and ladle for utensil; quilt and bedcover for bedspread; and painting for wall hanging. They are in English letters, as search is in English alone. Fixes: G12.
 - **LST-18** Words that describe the whole store, such as "gift", "handmade" and "decor", open products in place of an empty page. Fixes: G12.
 - **LST-19** "Did you mean" compares each word with item types as well as with every word of a craft's name. "dairy" offers Diary, "bascket" offers Basket, "chau mask" offers Chhau mask making, and "sadi" finds sarees. The common spellings sadi, saadi, jwellery, jewelery and dairy are on the list. Fixes: G101, G64.
 - **LST-20** Results come best match first: whole words and item types before parts of words. "tea" shows the teapot before teal sarees. Fixes: U34.
-- **LST-21** An empty search shows each category that has something for sale, once categories are shown (LST-42), and a row of the newest products. Its WhatsApp link opens with "Hi, I'm looking for a necklace", with the shopper's own words. "Try one word" shows only after more than one word. Fixes: U6. Interface gap 128.
+- **LST-21** An empty search shows Shop by type and a row of the newest products. Its WhatsApp link opens with "Hi, I'm looking for a necklace", with the shopper's own words. "Try one word" shows only after more than one word. Fixes: U6. Interface gap 128.
 - **LST-22** On the results page the header's field keeps the words, and the focus moves to the results' heading. From 1,024 px that field is the only one, and below it the page has its own. No Shop by type row stands above results. Fixes: U27. Interface gap 115.
 - **LST-23** Cancel on a phone's search goes back one step when the shopper came from a page of the store, and keeps their place. On the search page, Search with nothing typed does nothing, so Cancel still leads back. Fixes: U54. Interface gap 239.
 
@@ -72,11 +72,6 @@ These come from the review of the old store's interface on 31 December 2026, and
 - **LST-40** The filter sheet keeps one height and its foot one shape, whatever is ticked or shown. "Clear all filters" always stands in the same place, and is off while nothing is ticked. A shade at the sheet's foot says that more stands below. Interface gaps 30, 221, 237.
 - **LST-41** On a phone, a press on Search opens the search page with its field ready and the keyboard up, with no other screen between.
 
-## Categories wait
+## No categories
 
-- **LST-42** The categories stay in the admin panel, and no page shows them for now, by the store owner's choice of 2 January 2027. Shoppers find a product by its item type and by its craft. "Show categories in the store", a switch in the admin panel, brings them out once the store has many more products. It is off in a new store, and turning it needs no release.
-  - While it is off, a shopper meets no category's name, page or link: not in the header, the menu, the footer, the way back over a page, the filters or an empty search, and search engines are told of none. A link to a category that the store owner has saved stays saved, and is back with the switch.
-  - A category's address, such as `/shop/textiles`, leads to All pieces meanwhile. The redirect is a temporary one, since the page may come back.
-  - What only chooses products by their category goes on, since it names none: search (LST-14), a row of products (HOM-29) and Similar products (PRD-21).
-  - A product still needs its category before shoppers see it, so each one is ready on the day that the switch goes on.
-  - The canvas has no drawing of a category's page any more. It is drawn there before it is built (DSN-3).
+- **LST-42** The store has no broader categories over its item types and its crafts for now, by the store owner's choice of 2 January 2027. Shoppers find a product by its item type and by its craft. The live store's `/shop/textiles`, `/shop/home-and-living`, `/shop/jewellery` and `/shop/art` lead to All pieces by a temporary redirect, since search engines know them. What was taken out is in [a file of its own](../later/categories.md).

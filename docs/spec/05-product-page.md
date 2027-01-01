@@ -40,7 +40,7 @@ The delivery check on this page comes with step 9.
 
 ## Similar products and sharing
 
-- **PRD-21** Similar products take the same item type first, then the same craft, then the category. Within each, the newest come first. Fixes: U5.
+- **PRD-21** Similar products take the same item type first, then the same craft. Within each, the newest come first. Fixes: U5.
 - **PRD-22** "Ask about this piece" opens WhatsApp with the product's name and address filled in. Share is a round button with its icon alone, on the top right corner of the photograph, so it is on the first screen of a phone and a laptop, for a sold and a made-to-order product too. A screen reader hears it as "Share this piece". On a phone it opens the phone's own share sheet. Elsewhere, and where a browser has no such sheet, it opens a small menu with WhatsApp, Email and Copy link, which then says "Link copied". What it sends is the title, the price and the product's plain address, with nothing in it that tracks or names the shopper.
 
 ## Also open in the old store

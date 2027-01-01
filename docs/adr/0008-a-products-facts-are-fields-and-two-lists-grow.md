@@ -2,7 +2,7 @@
 
 The old store kept what Medusa has no place for in a table beside the product, and read it back through a schema. Four kinds of value in it, the stock nature, the making method, the materials and the specs, could be one of the store's own, each with what it behaves as. Here every fact is a field of the product in the admin panel (CAT-1).
 
-- **Materials and making methods are lists that the store owner adds to**, as CAT-21 and CAT-54 expect. A craft, an item type and a category are lists too (CAT-2).
+- **Materials and making methods are lists that the store owner adds to**, as CAT-21 and CAT-54 expect. A craft and an item type are lists too (CAT-2).
 - **A stock nature is one of four words in the code** (CAT-3). Each decides what a page says and what an order may do, so each place that reads it names all four, and TypeScript finds the one that forgets.
 - **A size is a number of centimetres** with what it measures, and the part of a set that it is of. Any other fact, such as a pattern, is a name and its words.
 - **The price is one field in paise**, under the name that the shop plugin makes of the currency, on the product and on each option. The plugin's tick that switches a currency on goes, since the store has one.

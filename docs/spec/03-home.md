@@ -42,7 +42,7 @@ The store owner edits the opening section without code, by their request of 31 D
 "Just in at the stall" is one row of products. The store owner can add others, and choose what fills each, by their request of 31 December 2026.
 
 - **HOM-28** A row of products is a block of the home, and of any page in the admin panel. It holds a heading, how the products are chosen, how many show, which is 4, 6, 8 or 12, and a link with its own words and the list that it opens. From 1,024 px the products stand four across, by the store owner's choice of 1 January 2027, and a row of 6 stands six across. "Just in at the stall" starts with 4. The store owner adds as many rows as they like, and moves, copies or removes them.
-- **HOM-29** The products are chosen in one of the ways below. Each way but Featured can be narrowed to a craft, an item type, a category, an arrival batch or a highest price, so "Newest, Kantha, under ₹1,000" is a row.
+- **HOM-29** The products are chosen in one of the ways below. Each way but Featured can be narrowed to a craft, an item type, an arrival batch or a highest price, so "Newest, Kantha, under ₹1,000" is a row.
 
 | Choice         | Which products come first                                                             |
 | -------------- | ------------------------------------------------------------------------------------- |
