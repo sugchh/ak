@@ -98,7 +98,7 @@ The store owner asked for a wishlist on 31 December 2026, and the old store has 
 
 ### Saving
 
-- **WSH-1** Every product's card has a heart at the right end of its price's row, never on the photograph. It takes a press on 44 × 44 px of its own, apart from the card's link. A product's page has an outline button beside Add to bag, "Save", which becomes "Saved".
+- **WSH-1** Every product's card has a heart at the right end of its price's row, never on the photograph. It takes a press on 44 × 44 px of its own, apart from the card's link. On a product's page, Save is the same heart: on a laptop and a tablet, a round button on the photograph, under Share (PRD-22), and on a phone, in the bar with Add to bag.
 - **WSH-2** The heart is a kajal outline at rest, and filled in rani once saved. Its name for a screen reader says which product it is and whether it is saved, so the colour is never the only sign. `DESIGN.md` adds the heart to what rani is for.
 - **WSH-3** One press saves, and never asks for a sign-in. The heart changes at once, before the store has answered. Quick presses end as the last one asked, and a repeated or a late one changes nothing more, as in BAG-1.
 - **WSH-4** When a save fails, or gets no answer in 10 seconds, the heart goes back to what the store holds, and a message says "We couldn't save that. Try again."
