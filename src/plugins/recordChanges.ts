@@ -12,6 +12,8 @@ import { checkRole } from "@/access/utilities"
 import { IN_RUPEES } from "@/fields/amount"
 import { isObject } from "@/utilities/deepMerge"
 
+import { mapFields } from "./map-fields"
+
 const LAST_CHANGE = "@/components/admin/last-change#LastChangeLine"
 /** Where the names of a list's or a setting's recorded fields stand in its config. */
 const RECORDED = "recorded"
@@ -26,41 +28,60 @@ const each: IsRecorded = () => true
 const amountOrCount: IsRecorded = (field) =>
   field.type === "number"
     ? field.name === "inventory" || field.admin?.components?.Field === IN_RUPEES.Field
-    : // A list inside a form is recorded as one, for whatever stands in it.
-      field.type === "array" && field.fields.some(holdsOne)
-const holdsOne: IsRecorded = (field) =>
-  amountOrCount(field) || ("fields" in field && field.fields.some(holdsOne))
-
-/** The field, and each one inside it, with who last changed it under each that is recorded, whose paths it names. */
-function withLastChange(field: Field, isRecorded: IsRecorded, paths: string[], over = ""): Field {
-  const inside = (fields: Field[], under = over) =>
-    fields.map((one) => withLastChange(one, isRecorded, paths, under))
-  if (field.type === "tabs") {
-    const tabs = field.tabs.map((tab) => ({
-      ...tab,
-      fields: inside(tab.fields, "name" in tab && tab.name ? `${over}${tab.name}.` : over),
-    }))
-    return { ...field, tabs }
-  }
-  if (field.type === "row" || field.type === "collapsible")
-    return { ...field, fields: inside(field.fields) }
-  if (field.type === "group")
-    return {
-      ...field,
-      fields: inside(field.fields, "name" in field ? `${over}${field.name}.` : over),
-    }
-  if (field.type === "ui" || field.type === "join" || !isRecorded(field)) return field
-  paths.push(`${over}${field.name}`)
-  const own: unknown = field.admin?.components
-  const before: unknown = isObject(own) ? own["afterInput"] : undefined
-  const afterInput: unknown[] = [
-    ...(Array.isArray(before) ? (before as unknown[]) : []),
-    LAST_CHANGE,
-  ]
-  const admin = { ...field.admin, components: { ...field.admin?.components, afterInput } }
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the same field, with a part in a place that each field with a value has
-  return { ...field, admin } as Field
+    : // A list or the parts of a page are recorded as one, for whatever stands in them.
+      (field.type === "array" || field.type === "blocks") && holdsOne(field)
+/** Whether an amount or a count stands in it, however deep. */
+function holdsOne(field: Field): boolean {
+  let isHeld = false
+  mapFields([field], (one, _, inside) => {
+    isHeld ||= one !== field && amountOrCount(one)
+    return inside()
+  })
+  return isHeld
 }
+
+/** The fields, with who last changed it under each that is recorded, whose paths it names. */
+const withLastChange = (fields: Field[], isRecorded: IsRecorded, paths: string[]): Field[] =>
+  mapFields(fields, (field, path, inside) => {
+    switch (field.type) {
+      // They hold fields, and nothing of their own.
+      case "tabs":
+      case "row":
+      case "collapsible":
+      case "group":
+        return inside()
+      case "ui":
+      case "join":
+        return field
+      case "array":
+      case "blocks":
+      case "checkbox":
+      case "code":
+      case "date":
+      case "email":
+      case "json":
+      case "number":
+      case "point":
+      case "radio":
+      case "relationship":
+      case "richText":
+      case "select":
+      case "text":
+      case "textarea":
+      case "upload":
+        if (!isRecorded(field)) return field
+    }
+    paths.push(path)
+    const own: unknown = field.admin?.components
+    const before: unknown = isObject(own) ? own["afterInput"] : undefined
+    const afterInput: unknown[] = [
+      ...(Array.isArray(before) ? (before as unknown[]) : []),
+      LAST_CHANGE,
+    ]
+    const admin = { ...field.admin, components: { ...field.admin?.components, afterInput } }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the same field, with a part in a place that each field with a value has
+    return { ...field, admin } as Field
+  })
 
 /** What stands at a path such as "parcel.grams". */
 const at = (data: unknown, path: string): unknown =>
@@ -99,7 +120,7 @@ export const recordChangesPlugin: Plugin = (config) => ({
   collections: (config.collections ?? []).map((collection) => {
     if (WORKED_OUT.has(collection.slug)) return collection
     const paths: string[] = []
-    const fields = collection.fields.map((field) => withLastChange(field, amountOrCount, paths))
+    const fields = withLastChange(collection.fields, amountOrCount, paths)
     if (paths.length === 0) return collection
     const recordIt: CollectionAfterChangeHook<TypeWithID> = ({ data, doc, previousDoc, req }) =>
       record({ of: collection.slug, document: doc.id, paths, before: previousDoc, now: data, req })
@@ -116,7 +137,7 @@ export const recordChangesPlugin: Plugin = (config) => ({
   globals: (config.globals ?? []).map((global) => {
     const paths: string[] = []
     const isRecorded = WHOLE.has(global.slug) ? each : amountOrCount
-    const fields = global.fields.map((field) => withLastChange(field, isRecorded, paths))
+    const fields = withLastChange(global.fields, isRecorded, paths)
     if (paths.length === 0) return global
     const recordIt: GlobalAfterChangeHook = ({ data, previousDoc, req }) =>
       record({ of: global.slug, paths, before: previousDoc, now: data, req })

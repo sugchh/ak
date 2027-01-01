@@ -6,6 +6,8 @@ import { validateAddress } from "@/fields/link"
 import { listInWords } from "@/lib/copy"
 import { isObject } from "@/utilities/deepMerge"
 
+import { mapFields } from "./map-fields"
+
 // What a page of the store needs before it is published: a heading, alt text for each photograph, and links that lead
 // somewhere (CAT-67). Each is a check of the field itself. So the form marks it beside its own "required", a draft is
 // saved without any, and a field that the form doesn't show is left alone.
@@ -113,37 +115,48 @@ function withCheck(field: Checked, check: Check, isFirst = false): Field {
   return { ...field, validate }
 }
 
-/** The field, and each one inside it, with the check that it needs. */
-function whole(field: Field): Field {
-  switch (field.type) {
-    case "text":
-      if (field.custom?.["isHeading"] === true)
-        return withCheck(
-          field,
-          headingOf(typeof field.label === "string" ? field.label : field.name),
-          true
-        )
-      return field.validate === validateAddress ? withCheck(field, typedLink) : field
-    case "relationship":
-      return field.custom?.["isLink"] === true ? withCheck(field, chosenLink) : field
-    case "upload":
-      return field.relationTo === "media" ? withCheck(field, altText) : field
-    case "richText":
-      return withCheck(field, writtenWords)
-    case "tabs":
-      return {
-        ...field,
-        tabs: field.tabs.map((tab) => ({ ...tab, fields: tab.fields.map(whole) })),
-      }
-    case "blocks":
-      return {
-        ...field,
-        blocks: field.blocks.map((block) => ({ ...block, fields: block.fields.map(whole) })),
-      }
-    default:
-      return "fields" in field ? { ...field, fields: field.fields.map(whole) } : field
-  }
-}
+/** The fields, each with the check that it needs. */
+const whole = (fields: Field[]): Field[] =>
+  mapFields(fields, (field, _, inside) => {
+    switch (field.type) {
+      case "text":
+        if (field.custom?.["isHeading"] === true)
+          return withCheck(
+            field,
+            headingOf(typeof field.label === "string" ? field.label : field.name),
+            true
+          )
+        return field.validate === validateAddress ? withCheck(field, typedLink) : field
+      case "relationship":
+        return field.custom?.["isLink"] === true ? withCheck(field, chosenLink) : field
+      case "upload":
+        return field.relationTo === "media" ? withCheck(field, altText) : field
+      case "richText":
+        return withCheck(field, writtenWords)
+      // What holds fields of its own. A new kind that Payload brings has to be named here or below.
+      case "array":
+      case "blocks":
+      case "collapsible":
+      case "group":
+      case "row":
+      case "tabs":
+        return inside()
+      // None of them is a heading, a photograph or a link.
+      case "checkbox":
+      case "code":
+      case "date":
+      case "email":
+      case "join":
+      case "json":
+      case "number":
+      case "point":
+      case "radio":
+      case "select":
+      case "textarea":
+      case "ui":
+        return field
+    }
+  })
 
 type Kept = Readonly<{ versions?: unknown }>
 /** Whether it is a page that saves itself as a draft (collections/versions.ts): one that the store owner writes. */
@@ -158,9 +171,9 @@ export const isWritten = ({ versions }: Kept) =>
 export const wholeToPublishPlugin: Plugin = (config) => ({
   ...config,
   collections: (config.collections ?? []).map((collection) =>
-    isWritten(collection) ? { ...collection, fields: collection.fields.map(whole) } : collection
+    isWritten(collection) ? { ...collection, fields: whole(collection.fields) } : collection
   ),
   globals: (config.globals ?? []).map((global) =>
-    isWritten(global) ? { ...global, fields: global.fields.map(whole) } : global
+    isWritten(global) ? { ...global, fields: whole(global.fields) } : global
   ),
 })
