@@ -4,7 +4,7 @@ Where the work stands, for a session that knows nothing of the earlier ones. **D
 
 ## Where the work stands
 
-This repo began on 1 January 2027 with the store's own files from `sugchh/ak-labs`, without Payload's e-commerce template ([ADR 7](../adr/0007-the-store-starts-again-without-the-template.md)). It holds what tickets #4, #5 and #6 built: the store's design, its header, phone menu and footer, About, moving between pages, and what keeps a page when the line drops. No other ticket is started, and #7 comes next, once the move itself is finished (below).
+This repo began on 1 January 2027 with the store's own files from `sugchh/ak-labs`, without Payload's e-commerce template ([ADR 7](../adr/0007-the-store-starts-again-without-the-template.md)). It holds what tickets #4, #5 and #6 built: the store's design, its header, phone menu and footer, About, moving between pages, and what keeps a page when the line drops. No other ticket is started, and #7 comes next. The move itself is finished: every check ran here, and two reviewers who didn't do it compared this tree with the old one.
 
 - [notes.md](notes.md) says which parts and classes are there to build with, and what trips people up. Read it before the next ticket.
 - [From ak-labs](../from-ak-labs.md) lists the store's own code and test cases that wait in the old repo until their page is built.
@@ -12,17 +12,13 @@ This repo began on 1 January 2027 with the store's own files from `sugchh/ak-lab
 
 ## What is open
 
-0. **The end of the move.** `pnpm check` and `pnpm test:int` pass. Before the first push to `main`:
-   - Run the whole `pnpm test:e2e`. In its first run 347 cases passed and 12 failed. Those 12 were mended and passed when they ran alone, and the whole hasn't run since.
-   - Run `pnpm test:speed`, which hasn't run here yet, and write its time in the table of `CONSTRAINTS.md`.
-   - Open `/about` and the admin panel at a phone's and a laptop's width, and compare them with the old repo's.
-   - Have a fresh reviewer compare this tree with `e65d706` of `sugchh/ak-labs`: nothing of the store's own lost without a row in [from-ak-labs.md](../from-ak-labs.md), and no check made weaker. That commit is only on the store owner's Mac until they push its branch, `claude/ocr-review-fixes-22c140`.
-   - Mend what these find in the first commit itself (`git commit --amend`), since the store owner wants it clean. Then push: the pre-push hook refuses `main`, so the store owner types that first push.
-1. **GitHub's settings for this repo.** `node scripts/github-settings.mjs` says which are missing, and `--apply` writes them: the ruleset on `main`, secret scanning and Dependabot. Until then nothing but the hooks on a Mac keeps a push from `main`.
-2. **Closing #4, #5 and #6.** They are open on GitHub, as they were in the old repo. Closing #4 unblocks #7 and others, which build on this code.
+1. **Closing #4, #5 and #6.** They are open on GitHub, as they were in the old repo. Closing #4 unblocks #7 and others, which build on this code.
+2. **Two tickets that the move overtook.** #29 says to start from the branch `claude/cart-at-sign-in`, which this repo doesn't have: that work is in `e65d706` of `sugchh/ak-labs`, and [from-ak-labs.md](../from-ak-labs.md) lists it. #46 asks to take out the last of the template, and the move did that.
 3. **The choices below**, which the store owner hasn't answered yet.
 
 Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a category it links to was deleted meanwhile.
+
+Two faults came over from the old repo, found by reading and never run. They wait for the store owner's word. A link that the store owner types to a file with capital letters in its name leads to a 404 (`src/lib/data/frame.ts`). And the address of a product in the admin panel's SEO tab lacks `/products` (`src/plugins/index.ts`).
 
 Waiting for its step: each sign-up takes two connections to the database. `src/collections/Users/hooks/ensureFirstUserIsAdmin.ts` asks Payload for the users without the change's own `req`, while the change keeps its first connection. Of 20 sign-ups at one moment, all were refused after 5 s, and another page waited 4.7 s meanwhile. Pass `req`, with `limit: 1`, and add a case of 20 sign-ups beside the one of 20 carts in `carts.int.spec.ts` (ticket #21).
 

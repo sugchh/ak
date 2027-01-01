@@ -39,7 +39,7 @@ const missing = new Map<string, () => void>()
  */
 export function askParts(headers: Headers, address: string): (() => void) | undefined {
   const tree = headers.get("next-router-state-tree")
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Next.js writes it, and offline.test.ts and line.e2e.spec.ts would notice another shape
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Next.js writes it, and the browser's cases that would notice another shape come with ticket #13 or #18 (docs/from-ak-labs.md)
   const names = tree ? namesOf(JSON.parse(decodeURIComponent(tree)) as Part, address) : []
   const canShow = names.every(([name, isBrought]) => isBrought || !missing.has(name))
   const end = () => {

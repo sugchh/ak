@@ -7,7 +7,7 @@ import { buttonVariants, stepButton } from "@/components/ui/button-variants"
 import { expect, signIn, test, WAYS_BACK, type Page } from "../fixtures"
 import { enlargeText, faultsOf, openAbout, openMenu, storeFaultsOf, withAccount } from "./checks"
 import { fillHeader, iconsAt } from "./full-header"
-import { PAGES } from "./pages"
+import { expectNoFault, PAGES } from "./pages"
 
 // The store's frame around a page (docs/spec/01-store-frame.md): the announcement bar, the header, the
 // phone menu and the footer, on About, whose words and links tests/stack/seed.ts writes. The rows of
@@ -85,10 +85,12 @@ test.describe("the frame's links", () => {
 
   // FRM-41: the same address stands in the header, the menu and the footer.
   test("are each fetched ahead once a page", async ({ page }) => {
+    // The way home is sent on to About (next.config.ts) until ticket #18. The browser follows that by itself, as
+    // a request of its own that names no redirect, and it would count as a second one of About's. So the way home
+    // gets no answer here.
+    await page.route(/\/\?_rsc=/, (route) => route.fulfill({ status: 404 }))
     const asked: string[] = []
     page.on("request", (request) => {
-      // The way home is sent on to About (next.config.ts), which the page has fetched by itself.
-      if (request.redirectedFrom()) return
       const { "next-router-prefetch": ahead, "next-router-segment-prefetch": part } =
         request.headers()
       const { pathname, searchParams } = new URL(request.url())
@@ -237,8 +239,10 @@ test.describe("the phone menu", () => {
     isMobile,
   }) => {
     if (!isMobile) await page.setViewportSize({ width: 768, height: 900 })
+    await withAccount(page)
     await openAbout(page)
-    await openMenu(page)
+    const menu = await openMenu(page)
+    await expect(menu.getByRole("link", { name: "Sign in" })).toBeVisible()
     // The row under the pointer has the colour of one.
     await page.mouse.move(0, 0)
     expect(await faultsOf(page)).toEqual([])
@@ -522,6 +526,17 @@ test.describe("the header's icons, once every page exists", () => {
   test.beforeEach(({ page }) => withAccount(page))
 
   const icon = (page: Page, name: string) => header(page).getByRole("link", { name, exact: true })
+
+  // The rows of pages.ts see no account until step 8 has built its page.
+  for (const name of ["Sign in", "Account"]) {
+    test(`hold no fault with ${name} among them`, async ({ page, shopper }) => {
+      if (name === "Account") await signIn(page, shopper)
+      await openAbout(page)
+      await expect(icon(page, name)).toBeVisible()
+      await expectNoFault(page)
+    })
+  }
+
   const wordOf = (page: Page, name: string) => icon(page, name).getByText(name, { exact: true })
 
   const expectWorded = async (page: Page, width: number, margin: number, high: number) => {

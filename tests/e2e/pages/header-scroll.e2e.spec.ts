@@ -5,6 +5,7 @@ import {
   openMenu,
   overflowFaults,
   waitForStillPage,
+  withAccount,
 } from "./checks"
 import { fillHeader } from "./full-header"
 import type { Locator } from "@playwright/test"
@@ -253,6 +254,7 @@ test("at the largest text size the gate pins it at, the row keeps the lines it i
   isMobile,
 }) => {
   test.skip(isMobile, "the laptop's run sets each screen itself")
+  await withAccount(page)
   const row = headerRow(page)
   for (const { width, needs } of [
     { width: 360, needs: 18.5 },
