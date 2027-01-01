@@ -72,5 +72,7 @@ export const cutAgain: CollectionBeforeOperationHook = async ({
   const file = await fileInBucket(doc, req)
   if (!file) return args
   req.file = file
+  // As in rewriteUpload: the storage package marks it.
+  req.context = { ...req.context }
   return Object.assign(args, { overwriteExistingFiles: true })
 }

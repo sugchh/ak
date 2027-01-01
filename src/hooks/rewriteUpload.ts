@@ -17,6 +17,9 @@ export const rewriteUpload: CollectionBeforeOperationHook = async ({
   if (!req.file || (operation !== "create" && operation !== "update")) return args
   // Payload asks who it is only after this hook, and refuses a stranger then. Nothing of theirs is opened.
   if (!args.overrideAccess && !(await adminOnly({ req }))) return args
+  // Payload's storage package marks the context while it works, so as not to keep a file twice, and can leave the mark on
+  // the object that its caller handed in. Of several photographs added with one object, it would keep the first alone.
+  req.context = { ...req.context }
   const { name, data } = req.file
   try {
     const { bytes, type, name: kept } = await rewritePhotograph({ name, bytes: data })

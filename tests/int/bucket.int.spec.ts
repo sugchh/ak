@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { DELETE, GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 import type { Media } from "@/payload-types"
+import { addCatalogue } from "@/seed/add-catalogue"
 
 import { STORE } from "../stack/settings.mjs"
 import { discAt, fromPhone } from "../stack/uploads"
@@ -84,6 +85,19 @@ it("keeps a photograph and its small copy in this store's own folder of the buck
     expect([read.width, read.exif]).toEqual([width, undefined])
   }
   expect((await served(doc.url!, { range: "bytes=0-1" })).bytes).toEqual(Buffer.from([0xff, 0xd8]))
+})
+
+// Payload's package leaves a mark on what its caller hands it, and skips the next file that comes with the same.
+it("keeps every photograph of a store that is filled in one go", async () => {
+  const before = await inBucket()
+  await addCatalogue(payload)
+  const added = (await inBucket()).filter((file) => !before.includes(file))
+  expect(added).toEqual(
+    [1, 2, 3].flatMap((at) => [
+      `ak-payload/sky-blue-floral-diary-${at}-320x400.jpg`,
+      `ak-payload/sky-blue-floral-diary-${at}.webp`,
+    ])
+  )
 })
 
 it("takes both out of the bucket when the photograph is deleted, or another takes its place", async () => {
