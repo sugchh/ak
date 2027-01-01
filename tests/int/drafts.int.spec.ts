@@ -111,11 +111,11 @@ describe.each(["a stranger", "a shopper"])("%s", (who) => {
 
   // CAT-61: a craft saves itself as a draft too.
   it("reads a craft as it was published, and none that nobody has published", async () => {
-    for (const asked of ["", "?draft=true"]) {
-      const { body } = await ask(`crafts${asked}`)
-      expect(body.docs, asked).toMatchObject([{ title: "Kantha", slug: "kantha" }])
-      expect(JSON.stringify(body), asked).not.toContain(SECRET)
-    }
+    const { docs: read } = (await ask("crafts")).body
+    expect(read).toMatchObject([{ title: "Kantha", slug: "kantha" }])
+    // Payload answers a question for drafts with nothing, or with what was published.
+    for (const asked of ["crafts?draft=true", `crafts/${read[0].id}?draft=true`])
+      expect(JSON.stringify((await ask(asked)).body), asked).not.toMatch(/Unseen|unseen/)
     const { docs } = await payload.findVersions({ collection: "crafts", depth: 0 })
     expect((await ask("crafts/versions")).status).toBe(403)
     expect((await ask(`crafts/versions/${docs[0]!.id}`)).status).toBe(403)

@@ -360,6 +360,23 @@ describe("the settings of the store's frame", () => {
     const emptied = await readFrame()
     expect(emptied.business).toMatchObject({ blurb: null, gstin: null, legalName: "SPECTRA" })
   })
+
+  // CAT-59
+  it("say the footer's goodbye and its last sentence as they are written, and nothing once they are emptied", async () => {
+    expect(await readFrame()).toMatchObject({
+      signOff: "Phir milenge!",
+      lastSentence: "Prices in rupees.",
+    })
+    const save = (signOff: string, lastSentence: string) =>
+      payload.updateGlobal({ slug: "footer", data: { signOff, lastSentence }, context })
+    await save("Aate rahiye!", "Prices hold till Sunday's end.")
+    expect(await readFrame()).toMatchObject({
+      signOff: "Aate rahiye!",
+      lastSentence: "Prices hold till Sunday’s end.",
+    })
+    await save("", " ")
+    expect(await readFrame()).toMatchObject({ signOff: null, lastSentence: null })
+  })
 })
 
 it("the WhatsApp number is one that a chat opens with, or none", async () => {

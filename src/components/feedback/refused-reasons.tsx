@@ -21,8 +21,9 @@ type Reason = { path: string; message: string }
  * came just after the refusal, it wiped the reasons, and nothing on the form said what was wrong. After the
  * next change the form asks for the checks as well, so from there on its answers are the ones to show.
  *
- * It also says which state the form holds, for the presses beside it (lib/panel-line.ts), and keeps Save pressable after a save that no field was the reason of: the session had ended, or the store
- * wasn't reached. Payload greys it until something on the form changes, and there is nothing to change.
+ * It also says which state the form holds, for the presses beside it (lib/panel-line.ts), and keeps Save
+ * pressable after a save that no field was the reason of: the session had ended, or the store wasn't reached.
+ * Payload greys it until something on the form changes, and there is nothing to change.
  */
 export function RefusedReasons() {
   // Not useAllFormFields(), whose fields come a render later than whether the save was refused.
