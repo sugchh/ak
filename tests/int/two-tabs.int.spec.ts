@@ -1,4 +1,4 @@
-import type { Payload } from "payload"
+import type { Payload, TypedUser, Where } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
@@ -34,6 +34,7 @@ type Form = Readonly<{
 const PAGE = { title: "Care", hero: { type: "none" }, layout: [{ blockType: "content" }] }
 const CRAFT = { title: "Kantha", place: "Birbhum", summary: "Stitches." }
 const DIARY = { title: "Diary", plural: "diaries" }
+const MATERIAL = (letters: string) => ({ title: `Material ${letters}` })
 let count = 0
 const made = (list: string, dataOf: (letters: string) => object) => async () => {
   // No two of them may share an address, a word or a code.
@@ -228,6 +229,64 @@ it("a bulk edit and a save of one of them at the same moment are both kept", asy
     expect(await read(counted, "inventory"), `round ${round}`).toBe(round)
     for (const address of addresses) expect(await read(address, "hsCode")).toBe(`69${round}`)
   }
+})
+
+describe("a change to many documents that is still at work", () => {
+  /** Changes all of a list that this person may change, or one of it, and isn't done with it while `meanwhile` runs. */
+  async function whileChanging(
+    asked: { collection: "carts" | "addresses" | "materials"; data: object; where: Where },
+    user: TypedUser | null,
+    meanwhile: (ids: number[]) => Promise<void>
+  ) {
+    const transactionID = (await payload.db.beginTransaction())!
+    try {
+      const req = { transactionID, context, ...(user && { user }) }
+      const { docs } = await payload.update({ ...asked, overrideAccess: !user, req })
+      await meanwhile(docs.map(({ id }) => id))
+    } finally {
+      await payload.db.rollbackTransaction(transactionID)
+    }
+  }
+
+  it("holds up a save of anything in the list, where it is by somebody who may change all of it", async () => {
+    const [clay, mud] = [await made("materials", MATERIAL)(), await made("materials", MATERIAL)()]
+    const id = Number(clay.split("/")[1])
+    const asked = {
+      collection: "materials",
+      data: { title: "Clay" },
+      where: { id: { equals: id } },
+    }
+    await whileChanging({ ...asked, collection: "materials" }, null, async (ids) => {
+      expect(ids).toEqual([id])
+      expect((await save(mud, undefined, { title: "Mud" })).status).toBe(409)
+    })
+    expect((await save(mud, undefined, { title: "Mud" })).status).toBe(200)
+  })
+
+  // They make as many as they like, and would hold up everybody's for as long as it takes to change all of theirs.
+  it.each([
+    ["carts", { currency: "INR" }],
+    ["addresses", { country: "IN" }],
+  ] as const)("holds up nobody else's %s, where it is of a shopper's own", async (list, data) => {
+    const shopper = async (name: string) => {
+      const login = { email: `${name}-${list}@artisankatha.test`, password: "not-for-production" }
+      const made = await payload.create({ collection: "users", data: login })
+      const user: TypedUser = { ...made, collection: "users" }
+      const { token: own } = (await call(POST, "users/login", { body: login })).body
+      const { body } = await call(POST, list, { body: { ...data, customer: made.id }, token: own })
+      return { user, token: own, id: Number(body.doc.id) }
+    }
+    const [asha, bina] = [await shopper("asha"), await shopper("bina")]
+    const asked = { collection: list, data, where: { id: { exists: true } } }
+    await whileChanging(asked, asha.user, async (ids) => {
+      expect(ids).toEqual([asha.id])
+      const { status, body } = await call(PATCH, `${list}/${bina.id}`, {
+        body: data,
+        token: bina.token,
+      })
+      expect(status, JSON.stringify(body)).toBe(200)
+    })
+  })
 })
 
 // The list of products saves it by an address of its own, which takes the same turn.

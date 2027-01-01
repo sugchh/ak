@@ -21,12 +21,15 @@ const refusal = (words: string) => new APIError(words, 409, null, true)
  * the database, so nobody waits who may not save at all: Payload refuses them next.
  */
 const waitForTurn: CollectionBeforeOperationHook = async ({ args, collection, req }) => {
-  // A change says what to save, and names the one document or what to find the many by.
+  // A change says what to save, and names the one document or what to find the many by. The store's own code gives both
+  // names, and only one of them has something.
   if (!("data" in args) || !("id" in args || "where" in args)) return
   const { data, overrideAccess }: { data?: unknown; overrideAccess?: boolean | undefined } = args
-  if (!overrideAccess && !(await collection.access.update({ data, req }))) return
-  if ("id" in args) await waitForDocument(req, collection.slug, args.id)
-  else if ("where" in args) await waitForList(req, collection.slug)
+  const may = overrideAccess || (await collection.access.update({ data, req }))
+  if (!may) return
+  if ("id" in args && args.id !== undefined) await waitForDocument(req, collection.slug, args.id)
+  // Whoever may change their own alone, such as a shopper their carts, would hold up everybody else's.
+  else if ("where" in args && may === true) await waitForList(req, collection.slug)
 }
 const waitForTurnOfSetting: GlobalBeforeOperationHook = async (asked) => {
   const { global, operation, overrideAccess, req } = asked
