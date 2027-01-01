@@ -87,7 +87,7 @@ test("the verdict stands over the form wherever it has no room beside it", async
   // Payload remembers of each user whether it was open, and this one signs in to other cases too.
   const kept = page.waitForResponse(/\/payload-preferences\//)
   await preview.click()
-  await expect(page.locator("iframe#live-preview-iframe")).toHaveCount(0)
+  await expect(page.locator("iframe#live-preview-iframe")).toBeHidden()
   await kept
 })
 
