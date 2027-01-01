@@ -228,7 +228,14 @@ test("a word for SKUs that another craft has is refused in a draft too, under it
   const { id } = await saved(page, "crafts?draft=true", { title: `Later ${name}` })
   await openForm(page, `collections/crafts/${id}`)
   const letter = page.locator("input#field-skuWord")
+  const answerTo = (method: string) =>
+    page.waitForResponse((answer) => answer.request().method() === method)
+  const refusal = answerTo("PATCH")
   await letter.fill(`w${letters}`)
+  expect((await refusal).status()).toBe(400)
+  // The form asks the store about itself a moment later, and that answer knows of no reason. Here it has been taken in.
+  await answerTo("POST")
+  await page.waitForTimeout(500)
   const field = page.locator(".field-type.text").filter({ has: letter })
   const says = field.getByText(`“Owner ${name}” has this word already. Type another.`)
   await expect(says).toBeVisible()
