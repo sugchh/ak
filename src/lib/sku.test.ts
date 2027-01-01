@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { nextSku, skuProblem } from "./sku"
+import { nextSku, skuProblem, skuStart } from "./sku"
 
 // From the old store's test of the same name.
 
@@ -23,6 +23,17 @@ it("it starts with the product's own craft and item type, once both are known", 
   expect(skuProblem("KANTHA-SAR-001", "KANTHA-SAR")).toBeNull()
   expect(skuProblem("KANTHA-SAR-001", "KANTHA-DIA")).toBe("misplaced")
   expect(skuProblem("KANTHA-SAR-001", "KANTH-SAR")).toBe("misplaced")
+})
+
+it("what it starts with is known once the craft has its word and the item type its code", () => {
+  expect(skuStart({ skuWord: "KANTHA" }, { skuCode: "SAR" })).toBe("KANTHA-SAR")
+  // A craft saves itself as a draft from its first letters on, and a copy of either has neither.
+  for (const none of [null, undefined, "", " "]) {
+    expect(skuStart({ skuWord: none }, { skuCode: "SAR" })).toBeNull()
+    expect(skuStart({ skuWord: "KANTHA" }, { skuCode: none })).toBeNull()
+  }
+  expect(skuStart(null, { skuCode: "SAR" })).toBeNull()
+  expect(skuStart({ skuWord: "KANTHA" }, null)).toBeNull()
 })
 
 it("none is missing, whatever else is known", () => {

@@ -191,7 +191,9 @@ const nameOf = ({ options, title, id }: Variant) => {
 function judgeSold(product: Product): Finding[] {
   const { craft, itemType, enableVariants, stockNature } = product
   const isSingle = stockNature === "one_of_a_kind"
-  const start = skuStart(isRead(craft) ? craft : null, isRead(itemType) ? itemType : null)
+  // A draft's word may change until it is published, and the craft is asked for by itself then.
+  const isChosen = isRead(craft) && choiceProblem(craft) === null
+  const start = skuStart(isChosen ? craft : null, isRead(itemType) ? itemType : null)
   const judge = (
     { needs }: ReturnType<typeof formOf>,
     { inventory, priceInINR, sku }: Pick<Partial<Product>, "inventory" | "priceInINR" | "sku">

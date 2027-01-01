@@ -94,6 +94,14 @@ describe("what a shopper has to see", () => {
     const draft = { ...(whole.craft as Craft), _status: "draft" as const }
     expect(needsOf({ craft: draft })).toEqual([["craft", "Kantha isn’t published"]])
   })
+
+  it("doesn't hold a SKU to the word of a craft that is a draft, which may still change", () => {
+    const craft = { ...(whole.craft as Craft), _status: "draft" as const }
+    for (const skuWord of ["", "KANTHAWORK"])
+      expect(needsOf({ craft: { ...craft, skuWord } })).toEqual([
+        ["craft", "Kantha isn’t published"],
+      ])
+  })
 })
 
 // CAT-8

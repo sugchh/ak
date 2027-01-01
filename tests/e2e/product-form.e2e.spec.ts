@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
-import { openForm, ownCode, saved } from "./panel"
+import { openForm, ownCode, saved, success } from "./panel"
 
 // How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
 // CAT-27, CAT-28, CAT-52 and CAT-53). Each case has products of its own.
@@ -157,6 +157,35 @@ test("a new option has the next SKU of its product's craft and item type, and as
   await expect(drawer.locator("input#field-sku")).toHaveValue(`${start}-001`)
   await page.keyboard.press("Escape")
   await expect(drawer).toHaveCount(0)
+})
+
+// CAT-15 and CAT-19: a craft saves itself as a draft after the first letters of its name, before it has its word.
+test("a craft that is made over the product's form gives the product its SKU, once it has its word", async ({
+  page,
+}) => {
+  const { names, start } = await lists(page)
+  const [name, code] = [word(), ownCode()]
+  await openForm(page, "collections/products/create")
+  await title(page).fill(`Of a new craft ${name}`)
+  await choose(page, "itemType", names.itemType)
+  await page
+    .locator("#field-craft")
+    .getByRole("button", { name: /Add new/i })
+    .click()
+  const drawer = page.locator("dialog.doc-drawer")
+  await drawer.locator("input#field-title").fill(`New craft ${name}`)
+  await expect(page.locator("#field-craft")).toContainText(`New craft ${name}`)
+  await drawer.locator("input#field-skuWord").fill(`n${code}`)
+  await drawer.locator("input#field-place").fill("Birbhum")
+  await drawer.locator("textarea#field-summary").fill("One.")
+  await drawer.locator("#action-save").click()
+  await expect(success(page)).toBeVisible()
+  await expect(sku(page)).toHaveValue("")
+  await drawer.getByRole("button", { name: "Close", exact: true }).first().click()
+  await expect(drawer).toHaveCount(0)
+  await expect(sku(page)).toHaveValue(`N${code}-${start.split("-")[1]}-001`)
+  await publish(page)
+  await expect(page.getByText(/^Saved, but shoppers can’t see/)).toBeVisible()
 })
 
 // CAT-52

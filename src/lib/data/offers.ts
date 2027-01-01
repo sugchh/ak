@@ -21,7 +21,7 @@ export type Known = Readonly<{
 /** What the store offers in the place of what somebody has yet to type: null where too little is known. */
 export type Offer = Readonly<{ start: string | null; sku: string | null; address: string | null }>
 
-/** A craft or an item type, as its own form has it, or null. */
+/** A craft or an item type as its own form has it, which may be a draft that is newer than what shoppers see; or null. */
 const chosen = <List extends "crafts" | "itemTypes">(
   req: PayloadRequest,
   collection: List,
@@ -29,7 +29,7 @@ const chosen = <List extends "crafts" | "itemTypes">(
 ) =>
   id === undefined
     ? null
-    : req.payload.findByID({ collection, id, depth: 0, disableErrors: true, req })
+    : req.payload.findByID({ collection, id, depth: 0, disableErrors: true, draft: true, req })
 
 const listsOf = async (req: PayloadRequest, { craft, itemType }: Known) => ({
   craft: await chosen(req, "crafts", craft),

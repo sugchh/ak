@@ -47,7 +47,7 @@ const offered = async (asked: Asked) => {
   const query = new URLSearchParams(Object.entries(asked).map(([name, of]) => [name, String(of)]))
   const { status, body } = await call(GET, `products/offer?${query.toString()}`, { token })
   expect(status, JSON.stringify(body)).toBe(200)
-  return body as { sku: string | null; address: string | null }
+  return body as { start: string | null; sku: string | null; address: string | null }
 }
 const create = (title: string, more: object = {}) =>
   payload.create({ collection: "products", data: productCalled(title, more), context })
@@ -73,6 +73,29 @@ describe("a SKU", () => {
     expect(await offered(kantha)).toMatchObject({ sku: "KANTHA-SAR-010" })
     await payload.delete({ collection: "products", id: binned.id, trash: true, context })
     expect(await offered(kantha)).toMatchObject({ sku: "KANTHA-SAR-009" })
+  })
+
+  it("waits for the word of a craft that is still being written, and takes its newest one", async () => {
+    // The craft's own form, opened over the product's, saves itself after the first letters of its name.
+    const form = (body: object) => ({ body: { ...body, _status: "draft" }, token })
+    const { body } = await call(POST, "crafts?draft=true", form({ title: "Sab" }))
+    const craft: number = body.doc.id
+    const { itemType } = kantha
+    expect(await offered({ craft, itemType })).toMatchObject({ start: null, sku: null })
+    const words = { title: "Sabai weaving", skuWord: "SABAI" }
+    await call(PATCH, `crafts/${craft}?draft=true`, form(words))
+    const asked = { craft, itemType, title: "Grey owls" }
+    expect(await offered(asked)).toMatchObject({ start: "SABAI-SAR", sku: "SABAI-SAR-001" })
+    await create("Grey owls", { slug: "grey-owls", sku: null })
+    expect(await offered(asked)).toMatchObject({ address: "grey-owls-sabai-weaving" })
+    // The verdict asks for the craft to be published, and says nothing of a word that isn't there.
+    const sku = "SABAI-SAR-001"
+    const { id } = await create("Sabai saree", { craft, itemType, sku })
+    const { body: told } = await call(GET, `products/${id}/verdict`, { token })
+    const says = (label: string) =>
+      told.needs.find((each: { label: string }) => each.label === label)?.says
+    expect(says("Craft")).toMatch(/isn’t published$/)
+    expect(says("SKU")).toBeUndefined()
   })
 
   it("is offered for an option by its product, past the numbers of the other options", async () => {

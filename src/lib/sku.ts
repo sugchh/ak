@@ -18,11 +18,19 @@ export function skuProblem(
   return start === null || sku.startsWith(`${start}-`) ? null : "misplaced"
 }
 
-/** What every SKU of a craft and an item type starts with, or null while one of the two isn't chosen. */
-export const skuStart = (
-  craft: Readonly<{ skuWord: string }> | null,
-  itemType: Readonly<{ skuCode: string }> | null
-) => (craft && itemType ? `${craft.skuWord}-${itemType.skuCode}` : null)
+type Word = string | null | undefined
+
+/**
+ * What every SKU of a craft and an item type starts with, or null while one of the two isn't chosen, or has no word or
+ * code yet: a craft that is a draft may lack its own, and so does a copy of either.
+ */
+export function skuStart(
+  craft: Readonly<{ skuWord?: Word }> | null,
+  itemType: Readonly<{ skuCode?: Word }> | null
+): string | null {
+  const [word, code] = [craft?.skuWord?.trim(), itemType?.skuCode?.trim()]
+  return word && code ? `${word}-${code}` : null
+}
 
 const LAST = 999
 
