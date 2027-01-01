@@ -1,4 +1,4 @@
-import { IS_HEIC, LIMITS, TYPES } from "./limits"
+import { IS_HEIC, LIMITS, MOST, TYPES } from "./limits"
 
 type Chosen = Readonly<Pick<File, "name" | "size" | "type">>
 
@@ -16,8 +16,8 @@ export function problemWith(files: readonly Chosen[]): string | null {
   if (other) return `${other.name} is no JPEG, PNG or WebP photograph.`
   const large = files.find(({ size }) => size > LIMITS.bytes)
   if (large)
-    return `${large.name} is larger than 10 MB. Save a smaller copy of it, then add that one.`
+    return `${large.name} is larger than ${MOST}. Save a smaller copy of it, then add that one.`
   if (files.length > LIMITS.atATime)
-    return `You chose ${files.length} photographs, and 12 can be added at a time. Choose 12 or fewer, then add the others.`
+    return `You chose ${files.length} photographs, and ${LIMITS.atATime} can be added at a time. Choose ${LIMITS.atATime} or fewer, then add the others.`
   return null
 }

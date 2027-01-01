@@ -27,17 +27,19 @@ export const LIMITS = {
 export const IS_HEIC =
   "is a HEIC, which browsers can’t show. On the iPhone, set Settings, Camera, Formats to Most Compatible, or share the photograph as a JPEG."
 
+/** What the store owner reads of them. */
+export const MOST = `${LIMITS.bytes / MB} MB`
+
 /** What the store owner reads when a photograph is refused. */
 export const WORDS = {
-  tooLarge: "A photograph can be 10 MB at most. Save a smaller copy of it, then add that one.",
-  tooMany: "You can add 12 photographs at a time. Add the others once these are there.",
+  tooLarge: `A photograph can be ${MOST} at most. Save a smaller copy of it, then add that one.`,
+  tooMany: `You can add ${LIMITS.atATime} photographs at a time. Add the others once these are there.`,
   empty: "This file is empty. Choose the photograph again.",
-  heic: "This photograph is a HEIC, which browsers can’t show. On the iPhone, set Settings, Camera, Formats to Most Compatible, or share the photograph as a JPEG.",
+  heic: `This photograph ${IS_HEIC}`,
   otherKind: "This file is no JPEG, PNG or WebP photograph, whatever its name says.",
   unreadable:
     "This photograph can’t be opened: its file is damaged. Save it again, then add that one.",
-  tooSlow:
-    "This photograph took longer than 15 seconds to open, so it wasn’t added. Save it again as an ordinary JPEG, then add that one.",
+  tooSlow: `This photograph took longer than ${LIMITS.seconds} seconds to open, so it wasn’t added. Save it again as an ordinary JPEG, then add that one.`,
   tooWide: (width: number, height: number) =>
     `This photograph is ${inDigits(width)} by ${inDigits(height)} pixels. It can be ${inDigits(LIMITS.side)} on a side at most, and ${LIMITS.pixels / 1_000_000} megapixels in all. Save a smaller copy of it, then add that one.`,
 } as const
