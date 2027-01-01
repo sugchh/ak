@@ -21,8 +21,8 @@ import { useWhyNot, WhyNot } from "./why-not"
 import "./product-form.css"
 
 // What the store suggests under a field of a product's form, before anything is saved: the next SKU of the craft and the
-// item type (CAT-19), and an address that no other product has (CAT-24). Such an offer goes into its field by itself while
-// nobody has typed there, and waits under it otherwise.
+// item type (CAT-19), and an address that no other product has (CAT-24). Such an offer goes into its field by itself
+// while nobody has typed there, and waits under it otherwise.
 
 const isTextOrNull = (value: unknown) => value === null || typeof value === "string"
 const isSuggestion = (value: unknown): value is Suggestion =>
