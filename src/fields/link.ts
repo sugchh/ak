@@ -97,6 +97,8 @@ export const link: LinkType = ({
       admin: {
         condition: (_, siblingData) => siblingData?.["type"] === "reference",
       },
+      // The check of a page that is published finds it by this (plugins/wholeToPublish.ts).
+      custom: { isLink: true },
       label: "Document to link to",
       maxDepth: 1,
       relationTo,

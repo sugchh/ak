@@ -1,4 +1,4 @@
-import type { Payload } from "payload"
+import type { Asking } from "./answered"
 
 /** The lists whose documents may move, each with the folder of their addresses. */
 const FOLDERS = { products: "/products" } as const
@@ -11,8 +11,11 @@ export const addressIn = (list: Moving, name: string) => `${FOLDERS[list]}/${nam
  * Where a shopper finds today what was once published at this address, or null. Nothing is said of a document that no
  * shopper may see. Whoever asks has looked for a document at the address itself first, since a later one may have it.
  */
-export async function addressNow(payload: Payload, address: string): Promise<string | null> {
-  const first = { depth: 0, limit: 1, pagination: false } as const
+export async function addressNow(
+  { payload, req }: Asking,
+  address: string
+): Promise<string | null> {
+  const first = { depth: 0, limit: 1, pagination: false, ...(req && { req }) } as const
   const { docs: kept } = await payload.find({
     collection: "oldAddresses",
     where: { address: { equals: address } },

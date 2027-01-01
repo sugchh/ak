@@ -42,7 +42,13 @@ export const Crafts: CollectionConfig = {
     useAsTitle: "title",
   },
   fields: [
-    { name: "title", type: "text", label: "Name", required: true },
+    {
+      name: "title",
+      type: "text",
+      label: "Name",
+      custom: { isHeading: true },
+      required: true,
+    },
     {
       name: "spellings",
       type: "text",

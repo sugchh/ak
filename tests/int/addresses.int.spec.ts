@@ -15,7 +15,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 
 let payload: Payload
 let owner: Awaited<ReturnType<typeof openStore>>
-const at = (name: string) => addressNow(payload, `/products/${name}`)
+const at = (name: string) => addressNow({ payload }, `/products/${name}`)
 
 beforeAll(async () => {
   owner = await openStore()

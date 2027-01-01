@@ -17,6 +17,7 @@ import { inRupeesPlugin } from "./inRupees"
 import { keepReasonsPlugin } from "./keepReasons"
 import { recordChangesPlugin } from "./recordChanges"
 import { refuseOldTabPlugin } from "./refuseOldTab"
+import { wholeToPublishPlugin } from "./wholeToPublish"
 import { withoutNulPlugin } from "./withoutNul"
 
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
@@ -82,6 +83,7 @@ export const plugins: Plugin[] = [
     generateTitle,
     generateURL,
   }),
+  wholeToPublishPlugin,
   keepReasonsPlugin,
   refuseOldTabPlugin,
   withoutNulPlugin,

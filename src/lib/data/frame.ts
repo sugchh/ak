@@ -1,15 +1,16 @@
 import configPromise from "@payload-config"
-import { getPayload, type Payload } from "payload"
+import { getPayload } from "payload"
 import { cache } from "react"
 
 import type { NavItem } from "@/components/layout/navigation"
 import { HERE } from "@/lib/address"
 import { curly } from "@/lib/curly"
 import { addressOfLink } from "@/lib/link-address"
-import { OWN_LINKS, OWN_PAGES, WRITTEN_PAGES } from "@/lib/own-pages"
+import { OWN_LINKS } from "@/lib/own-pages"
 import { inSmallLetters } from "@/lib/small-letters"
 import type { Header } from "@/payload-types"
 
+import { pagesAmong } from "./answered"
 import { forSaleBy } from "./for-sale"
 
 // What the store's frame shows around each page: the links and the words that the store owner edits in
@@ -36,38 +37,6 @@ function hrefOf(address: string): NavItem["href"] {
 }
 
 const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : (href.pathname ?? null))
-
-/** The names among these that a list has a page of its own for, such as each product that is published. */
-async function namesIn(payload: Payload, collection: "pages" | "products", names: string[]) {
-  const { docs } = await payload.find({
-    collection,
-    depth: 0,
-    overrideAccess: false,
-    pagination: false,
-    select: { slug: true },
-    where: { slug: { in: names } },
-  })
-  return docs.map(({ slug }) => slug)
-}
-
-/**
- * The paths among these that a page answers. A link follows a page, a product, a category, a craft and an item
- * type as each is published, moved, sold out or taken away in the admin panel (hooks/redrawFrame.ts). An order
- * takes stock off with no hook of Payload's, so after one a link follows within the day that a page is kept.
- */
-async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string>> {
-  const written = paths.filter((path) => WRITTEN_PAGES.has(path)).map((path) => path.slice(1))
-  const sold = paths.flatMap((path) => /^\/products\/([^/]+)$/.exec(path)?.[1] ?? [])
-  const [pages, products] = await Promise.all([
-    namesIn(payload, "pages", written),
-    namesIn(payload, "products", sold),
-  ])
-  return new Set([
-    ...paths.filter((path) => OWN_PAGES.has(path) || path.startsWith("/api/media/file/")),
-    ...pages.map((name) => `/${name}`),
-    ...products.map((name) => `/products/${name}`),
-  ])
-}
 
 type Lists = NonNullable<FrameLink["reference"]>["relationTo"]
 /** What has a product for sale in each list that a link may lead to, by its number. A page needs none. */
@@ -126,7 +95,7 @@ export const readFrame = cache(async () => {
 
   const all = [links, menu, menuHelp, legal, ...columns.map((column) => column.links)].flat()
   const paths = all.flatMap(({ item }) => pathOf(item) ?? [])
-  const answered = await pagesAmong(payload, [...new Set([...paths, ...OWN_LINKS])])
+  const answered = await pagesAmong({ payload }, [...new Set([...paths, ...OWN_LINKS])])
   const shown = <Row extends { item: NavItem }>(rows: Row[]): Row[] =>
     rows.filter(({ item }) => answered.has(pathOf(item) ?? "") || pathOf(item) === null)
   const itemsShown = (rows: { item: NavItem }[]) => shown(rows).map(({ item }) => item)

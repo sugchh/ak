@@ -80,7 +80,8 @@ export default buildConfig({
                 name: "url",
                 type: "text",
                 admin: {
-                  condition: ({ linkType }) => linkType !== "internal",
+                  // What stands beside it, since the first is the whole page's.
+                  condition: (_, { linkType } = {}) => linkType !== "internal",
                 },
                 label: ({ t }) => t("fields:enterURL"),
                 required: true,

@@ -57,6 +57,7 @@ export const Pages: CollectionConfig = {
     {
       name: "title",
       type: "text",
+      custom: { isHeading: true },
       admin: {
         description:
           "The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.",
