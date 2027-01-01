@@ -65,6 +65,21 @@ it("a parcel is weighed in grams, and every size is in centimetres", () => {
   expect(numbers(sizes)).toEqual(["In cm"])
 })
 
+// GLOSSARY.md, Option: "variant" is the shop plugin's word, and stays in the code.
+it("the store owner reads of options, and of no variant, in a product's form and in the list of them", () => {
+  const ofOptions = all(products.fields).filter(
+    (field) => "name" in field && /variant/i.test(field.name)
+  )
+  expect(ofOptions.map(label)).toEqual([
+    "Which option it shows",
+    "Sold as options",
+    "What its options differ in",
+    "Options",
+  ])
+  const { labels } = collections.find(({ slug }) => slug === "variants")!
+  expect(labels).toEqual({ singular: "Option", plural: "Options" })
+})
+
 // CAT-28. Ticket #20 adds the rest of the 73.
 it("no small batch of the sample data is a single piece", () => {
   for (const { title, stockNature, inventory } of PRODUCTS)

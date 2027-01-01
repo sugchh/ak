@@ -185,7 +185,7 @@ test("an option is named by its value, and mended in the drawer that a press ope
   for (const option of options)
     await expect(await page.request.delete(`/api/variants/${option}`)).toBeOK()
   await page.evaluate(() => window.dispatchEvent(new Event("focus")))
-  await expect(panel.getByRole("button", { name: "Available variants: missing" })).toBeVisible()
+  await expect(panel.getByRole("button", { name: "Options: missing" })).toBeVisible()
 })
 
 // CAT-9

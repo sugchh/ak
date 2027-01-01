@@ -82,9 +82,20 @@ export const stock: Field[] = [
   },
 ]
 
-const OPTIONS = ["enableVariants", "variantTypes", "variants"]
-/** The shop plugin's fields that make the options of a product, apart from its others. */
-export const withoutOptions = (fields: Field[]) => {
-  const isOfOptions = (field: Field) => "name" in field && OPTIONS.includes(field.name)
-  return { options: fields.filter(isOfOptions), others: fields.filter((one) => !isOfOptions(one)) }
+/** What the store owner calls the shop plugin's fields that make the options of a product. */
+const OPTIONS = new Map([
+  ["enableVariants", "Sold as options"],
+  ["variantTypes", "What its options differ in"],
+  ["variants", "Options"],
+])
+/** Those fields, apart from its others. */
+export function withoutOptions(fields: Field[]) {
+  const labelOf = (field: Field) => ("name" in field ? OPTIONS.get(field.name) : undefined)
+  return {
+    options: fields.flatMap((field) => {
+      const label = labelOf(field)
+      return label === undefined ? [] : [{ ...field, label }]
+    }),
+    others: fields.filter((field) => labelOf(field) === undefined),
+  }
 }

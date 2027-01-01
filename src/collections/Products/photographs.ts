@@ -60,6 +60,7 @@ export const photographs: Field = {
     {
       name: "variantOption",
       type: "relationship",
+      label: "Which option it shows",
       relationTo: "variantOptions",
       admin: {
         condition: (data: Partial<Product> | undefined) =>

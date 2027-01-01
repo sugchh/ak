@@ -23,13 +23,13 @@ import { saveCount, withCountInList } from "./count"
 import { facts } from "./facts"
 import { findByOptionsSku } from "./find-by-sku"
 import { lists } from "./lists"
+import { mainPhotograph } from "./main-photograph"
 import { offer } from "./offer"
 import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { sku } from "./sku"
 import { hasOptions, inHalf, stock, withoutOptions } from "./stock"
-import { thumbnail } from "./thumbnail"
 import {
   optionEndpoints,
   productEndpoints,
@@ -63,6 +63,7 @@ const withProductsOwn = (
 /** The options of a product, each with a price, a count and a SKU of its own. */
 export const VariantsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
+  labels: { singular: "Option", plural: "Options" },
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
@@ -117,7 +118,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     },
     defaultColumns: [
       "title",
-      "thumbnail",
+      "mainPhotograph",
       "sku",
       "itemType",
       PRICE,
@@ -158,7 +159,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   // stands under the photographs, which grow (CAT-16).
   fields: [
     title,
-    thumbnail,
+    mainPhotograph,
     verdict,
     ...lists,
     beside(ofNoOption(sku)),
