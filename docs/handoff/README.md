@@ -30,7 +30,7 @@ Each is built as said here, and easy to change.
 - With JavaScript off, the drawn sheet comes first and the page's own words stay after it.
 - On a laptop, the offline message, the page that couldn't load at all and the sheet for JavaScript off follow their nearest drawings, since they have none of their own.
 - "Try again" on an error page is wider than drawn on a laptop, so that it keeps its width while it says "Trying again".
-- A one-of-a-kind product says "One of a kind. The piece in the photos is the one you get." beside its price, the old store's words. No drawing has them.
+- An assorted design with more than five left says "In stock" under its tag, as a small batch does beside its price. The drawings have it with three left.
 - A product's page says "Kantha from Birbhum, West Bengal", as PRD-35 has it, where the drawings say "Kantha, a craft of Birbhum".
 - From 768 to 1,023 px, About's photographs are as wide as the page's column. They have no drawing there.
 - The space over the footer is each page's own, as drawn: 72 px on About, and 48 px below 1,024 px.

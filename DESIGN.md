@@ -253,22 +253,22 @@ components:
     padding: "0px 8px"
     height: "{spacing.6}"
   badge-one-of-a-kind:
+    backgroundColor: "{colors.cotton}"
+    textColor: "{colors.rani}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: "0px 8px"
+    height: "{spacing.6}"
+  badge-assorted:
     backgroundColor: "{colors.neem-soft}"
     textColor: "{colors.neem}"
     typography: "{typography.label}"
     rounded: "{rounded.sm}"
     padding: "0px 8px"
     height: "{spacing.6}"
-  badge-assorted:
-    backgroundColor: "{colors.cotton}"
-    textColor: "{colors.kajal}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "0px 8px"
-    height: "{spacing.6}"
   badge-made-to-order:
-    backgroundColor: "{colors.cotton}"
-    textColor: "{colors.neem}"
+    backgroundColor: "{colors.rani}"
+    textColor: "{colors.cotton}"
     typography: "{typography.label}"
     rounded: "{rounded.sm}"
     padding: "0px 8px"
@@ -528,7 +528,7 @@ The stall's character is not spent on one big band; it is in a few loud things p
 
 - Sheets of cotton on a ground of cloth, with khadi for the footer and photo wells; the photographs carry the colour.
 - Haldi fills the one action in a view, the mark and the sticker, with kajal words; it never writes.
-- Neem for links and what is fine; rani for the last-few dot and errors, and nothing else.
+- Neem for links and what is fine; rani for the last-few dot, two badges and errors, and nothing else.
 - Kajal for every word and icon; no white anywhere, and true black only as a photograph's hairline.
 - Bricolage Grotesque for every word, from the shop sign to the small print; one Kalam chalk aside a page; no serif.
 - Corners soften as things grow (8 to 24px); everything pressed is a pill.
@@ -551,7 +551,7 @@ Eleven colours from a village market at nine in the morning, plus sutli for the 
 
 ### Tertiary
 
-- **Garland pink** (`rani`, #C7336A): two things only. The last-few dot beside a count, and errors: the message under a field, an invalid field's edge, the error summary's edge and icon. Rani text sits on cotton at 14px 700 or larger, and nowhere else.
+- **Garland pink** (`rani`, #C7336A): three things only. The last-few dot beside a count; two badges, the words and the edge of One of a kind and the fill of Made to order; and errors: the message under a field, an invalid field's edge, the error summary's edge and icon. Rani text sits on cotton at 14px 700 or larger, and in that badge's 12px capitals, and nowhere else.
 
 ### Neutral
 
@@ -568,7 +568,7 @@ Eleven colours from a village market at nine in the morning, plus sutli for the 
 
 - **The chosen wash** (`wash`, #FEF5E0): what a shopper chose, and the page shown in a side menu. A chosen card has a kajal edge besides. What is only under a pointer never has it.
 - **Turmeric water** (`haldi-soft`, #FCE7B8): a heads-up, and a filter that is on. The selected filter pill and sort row, the shopper's term in a search's heading, the free-delivery band while it names what is left, the hold bar, warning notices and the pause notice, a delivery answer without cash on delivery, text selection, and the focus halo. The toast's Undo is the one place it is text, on kajal.
-- **Neem leaves in water** (`neem-soft`, #E3ECDF): it worked. A passed delivery check, the free-delivery band once delivery is free, an order placed, success notices, the "One of a kind" badge and fact tag.
+- **Neem leaves in water** (`neem-soft`, #E3ECDF): it worked. A passed delivery check, the free-delivery band once delivery is free, an order placed, success notices, the "Assorted design" badge and the "One of a kind" fact tag.
 - **A pink garland's shadow** (`rani-soft`, #FBE3EA): fix this. The ground of an invalid field, of an error notice and of a delivery answer that cannot reach the PIN, and the failure icon on the kajal toast.
 
 ### Named Rules
@@ -577,7 +577,7 @@ Eleven colours from a village market at nine in the morning, plus sutli for the 
 
 **The One Haldi Rule.** One haldi button a view. The bag's count badge and the mark are the brand and the sticker is a label, so none of them competes; every other action in the view is an outline or a link, and a grid of tiles is one link a tile, never a row of haldi buttons.
 
-**The Rani For Two Rule.** Rani marks the last-few dot and errors. A pause, a heads-up, "New in", a chalk aside or a price is never rani, and rani text never sits on khadi, rani-soft or haldi-soft (each below 4.5:1).
+**The Rani For Three Rule.** Rani marks the last-few dot, the badges One of a kind and Made to order, and errors. A pause, a heads-up, "New in", a chalk aside or a price is never rani, and rani text never sits on khadi, rani-soft or haldi-soft (each below 4.5:1).
 
 **The Kohl Not Black Rule.** Kajal stands in for black and cotton for white. White appears nowhere, and a white drawn on a board is built as cotton. True black appears once, as the hairline inside a photograph's edge at 10 percent, so a pale photograph ends where it ends.
 
@@ -754,8 +754,8 @@ Firm, warm and sentence case; a label is written to fit and wraps rather than ov
 ### Badges
 
 - **Style:** a static label, never a link: at least 24px tall, 8px inline padding, `rounded.sm`, the Label role's 12px capitals, on one line, text only; it wraps onto a second line only where the card is narrower than its words, and with the text enlarged a word wider than the card breaks inside it.
-- **Looks, in priority order** (the leftmost that applies wins): Sold out (cotton, a 1.5px kajal edge, kajal words); Temporarily reserved (haldi-soft, kajal); One of a kind (neem-soft, neem); Assorted design (cotton, a 1.5px jute edge, kajal); Made to order (cotton, a 1.5px neem edge, neem). No badge says when a piece arrived.
-- **Placement:** at most one a card, in the card's first line under the photograph, in a slot the server renders so a late badge never shifts the page. Never on the photograph; a piece's own page writes the facts out instead. Every word comes from the store's data, never "Bestseller", "Selling fast", "% off" or a countdown.
+- **Looks, in priority order** (the leftmost that applies wins): Sold out (cotton, a 1.5px kajal edge, kajal words); Reserved (haldi-soft, kajal); One of a kind (cotton, a 1.5px rani edge, rani words); Assorted design (neem-soft, neem); Made to order (rani, cotton words). One without an edge has a clear one, which forced colours paint. No badge says when a piece arrived.
+- **Placement:** at most one a card, in the card's first line under the photograph, in a slot the server renders so a late badge never shifts the page. Never on the photograph. A piece's own page has it beside the price (Buy row). Every word comes from the store's data, never "Bestseller", "Selling fast", "% off" or a countdown.
 
 ### Filter pills and fact tags
 
@@ -827,8 +827,8 @@ One component formats every amount in Bricolage 700 with tabular figures. On a p
 
 ### Buy row and buy bar
 
-- **Buy row:** 16px after the price and its tax, or under them where the row has no room, the stock line in a small panel: `rounded.sm`, 4px by 10px, on cloth, or on khadi for a sold piece, with an 8px mark (a neem dot, a rani dot for the last few, a kajal ring for none) 8px before its words in Small 700 ("1 left in this batch"). For a temporarily reserved piece it ends "Checked at 2:34 pm.", then "Check again", a flush neem link that reads the piece afresh where it stands; 12px below, the dispatch line with a 20px icon in the words' colour. A stock nature of the store's own starts that small text with its words; for a made-to-order piece they follow the dispatch line's lead. Then the stepper, a 48px cotton pill in a sutli edge with 44px buttons, which wash khadi under the pointer and under a press, and the count 12px after it ("No more available" at 500 kajal at the most), or "Quantity 1" in Small dust for a made-to-order piece; Add to bag large and full width, led by its 20px bag; the service line 12px under it.
-- **A sold piece's page:** no aside, no buy row: the stock line leads under the provenance line, the muted price at Body 700 12px under it, then a khadi note at 16px with one sentence and a neem link with its arrow to the craft ("10 other Dokra pieces are still in the stall." / "See more Dokra"), then About this piece and its rows in the same column, with "What buyers said" under them when it shows, then Similar pieces. No craft passage.
+- **Buy row:** 16px after the price and its tax, or under them where the row has no room, the stock line: the piece's badge, or for a small batch its count in a small panel, `rounded.sm`, 4px by 10px, on cloth, with an 8px dot (neem, or rani for the last few) 8px before its words in Small 700 ("3 left in this batch"). What goes with a badge stands under that row in Body: "The piece in the photos is the one you get." for One of a kind, and for an assorted design its count in the same panel, then the store owner's note. Each of these lines stands 12px under the one before, and 8px from 1,024px. For a temporarily reserved piece the stock line ends "Checked at 2:34 pm.", then "Check again", a flush neem link that reads the piece afresh where it stands; then, as far below, the dispatch line with a 20px icon in the words' colour. A stock nature of the store's own starts that small text with its words; for a made-to-order piece they follow the dispatch line's lead. Then the stepper, a 48px cotton pill in a sutli edge with 44px buttons, which wash khadi under the pointer and under a press, and the count 12px after it ("No more available" at 500 kajal at the most), or "Quantity 1" in Small dust for a made-to-order piece; Add to bag large and full width, led by its 20px bag; the service line 12px under it.
+- **A sold piece's page:** no aside, no buy row: the muted price at Body 700 under the provenance line with the Sold out badge beside it, then a khadi note at 16px with one sentence and a neem link with its arrow to the craft ("10 other Dokra pieces are still in the stall." / "See more Dokra"), then About this piece and its rows in the same column, with "What buyers said" under them when it shows, then Similar pieces. No craft passage.
 - **Buy bar:** below 768px only, sticky to the foot of the screen on cotton under a 1px jute rule, 12px round its one large button plus the safe-area inset, 76px in all, its own room after the page's end. A line over the button (a made-to-order piece's terms, or the chosen option) stays one line, cut short with an ellipsis when it must be. It reads "Add to bag, ₹3,300", a disabled "Temporarily reserved", or an outline "View bag"; a sold piece has none, and it is unseen while a sheet or dialog is open. On the bag it carries the total, "Total" in Small dust with the amount in Lead 700, over Checkout, 108px in all, and the summary's own Checkout gives way to it. At checkout the same total row sits over "Pay ₹1,349" or "Place order": the form's own Pay block, pinned there below 768px and standing in the page from 768px, so there is one Pay at every width; the hold and terms sentence stays in the page above it.
 - **Hold bar:** while a payment hold runs, a haldi-soft bar across the screen at the very top of checkout, above the header, sticky as the page scrolls while it keeps the lines it is drawn with and the screen is at least 30em tall (so it scrolls with the page at 200% on a phone), with the header's reduced row pinned right under it, which never hides, over a 1px jute rule, with a 20px kajal clock: from 768px one centred line 56px tall, the clock 8px before "We're holding your pieces for 9:42 while you pay" in Body 500 with the count in 700; below it two lines in a bar 72px tall, its room, 12px above and below, the clock centred 12px before "Holding your pieces for 9:42" in Body 700 over "Nobody else can buy them while you pay." in Small. The count ticks every second in tabular figures and never changes colour; a screen reader hears the clock time beside Pay instead ("We're holding your pieces until 2:32 pm."), with the alerts at two minutes and twenty seconds. Its height joins the page's top scroll padding, and the payment window covers it while open.
 - **Bag line:** the photograph in its khadi well, 144 by 180 at 16px from 1,024px and 64 by 80 at 12px below; the name in Body 500 as the way back to the piece, the amount at the right on its baseline with "₹750 each" under it; the craft and district with what's included in Small dust; fact tags; the stock line's mark and lead in Small 700; the returns in Small dust; then the stepper with "1 more available", or "Quantity 1" for a one-of-a-kind or made-to-order piece, and Remove. Lines are rows under 1px jute rules, 32px apart from 1,024px and 24px below, with nothing boxing them.
@@ -969,7 +969,7 @@ An empty state is a panel with a 1px jute edge at `rounded.lg`, 40px padding (24
 ### Do:
 
 - **Do** fill the one action in a view with haldi (`haldi`, #F2B035), and set its words in kajal.
-- **Do** keep rani for the last-few dot and errors.
+- **Do** keep rani for the last-few dot, the badges One of a kind and Made to order, and errors.
 - **Do** put every photograph in a khadi well with its radius (12px on a card, and 10px on a phone's), and keep badges, names, prices and actions below it. The lightbox alone shows a photograph in its own shape, on its near-black ground, with no corner.
 - **Do** edge every control (fields, checkboxes, radios, the stepper, pills and ringed icon buttons) in sutli at 1.5px, and float every drawer, sheet and dialog over the kajal scrim at 42 percent.
 - **Do** lay each job on a sheet of its own, cotton on cloth, and tell its parts apart by space or a quiet rule.
