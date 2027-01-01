@@ -1,4 +1,5 @@
 import type { Payload } from "payload"
+import { mergeListSearchAndWhere } from "payload/shared"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { DELETE, GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
@@ -153,6 +154,38 @@ describe("the day that a product arrived", () => {
 })
 
 // CAT-29
+it("the list of products finds one by a part of its title, its SKU or an option's SKU, the newest first", async () => {
+  const kind = await owner.save("variantTypes", { name: "size", label: "Size" })
+  const large = await owner.save("variantOptions", {
+    label: "Large",
+    value: "large",
+    variantType: kind.id,
+  })
+  const first = await owner.save("products", productCalled("Found first", { sku: "FIND-BAG-001" }))
+  const withOptions = { enableVariants: true, variantTypes: [kind.id] }
+  const second = await owner.save("products", productCalled("Found second", withOptions))
+  const option = { product: second.id, options: [large.id], priceInINR: 100, sku: "FIND-BAG-002" }
+  await owner.save("variants", option)
+
+  const { config: collectionConfig } = payload.collections.products
+  /** What the list of the admin panel asks for, once something is typed in its search. */
+  const found = async (search: string) => {
+    const { docs } = await payload.find({
+      collection: "products",
+      draft: true,
+      overrideAccess: false,
+      sort: collectionConfig.defaultSort,
+      user: { id: owner.id, collection: "users", roles: ["admin"] },
+      where: mergeListSearchAndWhere({ collectionConfig, search, where: {} }),
+    })
+    return docs.map(({ id }) => id)
+  }
+  expect(await found("found")).toEqual([second.id, first.id])
+  expect(await found("find-bag")).toEqual([second.id, first.id])
+  expect(await found("BAG-001")).toEqual([first.id])
+  expect(await found("BAG-002")).toEqual([second.id])
+})
+
 describe("the count of a product, changed from the list", () => {
   const countOf = async (id: number) => (await call(GET, `products/${id}`)).body.inventory
   const change = (id: number, count: unknown, openedAt?: string) =>

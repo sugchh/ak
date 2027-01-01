@@ -20,6 +20,7 @@ import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { savesOnPress } from "../versions"
 import { saveCount, withCountInList } from "./count"
 import { facts } from "./facts"
+import { findByOptionsSku } from "./find-by-sku"
 import { lists } from "./lists"
 import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
@@ -37,11 +38,12 @@ const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionCo
   afterDelete: [...(hooks?.afterDelete ?? []), redrawLinksWithout],
 })
 
-/** An address that a product was published at leads to it for good. */
-const withKeptAddress = (
+/** What a product has besides: each address that it was published at leads to it, and an option's SKU finds it. */
+const withProductsOwn = (
   hooks: NonNullable<CollectionConfig["hooks"]>
 ): NonNullable<CollectionConfig["hooks"]> => ({
   ...hooks,
+  beforeOperation: [...(hooks.beforeOperation ?? []), findByOptionsSku],
   afterChange: [...(hooks.afterChange ?? []), keepAddress("products")],
 })
 
@@ -65,7 +67,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
   access: { ...defaultCollection.access, read: adminOrShownProduct, readVersions: adminOnly },
   endpoints: [...(defaultCollection.endpoints || []), saveCount],
-  hooks: withKeptAddress(withRedrawnLinks(defaultCollection)),
+  hooks: withProductsOwn(withRedrawnLinks(defaultCollection)),
   defaultSort: "-createdAt",
   admin: {
     ...defaultCollection.admin,

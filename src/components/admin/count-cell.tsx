@@ -51,7 +51,7 @@ function CountField({ id, name, ...row }: Count) {
     }
   }
   return (
-    <div className="field-type number">
+    <div className="field-type number" style={{ maxWidth: "6rem" }}>
       <input
         type="text"
         inputMode="numeric"

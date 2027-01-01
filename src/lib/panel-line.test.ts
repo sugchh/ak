@@ -208,6 +208,19 @@ describe("the state that a form was opened on", () => {
     expect(sent()).toEqual(["t1", "t2", "t3", "t0"])
   })
 
+  it("is that of the save before it, which a press waits for", async () => {
+    const first = Promise.withResolvers<Response>()
+    answerWith({ "/api/pages/5": () => first.promise })
+    const draft = save({ updatedAt: "t1" }, "?autosave=true")
+    const publish = save({ updatedAt: "t1" })
+    await new Promise((done) => setTimeout(done, 20))
+    expect(ask).toHaveBeenCalledOnce()
+    answerWith(savedAt("t3"))
+    first.resolve(json({ doc: { updatedAt: "t2" } }))
+    await Promise.all([draft, publish])
+    expect(sent()).toEqual(["t1", "t2"])
+  })
+
   it("is none yet for a setting that nobody had saved", async () => {
     answerWith({ "/api/globals/header": () => json({ result: { updatedAt: "t1" } }) })
     const setting = () =>

@@ -148,6 +148,27 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
     return never
   }
 
+  /** The save of each document that is on its way. */
+  const onTheWay = new Map<string, Promise<unknown>>()
+  /**
+   * Has a save wait for the form's save before it. Payload's Publish can be pressed while a draft still saves itself,
+   * and would be refused for an old form's: that draft is newer than what the form has heard of.
+   */
+  async function inTurn(asked: Asked, send: (headers?: Headers) => Promise<Response>) {
+    const { pathname } = asked.url
+    const before = onTheWay.get(pathname)
+    const save = (async () => {
+      await before
+      return press(asked, send)
+    })()
+    const end = save.then(
+      () => undefined,
+      () => undefined
+    )
+    onTheWay.set(pathname, end)
+    return save
+  }
+
   async function press(asked: Asked, send: (headers?: Headers) => Promise<Response>) {
     const { url, method, headers, isItself } = asked
     const isOne = isOfOne(asked)
@@ -198,7 +219,7 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
         throw error
       }
     }
-    return press(asked, send)
+    return isOfOne(asked) ? inTurn(asked, send) : press(asked, send)
   }
   return { fetch: guarded, isSignedOut }
 }

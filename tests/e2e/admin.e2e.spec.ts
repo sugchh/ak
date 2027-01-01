@@ -141,7 +141,10 @@ test.describe("Admin Panel", () => {
     const { preview } = await openPreview(page, "about")
     const notice = preview.getByRole("main").getByRole("note")
     const frame = page.locator("iframe#live-preview-iframe")
-    await page.locator(".tabs-field__tab-button").filter({ hasText: /^Content/ }).click()
+    await page
+      .locator(".tabs-field__tab-button")
+      .filter({ hasText: /^Content/ })
+      .click()
     const words = page.locator("#layout-row-3 .rich-text-lexical p").last()
     await words.click()
     await page.keyboard.press("End")
@@ -444,6 +447,24 @@ test.describe("Admin Panel", () => {
     expect(await save(old, "/about?category=7")).toBe(200)
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About the stall", old])
+  })
+
+  // CAT-22: a form that was opened before the first save says so, and isn't taken for an old one. Its words stay as
+  // the store has them, since other cases read them.
+  test("a setting that nobody had saved is saved from its form, and saved again", async ({
+    page,
+  }) => {
+    await openForm(page, "globals/business")
+    const field = page.locator("input#field-legalName")
+    for (let press = 0; press < 2; press += 1) {
+      const words = await field.inputValue()
+      await field.fill(`${words} and more`)
+      await field.fill(words)
+      const answer = page.waitForResponse(/\/api\/globals\/business\?/)
+      await page.locator("#action-save").click()
+      expect((await answer).status()).toBe(200)
+      await expect(page.locator("#action-save")).toBeDisabled()
+    }
   })
 
   // FRM-9. Every page's name is in small letters, and a file keeps the name that it was uploaded with. This case

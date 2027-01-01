@@ -64,8 +64,8 @@ export function PublishAsking({ folder }: Readonly<{ folder: string }>) {
       <ConfirmationModal
         modalSlug={QUESTION}
         heading="Change the address?"
-        body={`Shoppers will find it at ${folder}/${move.to}. The old address, ${folder}/${move.from}, will lead there for good, and bags keep the piece.`}
-        cancelLabel="Keep the old address"
+        body={`Shoppers will find it at ${folder}/${move.to}. The old address, ${folder}/${move.from}, will lead there for good, and carts keep the product.`}
+        cancelLabel="Go back"
         confirmLabel="Change the address"
         onConfirm={publish}
       />

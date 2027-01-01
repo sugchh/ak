@@ -8,13 +8,26 @@ import {
   useFormSubmitted,
   useWatchForm,
 } from "@payloadcms/ui"
-import { useState } from "react"
+import { useState, type CSSProperties } from "react"
 
 import { wayTo } from "@/lib/field-way"
 
 import { openField } from "./open-field"
 
 type Reason = Readonly<{ path: string; message: string; held: string }>
+
+/** The name of a field, as a link in the words, since a press leads to it. */
+const OPENS_IT: CSSProperties = {
+  background: "none",
+  border: 0,
+  color: "inherit",
+  cursor: "pointer",
+  font: "inherit",
+  fontWeight: 600,
+  padding: 0,
+  textAlign: "start",
+  textDecoration: "underline",
+}
 
 /**
  * Names over the form each field that kept a save or a publish from passing, in plain words, and opens one at a press
@@ -64,7 +77,7 @@ export function RefusedList() {
               {way ? (
                 <button
                   type="button"
-                  style={{ all: "revert", cursor: "pointer", font: "inherit", fontWeight: 600 }}
+                  style={OPENS_IT}
                   onClick={({ currentTarget }) => {
                     const form = currentTarget.closest("form")
                     if (form) void openField(form, path, way)

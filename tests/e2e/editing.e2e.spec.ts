@@ -30,6 +30,9 @@ test.describe("two tabs", () => {
     await expect(notice(other, "successfully")).toBeVisible()
 
     await title(page).fill("My bowl")
+    // Payload's own dialog would cover the form a moment after the first letter, and offer nothing but to lose it.
+    await page.waitForTimeout(1_500)
+    await expect(page.getByRole("dialog")).toHaveCount(0)
     await publish(page).click()
     await expect(
       notice(page, "This product changed in another tab. Reload to see it.")
@@ -57,12 +60,19 @@ test.describe("two tabs", () => {
       _status: "published",
     })
     await openForm(page, `collections/pages/${id}`)
-    await title(page).click()
-    // Each pause is long enough for a save to leave, and the next letters come while it is on its way.
+    // On a slow line the next save waits for the one before it, and leaves in the moment that its answer comes: the form
+    // hasn't heard by then that it holds a newer state.
+    await page.route(/\/api\/pages\/\d+\?.*autosave=true/, async (route) => {
+      const answer = await route.fetch()
+      await new Promise((done) => setTimeout(done, 1_200))
+      await route.fulfill({ response: answer })
+    })
+    await title(page).press("End")
     for (let pause = 0; pause < 6; pause += 1) {
-      await page.keyboard.type(` more`, { delay: 20 })
-      await page.waitForTimeout(540)
+      await page.keyboard.type(" more", { delay: 20 })
+      await page.waitForTimeout(700)
     }
+    await expect(publish(page)).toBeEnabled()
     await publish(page).click()
     await expect(notice(page, "successfully")).toBeVisible()
     await expect(notice(page, "another tab")).toHaveCount(0)
@@ -90,7 +100,7 @@ test("changing the address of a published product asks first, and the old one le
   await move(`urn-${name}`)
   const question = page.getByRole("dialog").filter({ hasText: "Change the address?" })
   await expect(question).toContainText(`/products/vase-${name}, will lead there for good`)
-  await question.getByRole("button", { name: "Keep the old address" }).click()
+  await question.getByRole("button", { name: "Go back" }).click()
   await expect(question).toBeHidden()
   await expect(page.locator("input#field-slug")).toHaveValue(`urn-${name}`)
   const visitor = (await browser.newContext()).request
@@ -211,6 +221,35 @@ test("an item type that products use isn't deleted, from its form or from the li
   expect((await page.request.get(`/api/itemTypes/${type.id}`)).status()).toBe(200)
 })
 
+/** The press that makes a new item type from a product's form. */
+const newItemType = (page: Page) =>
+  page.locator("#field-itemType").getByRole("button", { name: /Add new/i })
+
+// CAT-31
+test("an item type is made in one form from a product's, and the product has it at once", async ({
+  page,
+}) => {
+  const name = word()
+  const { id } = await product(page, `Of a new type ${name}`)
+  await openForm(page, `collections/products/${id}`)
+  await newItemType(page).click()
+  const drawer = page.getByRole("dialog")
+  await drawer.locator("input#field-title").fill(`Fan ${name}`)
+  await drawer.locator("input#field-plural").fill("fans")
+  await drawer.locator("input#field-skuCode").fill("fan")
+  await drawer.locator("#action-save").click()
+  await expect(notice(page, "successfully created")).toBeVisible()
+  await expect(page.locator("#field-itemType")).toContainText(`Fan ${name}`)
+  await drawer.getByRole("button", { name: "Close", exact: true }).first().click()
+  await expect(drawer).toHaveCount(0)
+  await publish(page).click()
+  await expect
+    .poll(
+      async () => (await (await page.request.get(`/api/products/${id}`)).json()).itemType?.skuCode
+    )
+    .toBe("FAN")
+})
+
 // CAT-49
 test("the form says who last changed a price, as soon as it is saved", async ({ page, admin }) => {
   const { id } = await product(page, `Priced ${word()}`)
@@ -298,6 +337,11 @@ test.describe("a press that fails", () => {
       await openForm(page, `collections/materials/${id}`)
       await inMenu(page, "Delete")()
       return () => confirm(page)
+    },
+    "a form that opens over another": async (page, name) => {
+      const { id } = await product(page, `Under it ${name}`)
+      await openForm(page, `collections/products/${id}`)
+      return () => newItemType(page).click()
     },
     "a product that is taken out of the store": async (page, name) => {
       const { id } = await product(page, `Hidden ${name}`)

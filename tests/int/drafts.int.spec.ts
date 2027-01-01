@@ -63,6 +63,18 @@ beforeAll(async () => {
   const layout = [{ blockType: "content" as const }]
   const page = { title: `${SECRET} page`, hero: { type: "none" as const }, layout }
   await payload.create({ collection: "pages", data: page, draft: true, context })
+
+  const craft = { skuWord: "KANTHA", place: "Birbhum", summary: "Stitches." }
+  const kantha = { ...craft, title: "Kantha", slug: "kantha", _status: "published" as const }
+  const { id } = await payload.create({
+    collection: "crafts",
+    data: { ...kantha, thread: "running_stitch" },
+    context,
+  })
+  const unseen = { title: `${SECRET} name`, slug: "unseen-name" }
+  await payload.update({ collection: "crafts", id, data: unseen, draft: true, context })
+  const made = { ...craft, title: `${SECRET} craft`, slug: "unseen-craft" }
+  await payload.create({ collection: "crafts", data: made, draft: true, context })
 })
 
 describe.each(["a stranger", "a shopper"])("%s", (who) => {
@@ -95,6 +107,18 @@ describe.each(["a stranger", "a shopper"])("%s", (who) => {
       expect((await ask(`${list}/versions`)).status, list).toBe(403)
       expect((await ask(`${list}/versions/${docs[0]!.id}`)).status, list).toBe(403)
     }
+  })
+
+  // CAT-61: a craft saves itself as a draft too.
+  it("reads a craft as it was published, and none that nobody has published", async () => {
+    for (const asked of ["", "?draft=true"]) {
+      const { body } = await ask(`crafts${asked}`)
+      expect(body.docs, asked).toMatchObject([{ title: "Kantha", slug: "kantha" }])
+      expect(JSON.stringify(body), asked).not.toContain(SECRET)
+    }
+    const { docs } = await payload.findVersions({ collection: "crafts", depth: 0 })
+    expect((await ask("crafts/versions")).status).toBe(403)
+    expect((await ask(`crafts/versions/${docs[0]!.id}`)).status).toBe(403)
   })
 
   it("finds no option of a product that is a draft or in the trash", async () => {

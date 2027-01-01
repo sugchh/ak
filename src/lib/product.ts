@@ -1,6 +1,7 @@
 import { capitalise, countInWords, fullStop, listInWords, pieces } from "@/lib/copy"
 import { nameOfState } from "@/lib/india"
 import { amountProblem } from "@/lib/money"
+import { FACTS, MEASURES, NOT_INCLUDED, STOCK } from "@/lib/product-words"
 import type { Product, Variant } from "@/payload-types"
 
 // What a product's page says of its product: pure functions over the product as Payload gives it, so the page reads and
@@ -12,8 +13,8 @@ type StockNature = Product["stockNature"]
 export type StockMark = "plenty" | "few" | "none" | "made"
 export type StockLine = Readonly<{ mark: StockMark; words: string; rest?: string }>
 
-const SOLD_OUT: StockLine = { mark: "none", words: "Sold out" }
-const IN_STOCK: StockLine = { mark: "plenty", words: "In stock" }
+const SOLD_OUT: StockLine = { mark: "none", words: STOCK.none }
+const IN_STOCK: StockLine = { mark: "plenty", words: STOCK.plenty }
 /** A batch states its count while no more than this are left, and never more. */
 const FEW = 5
 
@@ -24,14 +25,14 @@ export function stockLine(nature: StockNature, left: number): StockLine {
     case "one_of_a_kind":
       return {
         mark: "plenty",
-        words: "One of a kind.",
-        rest: "The piece in the photos is the one you get.",
+        words: STOCK.one,
+        rest: STOCK.oneMeans,
       }
     case "small_batch":
     case "assorted":
-      return left <= FEW ? { mark: "few", words: `${left} left in this batch` } : IN_STOCK
+      return left <= FEW ? { mark: "few", words: STOCK.few(left) } : IN_STOCK
     case "made_to_order":
-      return { mark: "made", words: "Made after you order." }
+      return { mark: "made", words: STOCK.made }
     case null:
     case undefined:
       return IN_STOCK
@@ -83,17 +84,10 @@ function includedWords({
   )
   const clauses = [
     items.length > 0 && listInWords(items),
-    notIncluded?.length && `${listInWords(notIncluded)} not included`,
+    notIncluded?.length && `${listInWords(notIncluded)} ${NOT_INCLUDED}`,
   ]
   return clauses.flatMap((clause) => (clause ? fullStop(capitalise(clause)) : [])).join(" ")
 }
-
-const MEASURES = {
-  length: "Length",
-  width: "Width",
-  height: "Height",
-  diameter: "Diameter",
-} as const
 
 type Facts = Pick<
   Partial<Product>,
@@ -106,15 +100,15 @@ export function factsOf(product: Facts): Fact[] {
   const { materials, makingMethod, sizes, otherFacts, care } = product
   const made = (materials ?? []).filter(isRead).map(({ title }) => title.toLowerCase())
   const rows: Fact[] = [
-    { term: "Material", words: capitalise(listInWords(made)) },
-    { term: "Making method", words: isRead(makingMethod) ? makingMethod.title : "" },
+    { term: FACTS.material, words: capitalise(listInWords(made)) },
+    { term: FACTS.method, words: isRead(makingMethod) ? makingMethod.title : "" },
     ...(sizes ?? []).map(({ measure, centimetres, of }) => ({
       term: MEASURES[measure],
       words: centimetres ? `${of?.trim() ? `${of.trim()} ` : ""}${centimetres} cm` : "",
     })),
     ...(otherFacts ?? []).map(({ name, value }) => ({ term: name, words: value })),
-    { term: "What’s included", words: includedWords(product) },
-    { term: "Care", words: care ?? "" },
+    { term: FACTS.included, words: includedWords(product) },
+    { term: FACTS.care, words: care ?? "" },
   ]
   return rows.filter(({ words }) => words.trim() !== "")
 }
