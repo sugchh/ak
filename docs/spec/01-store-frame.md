@@ -11,9 +11,9 @@ The header, the phone menu, the footer, the design, and the behaviour that every
 
 ## Links
 
-- **FRM-1** The header's links, the menu's links and the footer's columns are edited in the admin panel, in the Header and Footer settings. A link goes to a page, a category, a craft or an address typed by hand.
+- **FRM-1** The header's links, the menu's links and the footer's columns are edited in the admin panel, in the Header and Footer settings. A link goes to a page, a category, a craft or an address typed by hand. One to a category waits until categories are shown (LST-42).
 - **FRM-2** The announcement bar's sentences are edited in the Header settings. No sentence, no bar.
-- **FRM-3** A link shows only when its page exists. Each step adds the links to the pages it builds. A link to a category, a craft or an item type shows only while it has a product for sale, in the menu, the footer and every list, so Art waits for its first one. Interface gap 128.
+- **FRM-3** A link shows only when its page exists. Each step adds the links to the pages it builds. A link to a category, a craft or an item type shows only while it has a product for sale, in the menu, the footer and every list, so Art waits for its first one. A category also waits for its switch (LST-42). Interface gap 128.
 - **FRM-4** The menu's first item is "All pieces", so its name matches the page it opens. Fixes: U22.
 
 ## Moving between pages

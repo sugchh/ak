@@ -2,7 +2,7 @@
 
 ## What comes over unchanged
 
-- The shop, a page for each category, and search, 24 products a page, with page numbers.
+- The shop, a page for each category once they are shown (LST-42), and search, 24 products a page, with page numbers.
 - Filters by item type, craft and price, each value with its count. Values in one group widen the list, and groups narrow it.
 - Sorting by newest and by price, both ways.
 - The filter panel beside the list from 1,440 px, and a sheet below that. Shop by type above the list.
@@ -40,7 +40,7 @@
 - **LST-18** Words that describe the whole store, such as "gift", "handmade" and "decor", open products in place of an empty page. Fixes: G12.
 - **LST-19** "Did you mean" compares each word with item types as well as with every word of a craft's name. "dairy" offers Diary, "bascket" offers Basket, "chau mask" offers Chhau mask making, and "sadi" finds sarees. The common spellings sadi, saadi, jwellery, jewelery and dairy are on the list. Fixes: G101, G64.
 - **LST-20** Results come best match first: whole words and item types before parts of words. "tea" shows the teapot before teal sarees. Fixes: U34.
-- **LST-21** An empty search shows each category that has something for sale, and a row of the newest products. Its WhatsApp link opens with "Hi, I'm looking for a necklace", with the shopper's own words. "Try one word" shows only after more than one word. Fixes: U6. Interface gap 128.
+- **LST-21** An empty search shows each category that has something for sale, once categories are shown (LST-42), and a row of the newest products. Its WhatsApp link opens with "Hi, I'm looking for a necklace", with the shopper's own words. "Try one word" shows only after more than one word. Fixes: U6. Interface gap 128.
 - **LST-22** On the results page the header's field keeps the words, and the focus moves to the results' heading. From 1,024 px that field is the only one, and below it the page has its own. No Shop by type row stands above results. Fixes: U27. Interface gap 115.
 - **LST-23** Cancel on a phone's search goes back one step when the shopper came from a page of the store, and keeps their place. On the search page, Search with nothing typed does nothing, so Cancel still leads back. Fixes: U54. Interface gap 239.
 
@@ -71,3 +71,12 @@ These come from the review of the old store's interface on 31 December 2026, and
 - **LST-39** A group of filters shows only while two or more of its values hold a product, or one of them is ticked. Interface gap 185.
 - **LST-40** The filter sheet keeps one height and its foot one shape, whatever is ticked or shown. "Clear all filters" always stands in the same place, and is off while nothing is ticked. A shade at the sheet's foot says that more stands below. Interface gaps 30, 221, 237.
 - **LST-41** On a phone, a press on Search opens the search page with its field ready and the keyboard up, with no other screen between.
+
+## Categories wait
+
+- **LST-42** The categories stay in the admin panel, and no page shows them for now, by the store owner's choice of 2 January 2027. Shoppers find a product by its item type and by its craft. "Show categories in the store", a switch in the admin panel, brings them out once the store has many more products. It is off in a new store, and turning it needs no release.
+  - While it is off, a shopper meets no category's name, page or link: not in the header, the menu, the footer, the way back over a page, the filters or an empty search, and search engines are told of none. A link to a category that the store owner has saved stays saved, and is back with the switch.
+  - A category's address, such as `/shop/textiles`, leads to All pieces meanwhile. The redirect is a temporary one, since the page may come back.
+  - What only chooses products by their category goes on, since it names none: search (LST-14), a row of products (HOM-29) and Similar products (PRD-21).
+  - A product still needs its category before shoppers see it, so each one is ready on the day that the switch goes on.
+  - The canvas has no drawing of a category's page any more. It is drawn there before it is built (DSN-3).

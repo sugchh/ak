@@ -19,7 +19,7 @@ The products a shopper has saved to look at again. It holds none of them: anyone
 _Avoid_: Saved list, favourites
 
 **Category**:
-One of the four broad kinds of product: Textiles, Home and living, Art, and Jewellery.
+One of the four broad kinds of product: Textiles, Home and living, Art, and Jewellery. Each product has one, and no page shows them until the store owner switches them on.
 _Avoid_: Using it for a craft or an item type
 
 **Item type**:

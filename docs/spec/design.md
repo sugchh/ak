@@ -9,7 +9,7 @@ The whole design of this store is drawn. The working store follows it closely. W
 - It holds every page's layout, sizes, type, colours, words, states, components and movements, on a laptop and on a phone, and in some places on a tablet, on a phone held sideways and with large text.
 - It has 304 boards. 278 are screens of the store and 12 are live parts, which answer to a press as the store must. [The list below](#the-drawings-of-each-step) gives each one to its step. The others say where every interface gap is fixed, and show what the forms in the admin panel do.
 - It is private: it opens for the store owner's Claude account, and for whom they invite. A Claude session on that account reads a drawing as the file `project/<Drawing>.dc.html` of that artifact.
-- This list holds every drawing of version `1798807191-0536`, of 1 January 2027. A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
+- This list holds every drawing of version `1798807191-0536`, of 1 January 2027, but for the two of a category's page, which the store owner took off the canvas (LST-42). A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
 - The festival homes are on a canvas of their own and wait for later, as [their rules](../later/festival-heroes.md) do.
 
 ## The rules
@@ -83,8 +83,6 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `TypesLaptop`          | Shop by type, open on a laptop                         | 1,440 × 900   | –                                       |
 | `ShopLaptop`           | All pieces, on a laptop                                | 1,440 × 2,411 | `/shop`                                 |
 | `ShopPhone`            | All pieces, on a phone                                 | 390 × 3,042   | `/shop`                                 |
-| `JewelleryLaptop`      | Jewellery, on a laptop                                 | 1,440 × 2,379 | `/shop/jewellery`                       |
-| `JewelleryPhone`       | Jewellery, on a phone                                  | 390 × 2,750   | `/shop/jewellery`                       |
 | `SareesPriceLaptop`    | Sarees from ₹3,000 to ₹9,999, on a laptop              | 1,440 × 2,302 | `/shop?type=saree&price=3000-9999`      |
 | `SareesPricePhone`     | Sarees from ₹3,000 to ₹9,999, on a phone               | 390 × 2,629   | `/shop?type=saree&price=3000-9999`      |
 | `BatchPhone`           | The new batch, on a phone                              | 390 × 2,549   | `/shop?batch=arrived-kantha-2026-12-21` |
