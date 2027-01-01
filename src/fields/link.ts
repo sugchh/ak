@@ -5,6 +5,8 @@ import { text } from "payload/shared"
 import { safeAddress } from "@/lib/address"
 import { deepMerge } from "@/utilities/deepMerge"
 
+import { shown } from "./shown"
+
 /** Refuses an address typed by hand that is no link: a page would drop it. */
 export const validateAddress: TextFieldSingleValidation = (value, options) => {
   // A check of a field's own takes the place of Payload's, which asks for a value where one is required.
@@ -30,6 +32,7 @@ export const appearanceOptions: Record<LinkAppearances, { label: string; value: 
 }
 
 const PAGES: CollectionSlug[] = ["pages"]
+const words = shown("Shown on the link or the button.", 40)
 
 type LinkType = (options?: {
   appearances?: LinkAppearances[] | false | undefined
@@ -132,10 +135,9 @@ export const link: LinkType = ({
         {
           name: "label",
           type: "text",
-          admin: {
-            width: "50%",
-          },
+          admin: { ...words.admin, width: "50%" },
           label: "Label",
+          maxLength: words.maxLength,
           required: true,
         },
       ],

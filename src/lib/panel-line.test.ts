@@ -75,7 +75,20 @@ describe("a press that the store doesn't answer", () => {
   it("says nothing of what nobody pressed, such as the width of a column that the panel remembers", async () => {
     answerWith({ "/api/payload-preferences/products-list": cut })
     await panel.fetch("/api/payload-preferences/products-list", { method: "POST" })
+    // Payload's form waits for this one for ever once it fails, and every later save with it.
+    expect((await panel.fetch("/api/payload-preferences/products-list")).status).toBe(503)
     expect(say).not.toHaveBeenCalled()
+  })
+
+  it("says why a version isn't brought back, which its page doesn't", async () => {
+    const back = () => panel.fetch("/api/pages/versions/7?draft=false", { method: "post" })
+    answerWith({ "/api/pages/versions/7": cut })
+    await back()
+    answerWith({
+      "/api/pages/versions/7": () => json({ errors: [{ message: "“Here” leads nowhere." }] }, 400),
+    })
+    await back()
+    expect(say.mock.calls).toEqual([[NOT_REACHED], ["“Here” leads nowhere."]])
   })
 
   it("leaves a request that the panel gave up itself as it is", async () => {

@@ -54,7 +54,7 @@ export const hero: Field = {
       admin: {
         condition: (_, { type } = {}) => type === PHOTOGRAPHS,
         description:
-          'A warm word in Hinglish over the page\'s heading, in green handwriting, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.',
+          'Shown over the page\'s heading, in green handwriting: a warm word in Hinglish, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.',
       },
       maxLength: 24,
     },
@@ -80,7 +80,7 @@ export const hero: Field = {
     linkGroup({
       overrides: {
         admin: {
-          description: "The buttons under those words, two at most. The first one is yellow.",
+          description: "Shown under those words, as buttons: two at most. The first one is yellow.",
         },
         maxRows: 2,
       },

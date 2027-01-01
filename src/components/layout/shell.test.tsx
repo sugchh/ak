@@ -55,6 +55,8 @@ const FRAME: Frame = {
     policy("Privacy", "privacy"),
     policy("Grievance redressal", "grievance"),
   ],
+  signOff: "Phir milenge!",
+  lastSentence: "Prices in rupees.",
   business: {
     projectOf: "Nanritam",
     legalName: "SPECTRA",

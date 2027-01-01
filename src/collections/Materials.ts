@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
+import { shown } from "@/fields/shown"
 import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** What products are made of. The store owner adds each material that a product needs. */
@@ -14,7 +15,7 @@ export const Materials: CollectionConfig = {
       name: "title",
       type: "text",
       label: "Name",
-      admin: { description: "One material alone, such as Cotton." },
+      ...shown("Shown among a product's facts: one material alone, such as Cotton.", 40),
       required: true,
     },
   ],

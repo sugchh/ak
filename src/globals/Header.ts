@@ -2,6 +2,7 @@ import type { GlobalConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { frameLink } from "@/fields/frameLink"
+import { shown } from "@/fields/shown"
 import { redrawFrame } from "@/hooks/redrawFrame"
 
 const ALL_PIECES = { link: { type: "custom", label: "All pieces", url: "/shop" } } as const
@@ -30,10 +31,17 @@ export const Header: GlobalConfig = {
       labels: { singular: "Sentence", plural: "Sentences" },
       admin: {
         description:
-          "The sentences of the bar over the header, two at most. With none, there is no bar.",
+          "Shown in the bar over the header of every page, two sentences at most. With none, there is no bar.",
       },
       defaultValue: HEADER_START.announcement,
-      fields: [{ name: "sentence", type: "text", required: true }],
+      fields: [
+        {
+          name: "sentence",
+          type: "text",
+          ...shown("Shown over the other on a phone, and beside it on a laptop.", 60),
+          required: true,
+        },
+      ],
       maxRows: 2,
     },
     {
@@ -43,7 +51,7 @@ export const Header: GlobalConfig = {
       labels: { singular: "Link", plural: "Links" },
       admin: {
         description:
-          "The row under the header, on a tablet and wider. A link shows only while its page exists.",
+          "Shown in the row under the header, on a tablet and wider. A link shows only while its page exists.",
       },
       defaultValue: HEADER_START.links,
       fields: [frameLink()],
@@ -53,7 +61,7 @@ export const Header: GlobalConfig = {
       type: "array",
       label: "Menu links",
       labels: { singular: "Link", plural: "Links" },
-      admin: { description: "The rows of the menu, on a phone and a tablet." },
+      admin: { description: "Shown as the rows of the menu, on a phone and a tablet." },
       defaultValue: HEADER_START.menuLinks,
       fields: [frameLink()],
     },
@@ -62,7 +70,7 @@ export const Header: GlobalConfig = {
       type: "array",
       label: "Help links in the menu",
       labels: { singular: "Link", plural: "Links" },
-      admin: { description: "The rows under Help, at the menu's foot." },
+      admin: { description: "Shown as the rows under Help, at the menu's foot." },
       fields: [
         frameLink(),
         {

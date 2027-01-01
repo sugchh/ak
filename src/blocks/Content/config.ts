@@ -36,6 +36,10 @@ const columnFields: Field[] = [
   {
     name: "richText",
     type: "richText",
+    admin: {
+      description:
+        "Shown in a column of this size on a laptop, beside the others, and across the page on a phone.",
+    },
     editor: lexicalEditor({
       features: ({ rootFeatures }) => {
         return [

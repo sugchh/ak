@@ -11,6 +11,7 @@ import { CallToAction } from "@/blocks/CallToAction/config"
 import { Content } from "@/blocks/Content/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { hero } from "@/fields/hero"
+import { shown } from "@/fields/shown"
 import { nameInAddress } from "@/fields/slug"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import {
@@ -58,10 +59,10 @@ export const Pages: CollectionConfig = {
       name: "title",
       type: "text",
       custom: { isHeading: true },
-      admin: {
-        description:
-          "The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.",
-      },
+      ...shown(
+        "Shown in the browser's tab, in the way back over the page, and as its heading where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.",
+        80
+      ),
       required: true,
     },
     {

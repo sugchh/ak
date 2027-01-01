@@ -109,6 +109,8 @@ export const readFrame = cache(async () => {
       .map((column) => ({ ...column, links: itemsShown(column.links) }))
       .filter((column) => column.links.length > 0),
     legal: itemsShown(legal),
+    signOff: wordsOf(footer.signOff),
+    lastSentence: wordsOf(footer.lastSentence),
     business: {
       projectOf: wordsOf(business.projectOf),
       legalName: wordsOf(business.legalName),

@@ -23,7 +23,9 @@ export const withCountInList = (fields: Field[]): Field[] =>
       ...field.admin?.components,
       Cell: "@/components/admin/count-cell#CountCell",
     }
-    return { ...field, label: "Stock count", admin: { ...field.admin, components } }
+    const description =
+      "Shown on the product's page once only a few are left, as in 3 left in this batch."
+    return { ...field, label: "Stock count", admin: { ...field.admin, components, description } }
   })
 
 /** The count that the list sends, once it is known to be one. */

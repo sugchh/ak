@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
+import { shown } from "@/fields/shown"
 import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** How products are made. The store owner adds each method that a product needs. */
@@ -15,7 +16,7 @@ export const MakingMethods: CollectionConfig = {
       name: "title",
       type: "text",
       label: "Name",
-      admin: { description: "Such as Hand embroidered." },
+      ...shown("Shown among a product's facts, such as Hand embroidered.", 40),
       required: true,
     },
   ],

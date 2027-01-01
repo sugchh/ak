@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { ChalkAside } from "@/components/editorial/chalk-aside"
+import { ChalkLine } from "@/components/editorial/chalk-aside"
 import { WrittenWords } from "@/components/editorial/written-words"
 import { Lockup } from "@/components/layout/lockup"
 import { linkOf } from "@/components/layout/navigation"
@@ -27,7 +27,7 @@ const LEGAL_LINK =
 
 /** The footer of every page. */
 export function SiteFooter({ frame }: { frame: Frame }) {
-  const { footer, legal, business } = frame
+  const { footer, legal, business, signOff, lastSentence } = frame
   return (
     <footer
       className={`bg-khadi pt-10 pb-9 md:pt-16 md:pb-10 ${OFF_CHECKOUT} ${UNDER_SEARCH_START} ${UNDER_SEARCH_LOADER}`}
@@ -41,7 +41,7 @@ export function SiteFooter({ frame }: { frame: Frame }) {
                 <WrittenWords text={business.blurb} />
               </p>
             )}
-            <ChalkAside state="footer" />
+            {signOff && <ChalkLine words={signOff} />}
           </div>
           {footer.length > 0 && (
             <div className="grid grow grid-cols-2 gap-x-4 gap-y-6 lg:basis-105 lg:gap-x-10">
@@ -68,7 +68,7 @@ export function SiteFooter({ frame }: { frame: Frame }) {
           )}
         </div>
         <div className="mt-10 flex flex-col gap-x-6 gap-y-1 border-t-1 border-jute pt-6 text-small text-dust lg:mt-12 lg:flex-row lg:flex-wrap lg:items-center">
-          <LegalLine {...business} />
+          <LegalLine {...business} lastSentence={lastSentence} />
           {legal.length > 0 && (
             <nav aria-label="Legal" className="lg:ml-auto">
               <ul className="flex flex-wrap gap-x-4">
@@ -90,19 +90,19 @@ export function SiteFooter({ frame }: { frame: Frame }) {
 
 /**
  * The legal line. A page is drawn ahead of its visits, so the year is the one it was drawn in: the frame
- * asks for each page to be drawn again once a day (app/(store)/layout.tsx).
+ * asks for each page to be drawn again once an hour (app/(store)/layout.tsx).
  */
-function LegalLine({ projectOf, gstin, legalName }: Frame["business"]) {
+function LegalLine({
+  projectOf,
+  gstin,
+  legalName,
+  lastSentence,
+}: Frame["business"] & Pick<Frame, "lastSentence">) {
   const seller = legalName && ` (${legalName})`
-  return (
-    <p>
-      {[
-        projectOf && `© ${new Date().getFullYear()} ${projectOf}.`,
-        gstin && `GSTIN ${gstin}${seller ?? ""}.`,
-        "Prices in rupees.",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    </p>
-  )
+  const sentences = [
+    projectOf && `© ${new Date().getFullYear()} ${projectOf}.`,
+    gstin && `GSTIN ${gstin}${seller ?? ""}.`,
+    lastSentence,
+  ].filter(Boolean)
+  return sentences.length > 0 && <p>{sentences.join(" ")}</p>
 }

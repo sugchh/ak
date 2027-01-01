@@ -20,6 +20,9 @@ const RENEW = "/api/users/refresh-token"
 const SIGNING =
   /^\/api\/users\/(login|logout|me|forgot-password|reset-password|first-register|unlock)/
 
+/** What the panel remembers of a form, such as its closed rows. A save waits for it, and nobody presses for it. */
+const REMEMBERED = /^\/api\/payload-preferences\//
+
 /** What is asked of the store. */
 type Asked = Readonly<{
   url: URL
@@ -158,6 +161,9 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
       say(refusal ?? (response && (await wordsOf(response))) ?? NOT_REACHED)
       return Response.json({ errors: [] }, { status })
     }
+    // The page of a version says only that there was a problem.
+    if (method === "POST" && /\/versions\/\d+$/.test(url.pathname) && !response?.ok)
+      say(refusal ?? (response && (await wordsOf(response))) ?? NOT_REACHED)
     if (refusal) return answer(asked, status, refusal)
     if (!response) throw new Error(NOT_REACHED)
     const newest = isOne && response.ok ? await savedAt(response) : undefined
@@ -166,9 +172,6 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
       const passed = new Set([...(own?.newest === opened ? own.passed : []), opened])
       ownSaves.set(url.pathname, { passed, newest })
     }
-    // The page of a version says only that there was a problem.
-    if (method === "POST" && /\/versions\/\d+$/.test(url.pathname) && !response.ok)
-      say((await wordsOf(response)) ?? NOT_REACHED)
     return response
   }
 
@@ -189,6 +192,8 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
         if (url.pathname === ME && response.ok) session = await response.clone().json()
         return response
       } catch (error) {
+        // Payload waits for this one for ever once it fails, and every later save of the form with it.
+        if (REMEMBERED.test(url.pathname)) return answer(asked, 503, NOT_REACHED)
         if (!init?.signal?.aborted) say(NOT_REACHED)
         throw error
       }
