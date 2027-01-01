@@ -4,6 +4,8 @@ import { useField, useFormFields } from "@payloadcms/ui"
 
 import type { Product } from "@/payload-types"
 
+import { TextButton } from "./text-button"
+
 import "./product-form.css"
 
 /**
@@ -25,13 +27,9 @@ export function StockHints({ path }: Readonly<{ path: string }>) {
       {value === "small_batch" && !hasOptions && count === 1 && (
         <p>
           Was only one made?{" "}
-          <button
-            type="button"
-            className="offer"
-            onClick={() => setValue("one_of_a_kind" satisfies Product["stockNature"])}
-          >
+          <TextButton onPress={() => setValue("one_of_a_kind" satisfies Product["stockNature"])}>
             Make it One of a kind
-          </button>
+          </TextButton>
         </p>
       )}
     </div>

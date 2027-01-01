@@ -19,6 +19,7 @@ import {
 
 import { openField } from "@/components/admin/open-field"
 import { Reasons } from "@/components/admin/reasons"
+import { TextButton } from "@/components/admin/text-button"
 import type { Named, Told } from "@/lib/told"
 import type { Place } from "@/lib/verdict"
 import { isObject } from "@/utilities/deepMerge"
@@ -143,9 +144,7 @@ export function VerdictPanel() {
   const listed = told ?? before
   if (product === null) return null
   const toField: ComponentProps<typeof Reasons>["toField"] = ({ at }, words) => (
-    <button type="button" onClick={() => open(at)}>
-      {words}
-    </button>
+    <TextButton onPress={() => open(at)}>{words}</TextButton>
   )
   const { needs, notes, others } =
     listed && isOption
@@ -171,9 +170,9 @@ export function VerdictPanel() {
         )}
       </div>
       {told === null ? (
-        <button type="button" className="verdict__again" onClick={askAgain}>
-          Ask again
-        </button>
+        <p>
+          <TextButton onPress={askAgain}>Ask again</TextButton>
+        </p>
       ) : (
         <>
           {needs.length > 0 && <Reasons reasons={needs} toField={toField} />}

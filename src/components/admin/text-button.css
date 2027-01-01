@@ -1,0 +1,12 @@
+/* Payload's button without a look, as it stands among words: like the links there. */
+.text-button,
+.text-button .btn__content {
+  display: inline;
+}
+
+.text-button {
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}

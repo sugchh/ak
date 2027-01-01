@@ -15,6 +15,7 @@ import { addressProblem } from "@/lib/product-address"
 import { skuProblem } from "@/lib/sku"
 import { isObject } from "@/utilities/deepMerge"
 
+import { TextButton } from "./text-button"
 import { useWhyNot, WhyNot } from "./why-not"
 
 import "./product-form.css"
@@ -110,9 +111,9 @@ function Under({
       <WhyNot path={path} />
       <div role="status">
         {offer && (
-          <button type="button" className="offer" onClick={onTake}>
-            Use {offer}
-          </button>
+          <div className="offer">
+            <TextButton onPress={onTake}>Use {offer}</TextButton>
+          </div>
         )}
       </div>
     </>

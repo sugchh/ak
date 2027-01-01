@@ -92,16 +92,12 @@
 
 .verdict__reasons button,
 .verdict__reasons a {
+  /* The press of the whole row is laid out against the row, and not against this. */
+  position: static;
   display: block;
   width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
   color: inherit;
-  font: inherit;
-  text-align: start;
   text-decoration: none;
-  cursor: pointer;
 }
 
 /* A press anywhere on the row is a press on its field. */
@@ -125,17 +121,6 @@
 .verdict .verdict__notes {
   margin-top: calc(var(--base) * 0.75);
   color: var(--theme-elevation-600);
-}
-
-.verdict__again {
-  margin-top: calc(var(--base) * 0.4);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 /* The products that are hidden from the store, and the links above the list of them all. */

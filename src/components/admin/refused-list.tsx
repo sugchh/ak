@@ -8,28 +8,16 @@ import {
   useFormSubmitted,
   useWatchForm,
 } from "@payloadcms/ui"
-import { useState, type CSSProperties } from "react"
+import { useState } from "react"
 
 import { inLine, namesOnWay, wayTo } from "@/lib/way-to-field"
 
 import { useOpenField } from "./open-field"
+import { TextButton } from "./text-button"
 
 type Reason = Readonly<{ path: string; message: string; held: string }>
 
 const words = (label: unknown) => (typeof label === "string" ? label : "")
-
-/** The name of a field, as a link in the words, since a press leads to it. */
-const OPENS_IT: CSSProperties = {
-  background: "none",
-  border: 0,
-  color: "inherit",
-  cursor: "pointer",
-  font: "inherit",
-  fontWeight: 600,
-  padding: 0,
-  textAlign: "start",
-  textDecoration: "underline",
-}
 
 /**
  * Names over the form each field that kept a save or a publish from passing, in plain words, and opens one at a press
@@ -77,13 +65,13 @@ export function RefusedList() {
           const way = wayTo(config.fields, path, (at) => fields[at]?.value)
           return (
             <li key={path}>
-              <button
-                type="button"
-                style={OPENS_IT}
-                onClick={({ currentTarget }) => openField(currentTarget.closest("form"), path)}
-              >
-                {way ? inLine(namesOnWay(way, words)) : path}
-              </button>
+              <strong>
+                <TextButton
+                  onPress={({ currentTarget }) => openField(currentTarget.closest("form"), path)}
+                >
+                  {way ? inLine(namesOnWay(way, words)) : path}
+                </TextButton>
+              </strong>
               {`: ${message}`}
             </li>
           )
