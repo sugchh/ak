@@ -14,6 +14,8 @@ const question = (page: Page) =>
 const stay = (page: Page) => question(page).getByRole("button", { name: "Stay on this page" })
 const leave = (page: Page) => question(page).getByRole("button", { name: "Leave anyway" })
 const title = (page: Page) => page.locator("input#field-title")
+/** Payload shows a page at Back as it was left, and reads it again, which takes what is typed in the first moment. */
+const isReadAgain = (page: Page) => page.waitForLoadState("networkidle")
 /** A step in the tab's history, as its button takes it. Playwright's own waits for a page that may not come. */
 const step = (page: Page, by: -1 | 1) => page.evaluate((way) => history.go(way), by)
 
@@ -46,6 +48,7 @@ test("Back and Forward ask first, and the form keeps what was typed until somebo
   await isHome(page)
   await step(page, -1)
   await expect(title(page)).toHaveValue(name)
+  await isReadAgain(page)
 
   await title(page).fill("Typed and not saved")
   for (const way of [-1, 1] as const) {
@@ -70,6 +73,7 @@ test("Back and Forward ask first, and the form keeps what was typed until somebo
   await expect(title(page)).toHaveCount(0)
   await step(page, -1)
   await expect(title(page)).toHaveValue(name)
+  await isReadAgain(page)
   await title(page).fill("Typed again")
   await step(page, -1)
   await leave(page).click()

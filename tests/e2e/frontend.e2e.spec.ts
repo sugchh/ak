@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import { login } from "../helpers/login"
-import { expect, factsOfDiary, signIn, test, type Page } from "./fixtures"
+import { expect, factsOfDiary, ownSku, signIn, test, type Page } from "./fixtures"
 
 // What shoppers and the store owner do. Each step of docs/spec that builds a page brings its journeys.
 
@@ -144,6 +144,8 @@ test.describe("Admins", () => {
     await expect(page.locator("input#field-slug")).toHaveValue(address.replace("/products/", ""))
     await choose(page, "craft", "Kantha")
     await choose(page, "itemType", "Diary")
+    // The next free number is offered (product-form.e2e.spec.ts), which another case could take meanwhile.
+    await page.locator("input#field-sku").fill(await ownSku(page.request))
     await choose(page, "category", "Home and living")
     await page.getByRole("button", { name: "Add Photograph" }).click()
     await page.getByRole("button", { name: "Choose from existing" }).click()

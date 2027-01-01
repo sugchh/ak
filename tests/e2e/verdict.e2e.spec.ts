@@ -155,7 +155,11 @@ test("an option is named by its value, and mended in the drawer that a press ope
   const options: number[] = []
   for (const label of ["Crimson", "Indigo"]) {
     const value = await save(page, "variantOptions", { label, value: label, variantType: colour })
-    const sold = { inventory: 2, priceInINR: label === "Crimson" ? 0 : 50000, sku: ownSku() }
+    const sold = {
+      inventory: 2,
+      priceInINR: label === "Crimson" ? 0 : 50000,
+      sku: await ownSku(page.request),
+    }
     const data = { product: id, options: [value], ...sold, _status: "published" }
     options.push(await save(page, "variants", data))
   }

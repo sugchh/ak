@@ -344,7 +344,12 @@ test("the verdict and the store's own fields stand at the top, and no number of 
   /** How far down each field stands, in a product with so many photographs. */
   const placesWith = async (count: number) => {
     const photographs = Array.from({ length: count }, () => diary.photographs[0])
-    const own = { title: `Long ${word()}`, slug: `long-${word()}`, sku: ownSku(), photographs }
+    const own = {
+      title: `Long ${word()}`,
+      slug: `long-${word()}`,
+      sku: await ownSku(page.request),
+      photographs,
+    }
     const { id } = await saved(page, "products", { ...diary, ...own })
     await openForm(page, `collections/products/${id}`)
     for (const first of [".verdict", "#field-craft", "#field-itemType"])
@@ -363,8 +368,10 @@ test("the verdict and the store's own fields stand at the top, and no number of 
     await look("stockNature", "inventory", "priceInINR", "gstClass", "hsCode", "parcel__grams")
     return places
   }
-  const many = await placesWith(12)
-  expect(await placesWith(3)).toEqual(many)
+  const [few, many] = [await placesWith(3), await placesWith(12)]
+  // A photograph's row is 400 px high. A line that breaks a moment later moves what is under it by less than one.
+  for (const [field, place] of Object.entries(many))
+    expect(Math.abs(place - few[field]!), field).toBeLessThan(30)
   // Half a turn of the wheel at most on a small laptop.
   expect(Math.max(...Object.values(many))).toBeLessThan(1_300)
 })

@@ -34,25 +34,38 @@ export const signIn = async (
   { email, password }: { email: string; password: string }
 ) => expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
 
+const readDiary = async (owner: APIRequestContext) =>
+  JSON.parse(
+    await (
+      await owner.get("/api/products?where[slug][equals]=sky-blue-floral-diary&depth=0")
+    ).text(),
+    (key, value: unknown) => (key === "id" ? undefined : value)
+  ).docs[0]
+
+/** The last number that this worker gave out. */
 let given = 0
 /**
- * A SKU for another product like the sample diary, which no other case has: each of Playwright's workers has 45 numbers
- * of its own. The store refuses one that is in use (CAT-52).
+ * A SKU for another product like the sample diary, which no other case has (CAT-52): past all that are in use, and of
+ * the numbers that are this worker's own, since another may ask at the same moment.
  */
-export const ownSku = () =>
-  `KANTHA-DIA-${100 + (test.info().workerIndex % 19) * 45 + (given++ % 45)}`
+export async function ownSku(owner: APIRequestContext) {
+  const { craft, itemType } = await readDiary(owner)
+  const { sku } = await (
+    await owner.get(`/api/products/offer?craft=${craft}&itemType=${itemType}`)
+  ).json()
+  const { config, parallelIndex } = test.info()
+  given = Math.max(given + 1, Number(sku.slice(-3)))
+  while (given % config.workers !== parallelIndex) given += 1
+  return `KANTHA-DIA-${String(given).padStart(3, "0")}`
+}
 
 /**
  * The sample diary as a product of one's own, asked for as the store owner: all of it but for the numbers of its rows,
  * with a SKU of its own.
  */
 export async function diaryOf(owner: APIRequestContext) {
-  const found = await owner.get("/api/products?where[slug][equals]=sky-blue-floral-diary&depth=0")
-  const { docs } = JSON.parse(await found.text(), (key, value: unknown) =>
-    key === "id" ? undefined : value
-  )
-  const { createdAt: _, updatedAt: __, variants: ___, ...diary } = docs[0]
-  return { ...diary, sku: ownSku() }
+  const { createdAt: _, updatedAt: __, variants: ___, ...diary } = await readDiary(owner)
+  return { ...diary, sku: await ownSku(owner) }
 }
 
 /**
