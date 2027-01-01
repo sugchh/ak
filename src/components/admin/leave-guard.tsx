@@ -16,6 +16,7 @@ import { hasAutosaveEnabled } from "payload/shared"
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react"
 
 import { linkPressed } from "@/lib/link-press"
+import { isStep, type Step } from "@/lib/panel-checks"
 import {
   isDrawerUnsaved,
   isLinkAskedFor,
@@ -30,15 +31,12 @@ import "./leave-guard.css"
 
 const QUESTION = "leave-unsaved"
 
-type Entry = Readonly<{ index: number; url: string | null }>
 declare global {
   interface Window {
     // TypeScript doesn't know it yet. Safari and Firefox have had it since the winter of 2025.
-    navigation?: EventTarget & { currentEntry: Entry | null }
+    navigation?: EventTarget & { currentEntry: Step | null }
   }
 }
-const isEntry = (entry: unknown): entry is Entry =>
-  typeof entry === "object" && entry !== null && "index" in entry && "url" in entry
 const pageOf = (address: string) => address.split("#")[0]
 
 /** What `LeaveGuard` does for the browser's steps while it is there. */
@@ -50,7 +48,7 @@ type Panel = Readonly<{
 }>
 const panel: { now?: Panel | undefined } = {}
 /** Where the browser stood before the last step in the tab's history. An old browser doesn't say. */
-let before: Entry | null = null
+let before: Step | null = null
 /** What the next step is, when it is one that this file makes. */
 let own: "back to the form" | "away from it" | null = null
 
@@ -80,7 +78,7 @@ function onStep(event: PopStateEvent) {
 }
 if (typeof window !== "undefined") {
   window.navigation?.addEventListener("currententrychange", (event) => {
-    before = "from" in event && isEntry(event.from) ? event.from : null
+    before = "from" in event && isStep(event.from) ? event.from : null
   })
   // Chrome calls the window's listeners in the order they came, and the router adds its own once the page is drawn.
   window.addEventListener("popstate", onStep)

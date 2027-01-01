@@ -3,10 +3,8 @@ import { Forbidden, NotFound, type CollectionConfig, type Endpoint } from "paylo
 import { adminOnly } from "@/access/adminOnly"
 import { nobody } from "@/access/nobody"
 import { checkRole } from "@/access/utilities"
+import type { LastChange } from "@/lib/panel-checks"
 import { recordedFieldsOf } from "@/plugins/recordChanges"
-
-/** Who changed something last, and when. */
-export type LastChange = Readonly<{ by: string; at: string }>
 
 /** Answers with the last change of each field of one document, or of a setting, for the form that shows them. */
 const last: Endpoint = {

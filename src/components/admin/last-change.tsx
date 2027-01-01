@@ -3,9 +3,9 @@
 import { useDocumentInfo } from "@payloadcms/ui"
 import { useEffect, useState } from "react"
 
-import type { LastChange } from "@/collections/Changes"
+import { isChanges, type Changes } from "@/lib/panel-checks"
 
-type Changes = Readonly<Record<string, LastChange>>
+import { ask, useApi } from "./use-answer"
 
 /** The questions of one form, each asked once however many of its fields wait for the answer. */
 const asked = new Map<string, Promise<Changes>>()
@@ -14,7 +14,7 @@ function lastChanges(address: string, savedAt: number): Promise<Changes> {
   const known = asked.get(key)
   if (known) return known
   asked.clear()
-  const answer = fetch(address).then((response) => (response.ok ? response.json() : {}))
+  const answer = ask(address).then((changes) => (isChanges(changes) ? changes : {}))
   asked.set(key, answer)
   return answer
 }
@@ -30,17 +30,14 @@ export function LastChangeLine({ path }: Readonly<{ path?: string }>) {
     ...(of && { of }),
     ...(collectionSlug && id !== undefined && { document: String(id) }),
   })
-  const address = `/api/changes/last?${query.toString()}`
+  const address = `${useApi()}/changes/last?${query.toString()}`
   // A document that isn't there yet has no changes.
   const isThere = globalSlug !== undefined || id !== undefined
   useEffect(() => {
     if (!isThere) return
     let isOver = false
     // Where it isn't answered, the line stays away, and the form says nothing wrong.
-    void lastChanges(address, lastUpdateTime).then(
-      (found) => isOver || setChanges(found),
-      () => undefined
-    )
+    void lastChanges(address, lastUpdateTime).then((found) => isOver || setChanges(found))
     return () => {
       isOver = true
     }

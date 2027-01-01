@@ -5,6 +5,7 @@
 import { NEVER, OPENED_AT } from "@/lib/opened-at"
 import { isStoreAway } from "@/lib/patience"
 import { isPageUnsaved } from "@/lib/unsaved"
+import { refusalIn } from "@/lib/panel-checks"
 import { isObject } from "@/utilities/deepMerge"
 
 export const NOT_REACHED = "The store wasn’t reached. Check your connection, then try again."
@@ -80,14 +81,12 @@ function answer({ url, form, method }: Asked, status: number, words: string) {
 
 /** The words of an answer that says what went wrong, or undefined. */
 async function wordsOf(response: Response) {
-  const body: unknown = await response
-    .clone()
-    .json()
-    .catch(() => null)
-  const errors: unknown = isObject(body) ? body["errors"] : undefined
-  const first: unknown = Array.isArray(errors) ? errors[0] : undefined
-  const words = isObject(first) ? first["message"] : undefined
-  return typeof words === "string" ? words : undefined
+  return refusalIn(
+    await response
+      .clone()
+      .json()
+      .catch(() => null)
+  )
 }
 
 /** When the document that a save gives back was saved. */

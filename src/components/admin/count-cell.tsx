@@ -6,24 +6,19 @@ import type { DefaultCellComponentProps, NumberFieldClient } from "payload"
 import { useState } from "react"
 
 import { OPENED_AT } from "@/lib/opened-at"
-import { isObject } from "@/utilities/deepMerge"
+import { isCounted, refusalIn } from "@/lib/panel-checks"
+
+import { useApi } from "./use-answer"
 
 /** Whether these are the digits of a count, or the field was emptied. */
 const isCount = (typed: string) => /^\d{0,7}$/.test(typed)
-
-/** What is wrong, as the store says it. */
-function wordsIn(answer: unknown): string {
-  const errors: unknown = isObject(answer) ? answer["errors"] : undefined
-  const first: unknown = Array.isArray(errors) ? errors[0] : undefined
-  const words = isObject(first) ? first["message"] : undefined
-  return typeof words === "string" ? words : "The count wasn’t saved. Try again."
-}
 
 type Count = Readonly<{ id: number | string; name: string; saved: number; updatedAt: string }>
 
 /** A count that is typed over in its row. It saves as the field is left, or at Enter, and Escape brings it back. */
 function CountField({ id, name, saved: count, updatedAt: readAt }: Count) {
   const router = useRouter()
+  const api = useApi()
   const [{ saved, updatedAt }, setRow] = useState({ saved: count, updatedAt: readAt })
   const [typed, setTyped] = useState(String(count))
   const [isSaving, setIsSaving] = useState(false)
@@ -42,17 +37,17 @@ function CountField({ id, name, saved: count, updatedAt: readAt }: Count) {
     if (isSaving || Number(typed) === saved) return
     setIsSaving(true)
     try {
-      const response = await fetch(`/api/products/${id}/count`, {
+      const response = await fetch(`${api}/products/${id}/count`, {
         method: "PATCH",
         headers: { "content-type": "application/json", [OPENED_AT]: updatedAt },
         body: JSON.stringify({ count: Number(typed) }),
       })
       const answer: unknown = await response.json()
-      if (!response.ok || !isObject(answer)) {
-        toast.error(wordsIn(answer))
+      if (!response.ok || !isCounted(answer)) {
+        toast.error(refusalIn(answer) ?? "The count wasn’t saved. Try again.")
         return
       }
-      setRow({ saved: Number(answer["count"]), updatedAt: String(answer["updatedAt"]) })
+      setRow({ saved: answer.count, updatedAt: answer.updatedAt })
       toast.success(`${name}: ${typed} in stock.`)
       // Whether shoppers see the product may depend on its count, and the same row says so (CAT-11).
       router.refresh()

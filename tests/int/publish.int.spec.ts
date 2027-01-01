@@ -151,6 +151,23 @@ describe("a link that leads nowhere", () => {
     })
   })
 
+  // Payload's editor refuses a page of no number by itself, and looks at no list.
+  it("keeps a page from being published where it was chosen from no list that the store has", async () => {
+    for (const doc of [
+      { relationTo: "nothing", value: 1 },
+      { relationTo: "users", value: 1 },
+    ])
+      expect(
+        await refusals("pages", {
+          ...PAGE,
+          layout: [inWords("the page", { linkType: "internal", doc })],
+        }),
+        JSON.stringify(doc)
+      ).toEqual({
+        "layout.0.columns.0.richText": "“the page” leads nowhere: that page isn’t published.",
+      })
+  })
+
   it("keeps a craft from being published, in its story", async () => {
     const story = richText(
       line(linkWith("our shop", { linkType: "custom", url: "/shopp", newTab: false }))

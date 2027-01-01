@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload"
 
+import type { Saved } from "@/lib/panel-checks"
 import { isRead } from "@/lib/product"
 import { afterDraftOfOption, afterSave, told, type Known, type Named, type Told } from "@/lib/told"
 import type { Place, Reason } from "@/lib/verdict"
@@ -74,10 +75,7 @@ export async function toldOf(req: PayloadRequest, id: number): Promise<Told | nu
 }
 
 /** What the admin panel says once a product, or an option of one, is saved. */
-export async function afterSaveOf(
-  req: PayloadRequest,
-  saved: Readonly<{ id: number; product?: number | { id: number }; _status?: unknown }>
-): Promise<string | null> {
+export async function afterSaveOf(req: PayloadRequest, saved: Saved): Promise<string | null> {
   const { id, product, _status } = saved
   if (product !== undefined && _status === "draft")
     return afterDraftOfOption(await refusedInOption(req, id), namesIn(req))

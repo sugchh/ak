@@ -9,6 +9,7 @@ import {
 
 import { checkRole } from "@/access/utilities"
 import { afterSaveOf, toldOf } from "@/lib/data/told"
+import { isSaved } from "@/lib/panel-checks"
 
 // Whether shoppers can see a product, as the admin panel says it: in the message of each save, in the form's panel, in
 // the list's column, and in the list of those that are hidden (CAT-10 to CAT-13). lib/verdict.ts holds the rules.
@@ -69,16 +70,6 @@ const tellVerdict: Endpoint = {
     return Response.json(told, { headers: { "Cache-Control": "no-store" } })
   },
 }
-
-type Saved = Parameters<typeof afterSaveOf>[1]
-const isSaved = (answer: unknown): answer is { doc: Saved; message: string } =>
-  typeof answer === "object" &&
-  answer !== null &&
-  "doc" in answer &&
-  typeof answer.doc === "object" &&
-  answer.doc !== null &&
-  "id" in answer.doc &&
-  typeof answer.doc.id === "number"
 
 /** Payload's own answer to a request of a list: the last of its endpoints for it, since the store's own stand first. */
 const payloadsOwn =
