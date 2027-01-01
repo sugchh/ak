@@ -232,3 +232,30 @@ it("a bulk edit and a save of one of them at the same moment are both kept", asy
     for (const address of addresses) expect(await read(address, "hsCode")).toBe(`69${round}`)
   }
 })
+
+// Each refused request would keep one of the store's ten connections to the database for as long as it waits.
+it("a stranger's change is refused at once, while a save of the store owner's is still at work", async () => {
+  const address = await made("products", (letters) =>
+    productCalled("Plate", { sku: `PLATE-${letters}-001` })
+  )()
+  const transactionID = (await payload.db.beginTransaction())!
+  const req = { transactionID, context }
+  const id = Number(address.split("/")[1])
+  await payload.update({ collection: "products", id, data: { hsCode: "6911" }, req })
+  await payload.updateGlobal({ slug: "footer", data: {}, req })
+  try {
+    const asked: [typeof POST, string, object][] = [
+      [PATCH, address, { hsCode: "1" }],
+      [PATCH, "products?where[hsCode][exists]=true", { hsCode: "1" }],
+      [POST, "globals/footer", { columns: [] }],
+    ]
+    for (const [handler, route, body] of asked) {
+      const before = performance.now()
+      expect((await call(handler, route, { body })).status, route).toBe(403)
+      // The store owner's own wait for a turn is three seconds.
+      expect(performance.now() - before, route).toBeLessThan(1_000)
+    }
+  } finally {
+    await payload.db.rollbackTransaction(transactionID)
+  }
+})

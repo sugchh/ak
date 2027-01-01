@@ -28,15 +28,23 @@ const inTurn = (turn: Promise<void>) =>
       ? refusal("Another save of this is still at work. Wait a moment, then try again.")
       : error
   })
-/** One save at a time. So what the check below reads is what the save will replace. */
+/**
+ * One save at a time. So what the check below reads is what the save will replace. Whoever waits keeps a connection to
+ * the database, so nobody waits who may not save at all: Payload refuses them next.
+ */
 const waitForTurn: CollectionBeforeOperationHook = async ({ args, collection, req }) => {
   // A change says what to save, and names the one document or what to find the many by.
-  if (!("data" in args)) return
+  if (!("data" in args) || !("id" in args || "where" in args)) return
+  const { data, overrideAccess }: { data?: unknown; overrideAccess?: boolean | undefined } = args
+  if (!overrideAccess && !(await collection.access.update({ data, req }))) return
   if ("id" in args) await inTurn(waitForDocument(req, collection.slug, args.id))
   else if ("where" in args) await inTurn(waitForList(req, collection.slug))
 }
-const waitForTurnOfSetting: GlobalBeforeOperationHook = async ({ global, operation, req }) => {
-  if (operation === "update") await inTurn(waitForSetting(req, global.slug))
+const waitForTurnOfSetting: GlobalBeforeOperationHook = async (asked) => {
+  const { global, operation, overrideAccess, req } = asked
+  if (operation !== "update") return
+  if (overrideAccess || (await global.access.update({ req })))
+    await inTurn(waitForSetting(req, global.slug))
 }
 
 /** Whether the form that this save came from was opened on another state than the newest. */
