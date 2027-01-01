@@ -1,27 +1,15 @@
-import type { LabelFunction, PayloadRequest } from "payload"
+import type { PayloadRequest } from "payload"
 
 import { isRead } from "@/lib/product"
 import { afterSave, told, type Known, type Named, type Told } from "@/lib/told"
 import type { Place, Reason } from "@/lib/verdict"
-import { wayTo } from "@/lib/way-to-field"
+import { inLine, namesOnWay, wayTo } from "@/lib/way-to-field"
 
+import { labelIn } from "./label"
 import { newestVerdict, verdictsNow } from "./verdicts"
 
 // What the admin panel is told of a product, in the names of its own forms (CAT-10 and CAT-12). Each label is read from
 // the config that Payload draws the forms from, so a field that is renamed or moved is named rightly by itself.
-
-/** Payload calls each label that is a function with its translations. */
-const isLabelFunction = (label: unknown): label is LabelFunction => typeof label === "function"
-
-/**
- * Payload's own ways to write a label: as words, as words for each language, or as what its translations say. What only
- * holds fields, such as a row, has none.
- */
-function wordsOf(label: unknown, { i18n, t }: PayloadRequest): string {
-  const words: unknown = isLabelFunction(label) ? label({ i18n, t }) : label
-  const inEnglish = typeof words === "object" && words && "en" in words ? words.en : words
-  return typeof inEnglish === "string" ? inEnglish : ""
-}
 
 const FORMS: Readonly<Record<Exclude<Place["list"], "products">, string>> = {
   variants: "The option’s own form",
@@ -34,12 +22,20 @@ export const namesIn =
   ({ of, at, says }: Reason): Named => {
     const { fields } = req.payload.collections[at.list].config
     const way = wayTo(fields, at.path) ?? []
-    const labels = way.map(({ label }) => wordsOf(label, req))
-    const holders = labels.slice(0, -1).filter(Boolean)
+    const wordsOf = (label: unknown) => labelIn(label, req)
+    // A row of a list is what the field is of, and no place in the form.
+    const rows = namesOnWay(
+      way.filter(({ row }) => row),
+      wordsOf
+    )
+    const names = namesOnWay(
+      way.filter(({ row }) => !row),
+      wordsOf
+    )
     return {
-      of: of ?? null,
-      label: labels.at(-1) || at.path,
-      where: at.list === "products" ? holders.join(" › ") : FORMS[at.list],
+      of: of ?? (inLine(rows) || null),
+      label: names.at(-1) ?? at.path,
+      where: at.list === "products" ? inLine(names.slice(0, -1)) : FORMS[at.list],
       at,
       says,
     }

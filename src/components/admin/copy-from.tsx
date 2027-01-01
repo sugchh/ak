@@ -75,7 +75,7 @@ export function CopyFrom() {
   const [done, setDone] = useState<{ from: Source; copied: string[]; kept: string[] } | null>(null)
   const fields = getEntityConfig({ collectionSlug: "products" })?.fields ?? []
   const labelOf = (path: string) => {
-    const label = wayTo(fields, path)?.at(-1)?.label
+    const label = wayTo(fields, path)?.at(-1)?.held.label
     return typeof label === "string" ? label : path
   }
 

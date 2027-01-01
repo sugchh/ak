@@ -6,10 +6,10 @@ import {
   type GlobalBeforeValidateHook,
   type PayloadRequest,
   type Plugin,
-  type SanitizedCollectionConfig,
   type TypeWithID,
 } from "payload"
 
+import { labelIn } from "@/lib/data/label"
 import {
   isStillWaiting,
   waitForDocument,
@@ -53,12 +53,6 @@ function isOld(req: PayloadRequest, newest: unknown) {
   return openedAt !== null && openedAt !== (newest ?? NEVER)
 }
 
-/** The name of one document of a list, as it stands in a sentence: "item type". */
-function nameOf({ labels: { singular } }: SanitizedCollectionConfig, req: PayloadRequest) {
-  const name = typeof singular === "function" ? singular({ i18n: req.i18n, t: req.t }) : singular
-  return (typeof name === "string" ? name : (Object.values(name ?? {})[0] ?? "")).toLowerCase()
-}
-
 /** The save itself, and no other that one of its hooks makes, is the one that the form's header speaks of. */
 const isAskedFor = ({ routeParams }: PayloadRequest, name: string, value: string | number) =>
   String(routeParams?.[name]) === String(value)
@@ -74,12 +68,14 @@ const refuseOldForm: CollectionBeforeValidateHook<TypeWithID & { updatedAt?: str
   const isThis =
     isAskedFor(req, "collection", collection.slug) && isAskedFor(req, "id", originalDoc.id)
   if (isThis && isOld(req, originalDoc.updatedAt))
-    throw refusal(`This ${nameOf(collection, req)} changed in another tab. Reload to see it.`)
+    throw refusal(
+      `This ${labelIn(collection.labels.singular, req).toLowerCase()} changed in another tab. Reload to see it.`
+    )
 }
 const refuseOldFormOfSetting: GlobalBeforeValidateHook = ({ global, originalDoc, req }) => {
   const savedAt: unknown = isObject(originalDoc) ? originalDoc["updatedAt"] : undefined
   if (!isAskedFor(req, "global", global.slug) || !isOld(req, savedAt)) return
-  const name = typeof global.label === "string" ? global.label : global.slug
+  const name = labelIn(global.label, req) || global.slug
   throw refusal(`${name} changed in another tab. Reload to see the change.`)
 }
 

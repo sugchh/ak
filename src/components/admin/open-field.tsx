@@ -52,7 +52,7 @@ export function useOpenField() {
       ? getEntityConfig({ collectionSlug })
       : getEntityConfig({ globalSlug: globalSlug ?? "" })
     const fields = config?.fields ?? []
-    const [holder, tab] = wayTo(fields, path) ?? []
+    const [holder, tab] = (wayTo(fields, path) ?? []).map(({ held }) => held)
     const at = fields.findIndex((field) => field === holder)
     const activeTab = holder?.tabs?.findIndex((each) => each === tab)
     if (activeTab !== undefined) dispatchFields({ type: "UPDATE", path: `_index-${at}`, activeTab })

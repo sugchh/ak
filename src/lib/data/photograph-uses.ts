@@ -1,16 +1,16 @@
 import {
   createLocalReq,
   type FlattenedField,
-  type LabelFunction,
   type Payload,
   type PayloadRequest,
   type SanitizedCollectionConfig,
-  type StaticLabel,
 } from "payload"
 import { formatAdminURL } from "payload/shared"
 import { cache } from "react"
 
 import { photographsIn, takesPhotographs } from "@/lib/photographs/uses"
+
+import { labelIn } from "./label"
 
 /** One place that shows a photograph: a document or a setting, by its name and where the admin panel edits it. */
 export type Use = Readonly<{ kind: string; name: string; href: string }>
@@ -31,10 +31,6 @@ function nameOf(doc: object & { id: number | string }, { admin }: SanitizedColle
   const title = Object.entries(doc).find(([field]) => field === admin.useAsTitle)?.[1]
   return typeof title === "string" && title.trim() ? title : `Number ${doc.id}`
 }
-/** A label of Payload's config, which a plugin may write in several languages. */
-const wordsOf = (label: LabelFunction | StaticLabel | undefined, { i18n, t }: PayloadRequest) =>
-  typeof label === "function" ? label({ i18n, t }) : typeof label === "string" ? label : undefined
-
 type Holder = Readonly<{ data: object; fields: readonly FlattenedField[]; use: Use }>
 /** As shoppers see a document or a setting, and as its newest draft is, where it keeps drafts. */
 const statesOf = (versions: Readonly<{ drafts?: unknown }> | undefined) =>
@@ -53,7 +49,7 @@ async function* holders(payload: Payload, req: PayloadRequest): AsyncGenerator<H
       const all = { collection: slug, depth: 0, draft, pagination: false, req, trash }
       for (const data of (await payload.find(all)).docs) {
         const href = formOf(payload, `/collections/${slug}/${data.id}`)
-        const kind = wordsOf(config.labels.singular, req) ?? slug
+        const kind = labelIn(config.labels.singular, req) || slug
         yield { data, fields, use: { kind, name: nameOf(data, config), href } }
       }
     }
@@ -62,7 +58,7 @@ async function* holders(payload: Payload, req: PayloadRequest): AsyncGenerator<H
     const href = formOf(payload, `/globals/${slug}`)
     for (const draft of statesOf(versions)) {
       const data = await payload.findGlobal({ slug, depth: 0, draft, req })
-      yield { data, fields, use: { kind: "Settings", name: wordsOf(label, req) ?? slug, href } }
+      yield { data, fields, use: { kind: "Settings", name: labelIn(label, req) || slug, href } }
     }
   }
 }

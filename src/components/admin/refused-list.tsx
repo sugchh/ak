@@ -10,11 +10,13 @@ import {
 } from "@payloadcms/ui"
 import { useState, type CSSProperties } from "react"
 
-import { nameOfField } from "@/lib/name-of-field"
+import { inLine, namesOnWay, wayTo } from "@/lib/way-to-field"
 
 import { useOpenField } from "./open-field"
 
 type Reason = Readonly<{ path: string; message: string; held: string }>
+
+const words = (label: unknown) => (typeof label === "string" ? label : "")
 
 /** The name of a field, as a link in the words, since a press leads to it. */
 const OPENS_IT: CSSProperties = {
@@ -72,7 +74,7 @@ export function RefusedList() {
       </p>
       <ul style={{ margin: 0, paddingInlineStart: "1.25rem" }}>
         {reasons.map(({ path, message }) => {
-          const name = nameOfField(config.fields, path, (at) => fields[at]?.value)
+          const way = wayTo(config.fields, path, (at) => fields[at]?.value)
           return (
             <li key={path}>
               <button
@@ -80,7 +82,7 @@ export function RefusedList() {
                 style={OPENS_IT}
                 onClick={({ currentTarget }) => openField(currentTarget.closest("form"), path)}
               >
-                {name ?? path}
+                {way ? inLine(namesOnWay(way, words)) : path}
               </button>
               {`: ${message}`}
             </li>
