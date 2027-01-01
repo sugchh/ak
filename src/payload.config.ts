@@ -43,6 +43,7 @@ export default buildConfig({
         "@/components/admin/panel-guard#PanelGuard",
         "@/components/admin/upload-limits#UploadLimits",
         "@/components/admin/leave-guard#LeaveGuard",
+        "@/components/admin/restore-asking#RestoreAsking",
       ],
     },
     // The widths at which the real page stands beside its form (CAT-61): a phone's, as it is drawn, and a laptop's.

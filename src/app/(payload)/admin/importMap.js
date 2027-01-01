@@ -46,6 +46,7 @@ import { HiddenProducts as HiddenProducts_7040841add778d8580c6d0e74f76a42c } fro
 import { PanelGuard as PanelGuard_8b71f4a9e9fa8c98e5f7a7984ed82efb } from '@/components/admin/panel-guard'
 import { UploadLimits as UploadLimits_64776360e844b453289bb0763070837c } from '@/components/admin/upload-limits'
 import { LeaveGuard as LeaveGuard_702b557c9acdce3d106362780ba2f87f } from '@/components/admin/leave-guard'
+import { RestoreAsking as RestoreAsking_30782bdf953c53a93eb165e0643948b2 } from '@/components/admin/restore-asking'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -99,6 +100,7 @@ export const importMap = {
   "@/components/admin/panel-guard#PanelGuard": PanelGuard_8b71f4a9e9fa8c98e5f7a7984ed82efb,
   "@/components/admin/upload-limits#UploadLimits": UploadLimits_64776360e844b453289bb0763070837c,
   "@/components/admin/leave-guard#LeaveGuard": LeaveGuard_702b557c9acdce3d106362780ba2f87f,
+  "@/components/admin/restore-asking#RestoreAsking": RestoreAsking_30782bdf953c53a93eb165e0643948b2,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

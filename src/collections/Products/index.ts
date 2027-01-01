@@ -11,6 +11,7 @@ import type { CollectionConfig, Field } from "payload"
 import { adminOnly } from "@/access/adminOnly"
 import { adminOrShownOption, adminOrShownProduct } from "@/access/shownProducts"
 import { keepAddress } from "@/hooks/keepAddress"
+import { noMoveAmongMany } from "@/hooks/noMoveAmongMany"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import { addressIn } from "@/lib/folders"
 import type { Product } from "@/payload-types"
@@ -48,12 +49,14 @@ const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionCo
   afterDelete: [...(hooks?.afterDelete ?? []), redrawLinksWithout],
 })
 
+const unmoved = noMoveAmongMany("products")
 /** What a product has besides: each address that it was published at leads to it, and an option's SKU finds it. */
 const withProductsOwn = (
   hooks: NonNullable<CollectionConfig["hooks"]>
 ): NonNullable<CollectionConfig["hooks"]> => ({
   ...hooks,
-  beforeOperation: [...(hooks.beforeOperation ?? []), findByOptionsSku],
+  beforeOperation: [...(hooks.beforeOperation ?? []), findByOptionsSku, unmoved.beforeOperation],
+  beforeChange: [...(hooks.beforeChange ?? []), unmoved.beforeChange],
   afterChange: [...(hooks.afterChange ?? []), keepAddress("products")],
 })
 

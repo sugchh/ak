@@ -162,6 +162,65 @@ test("changing the address of a published product asks first, and the old one le
     expect((await visitor.get(`/products/${old}-${name}`, { maxRedirects: 0 })).status()).toBe(404)
 })
 
+// CAT-23: the list asks one question for all that is ticked, and none of them is about an address.
+test("a publish from the list moves no product to another address, and says to do that from its form", async ({
+  page,
+}) => {
+  const name = word()
+  const moving = await product(page, `Moving ${name}`)
+  const staying = await product(page, `Staying ${name}`)
+  await saved(page, `products/${moving.id}?draft=true`, { slug: `moved-${name}` })
+  await saved(page, `products/${staying.id}?draft=true`, { subtitle: "A newer line" })
+  await page.goto(`/admin/collections/products?search=${name}`)
+  for (const words of ["Moving", "Staying"])
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: `${words} ${name}` })
+      .locator("input[type=checkbox]")
+      .check()
+  await page
+    .locator(".list-selection")
+    .getByRole("button", { name: /^Publish/ })
+    .click()
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click()
+  const says = `“Moving ${name}” would move from /products/moving-${name} to /products/moved-${name}. Publish it from its own form, which asks first.`
+  await expect(notice(page, says)).toBeVisible()
+  const kept = async (id: number) => (await page.request.get(`/api/products/${id}`)).json()
+  await expect.poll(async () => (await kept(staying.id)).subtitle).toBe("A newer line")
+  expect((await kept(moving.id)).slug).toBe(`moving-${name}`)
+})
+
+// CAT-23
+test("a version that is brought back says which address shoppers would find it at", async ({
+  page,
+}) => {
+  const name = word()
+  const { id } = await product(page, `First ${name}`)
+  await saved(page, `products/${id}`, { subtitle: "At the same address" })
+  await saved(page, `products/${id}`, { slug: `second-${name}` })
+  const { docs } = await (
+    await page.request.get(`/api/products/versions?where[parent][equals]=${id}&sort=createdAt`)
+  ).json()
+  const question = async (version: number) => {
+    await page.goto(`/admin/collections/products/${id}/versions/${docs[version].id}`)
+    await page.getByRole("button", { name: /Restore this version/i }).click()
+    return page.getByRole("dialog").filter({ hasText: "You are about to restore" })
+  }
+  const first = await question(0)
+  await expect(first).toContainText(
+    `Shoppers find it at /products/second-${name} now. Once this version is published they find it at /products/first-${name}, and the old address leads there for good.`
+  )
+  await first.getByRole("button", { name: "Confirm" }).click()
+  await expect
+    .poll(async () => (await (await page.request.get(`/api/products/${id}`)).json()).slug)
+    .toBe(`first-${name}`)
+  // One that was published at the address of today says nothing of it.
+  const same = await question(1)
+  await expect(same).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  await expect(same).not.toContainText("/products/")
+})
+
 // CAT-52: a craft saves itself as it is typed, and its word is refused then, and not as it is published weeks later.
 test("a word for SKUs that another craft has is refused in a draft too, under its field, until it is another", async ({
   page,
