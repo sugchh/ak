@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process"
+import path from "node:path"
 import { buffer } from "node:stream/consumers"
 import { fileURLToPath } from "node:url"
 
@@ -27,7 +28,8 @@ function readSaid(line: string): Said {
     : { problem: "unreadable" }
 }
 
-const REWRITER = fileURLToPath(new URL("./rewriter.ts", import.meta.url))
+// By a path, since Next.js gives the address of a file in the browser for a URL made from this one's.
+const REWRITER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "./rewriter.ts")
 
 /** Hands the bytes to a process of their own, and gives its whole answer. */
 async function askRewriter(kind: string, bytes: Buffer, seconds: number): Promise<Buffer> {

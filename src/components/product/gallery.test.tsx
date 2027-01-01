@@ -43,14 +43,22 @@ it("the photographs stand in the store owner's order, and the one marked as the 
   expect(marked.names).toEqual(["Up close. Photo 1 of 2", "The main photo. Photo 2 of 2"])
 })
 
-// CAT-56: the browser cuts each to 4 by 5, as its box is.
+// CAT-56: each stands in a box of 4 by 5, which the browser fills.
 it("a photograph is cut round its marked point, large and as a thumbnail, and round its middle without one", async () => {
   const { photographs, thumbnails } = await draw([
-    { image: photograph(1, { focalX: 90, focalY: 20 }) },
-    { image: photograph(2, { focalX: 50, focalY: 50 }) },
-    { image: photograph(3) },
+    // Three times as wide as it is high, so 4 fifteenths of its width show: from 46.7% to 73.3% of it, of the 73.3%
+    // that the cut can move.
+    { image: photograph(1, { focalX: 60, focalY: 20 }) },
+    // As near to the edge as a cut can go.
+    { image: photograph(2, { focalX: 97, focalY: 50 }) },
+    // Three times as high as it is wide.
+    { image: photograph(3, { width: 400, height: 1200, focalX: 10, focalY: 5 }) },
+    { image: photograph(4, { focalX: 50, focalY: 50 }) },
+    { image: photograph(5) },
   ])
   const at = (image: Element) => (image as HTMLImageElement).style.objectPosition
-  expect(photographs.map(at)).toEqual(["90% 20%", "", ""])
-  expect(new Set(thumbnails.map(at))).toEqual(new Set(["90% 20%", ""]))
+  const positions = ["63.6% 50%", "100% 50%", "50% 0%", "", ""]
+  expect(photographs.map(at)).toEqual(positions)
+  // The same photographs stand in the row of thumbnails on a tablet, and in the column of them on a laptop.
+  expect(thumbnails.map(at)).toEqual([...positions, ...positions])
 })

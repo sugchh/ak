@@ -6,6 +6,25 @@ import type { Media } from "@/payload-types"
 /** Where the form's edits of a picture are: what it is cut to, and its marked point. */
 const EDITS = "uploadEdits"
 
+const isFilled = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null
+const shareOf = (value: unknown) => Math.min(Math.max(Number(value), 0), 100)
+
+/**
+ * Puts the marked point where it stands in the part that is cut out. The form gives both in shares of the whole
+ * photograph, and Payload would take the point's for shares of the part.
+ */
+function pointInPart(edits: unknown) {
+  if (!isFilled(edits) || !isFilled(edits["crop"]) || !isFilled(edits["focalPoint"])) return
+  const { crop, focalPoint: point } = edits
+  const along = (at: unknown, start: unknown, length: unknown) =>
+    String(shareOf(((Number(at) - Number(start)) / Number(length)) * 100))
+  edits["focalPoint"] = {
+    x: along(point["x"], crop["x"], crop["width"]),
+    y: along(point["y"], crop["y"], crop["height"]),
+  }
+}
+
 /** A photograph's own file out of the bucket, or nothing while it is on the disk, where Payload finds it by itself. */
 async function fileInBucket(doc: Media, req: PayloadRequest): Promise<File | undefined> {
   const [read] = req.payload.collections.media.config.upload.handlers ?? []
@@ -18,8 +37,9 @@ async function fileInBucket(doc: Media, req: PayloadRequest): Promise<File | und
 }
 
 /**
- * Has Payload cut a photograph and its small copy again, where it wouldn't by itself (CAT-56).
+ * Has Payload cut a photograph and its small copy round the marked point, where it wouldn't by itself (CAT-56).
  *
+ * - It takes the point of a photograph that is cut for a place in the part that is left.
  * - It does so for a marked point that comes among the form's edits. One that comes in the data, as the form sends the
  *   old one at every save, it only writes down, and the copy would still be cut round the old one.
  * - It asks for a file that is in the bucket over the network, at the store's own address as the request names it,
@@ -31,6 +51,7 @@ export const cutAgain: CollectionBeforeOperationHook = async ({
   operation,
   req,
 }) => {
+  if (operation === "create" || operation === "update") pointInPart(req.query[EDITS])
   if (operation !== "update" || req.file || !("id" in args && "data" in args)) return args
   if (!args.overrideAccess && !(await adminOnly({ req }))) return args
   const { id, data }: { id?: unknown; data: object } = args

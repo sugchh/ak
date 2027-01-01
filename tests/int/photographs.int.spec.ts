@@ -291,7 +291,8 @@ describe("a photograph that the store owner cuts", () => {
       "uploadEdits[crop][unit]": "%",
       "uploadEdits[widthInPixels]": "300",
       "uploadEdits[heightInPixels]": "400",
-      "uploadEdits[focalPoint][x]": "50",
+      // In shares of the whole photograph, as the form has them: the disc's own middle.
+      "uploadEdits[focalPoint][x]": "90",
       "uploadEdits[focalPoint][y]": "50",
     }
     const { body } = await call(PATCH, `media/${added.id}?${new URLSearchParams(edits)}`, {
@@ -299,6 +300,8 @@ describe("a photograph that the store owner cuts", () => {
       token,
     })
     expect(body.doc).toMatchObject({ filename: added.filename, width: 300, height: 400 })
+    // The same place in what is left of it.
+    expect([body.doc.focalX, body.doc.focalY]).toEqual([60, 50])
     const { width, height } = await sharp(read(body.doc.filename)).metadata()
     expect([width, height]).toEqual([300, 400])
     expect(await discIn(read(body.doc.sizes.small.filename))).not.toBeNull()

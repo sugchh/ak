@@ -50,6 +50,14 @@ _Avoid_: Collection, drop, release
 One piece of writing on the blog, such as "How a Kantha is made". It has one topic, such as Crafts or Care. Shoppers read "story"; the code and the admin panel say "article".
 _Avoid_: Post, entry
 
+**Main photograph**:
+The one photograph that stands for a product where a single one shows, such as on its card. It is the first, unless the store owner marked another.
+_Avoid_: Cover, hero, thumbnail
+
+**Marked point**:
+The point of a photograph that the store owner chose to stay in view, wherever a page shows a part of it alone. Payload calls it the focal point.
+_Avoid_: Crop
+
 **For sale**:
 Of a product, that it is published and at least one of it can be bought now, or one of its options if it has any. A category or a craft has something for sale while one of its products is.
 _Avoid_: Available, active, live

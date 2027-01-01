@@ -41,11 +41,12 @@ export function Gallery({ photographs }: Readonly<{ photographs: Product["photog
           className="size-full rounded-md bg-khadi object-cover hairline sm:max-lg:rounded-thumb lg:rounded-lg"
         />
       ))}
-      thumbnails={shown.map(({ id, image }) => (
+      thumbnails={shown.map(({ id, image }, index) => (
         <PagePhotograph
           key={id}
           media={image}
-          sizes="64px"
+          // The first one's is the file that the page has already, so that it is downloaded once (PRD-26).
+          sizes={index === 0 ? SIZES : "64px"}
           // Its button says what it shows.
           isNamed={false}
           className="block h-20 w-16 rounded-thumb bg-khadi object-cover hairline"
