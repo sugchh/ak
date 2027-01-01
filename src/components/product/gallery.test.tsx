@@ -26,7 +26,9 @@ async function draw(photographs: Product["photographs"]) {
   return {
     photographs: [...row.querySelectorAll("img")],
     thumbnails: [...page.querySelectorAll("button img")],
-    names: [...new Set([...page.querySelectorAll("button")].map((each) => each.ariaLabel))],
+    names: [
+      ...new Set([...page.querySelectorAll("button:has(img)")].map((each) => each.ariaLabel)),
+    ],
   }
 }
 

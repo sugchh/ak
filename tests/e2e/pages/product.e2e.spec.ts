@@ -28,7 +28,7 @@ const partsOf = (page: Page) => {
     price: main(page).getByText("₹750", { exact: true }).first(),
     about: main(page).getByRole("region", { name: "About this piece" }),
     seller: main(page).locator("details"),
-    /** The thumbnails that show at this width. */
+    /** What leads to each photograph at this width: a dot on a phone, and a thumbnail on a wider screen. */
     thumbnails: main(page).getByRole("button", { name: /Photo \d of 3$/ }),
   }
 }
@@ -122,7 +122,7 @@ test("says what the store holds of a product, its price in rupees", async ({ pag
 })
 
 // CAT-1: in the order that the store owner gave them.
-test("shows each photograph in the store owner's order, by a thumbnail or by the keyboard", async ({
+test("shows each photograph in the store owner's order, by a dot, a thumbnail or the keyboard", async ({
   page,
   isMobile,
 }) => {
@@ -142,16 +142,34 @@ test("shows each photograph in the store owner's order, by a thumbnail or by the
     photos.evaluate((row) => Math.round((row.scrollLeft / row.clientWidth) * 100) / 100)
   expect(await inView()).toBe(0)
 
+  await expect(thumbnails).toHaveCount(3)
+  await expect(thumbnails.first()).toHaveAttribute("aria-current", "true")
+  const second = isMobile ? "Photo 2 of 3" : "The reverse. Photo 2 of 3"
+  const toSecond = () => main(page).getByRole("button", { name: second, exact: true }).click()
+  await toSecond()
+  await expect.poll(inView).toBe(1)
+  await expect(thumbnails.nth(1)).toHaveAttribute("aria-current", "true")
+  await expect(main(page).locator("button[aria-current]:visible")).toHaveCount(1)
+  await expect.poll(() => heard(page)).toContain("Photo 2 of 3")
   if (isMobile) {
-    await expect(thumbnails).toHaveCount(0)
-  } else {
-    await expect(thumbnails).toHaveCount(3)
-    await expect(thumbnails.first()).toHaveAttribute("aria-current", "true")
-    await main(page).getByRole("button", { name: "The reverse. Photo 2 of 3" }).click()
-    await expect.poll(inView).toBe(1)
-    await expect(thumbnails.nth(1)).toHaveAttribute("aria-current", "true")
-    await expect(main(page).locator("button[aria-current]:visible")).toHaveCount(1)
-    await expect.poll(() => heard(page)).toContain("Photo 2 of 3")
+    // A finger beside a small dot means that one: the nearest along the row, and as far over and under it as 44 px reach.
+    const dots = await thumbnails.locator("span").evaluateAll((all) =>
+      all.map((dot) => {
+        const { x, y, width, height } = dot.getBoundingClientRect()
+        return { x: x + width / 2, y: y + height / 2 }
+      })
+    )
+    for (const [at, aside, above] of [
+      [2, -9, 20],
+      [0, 9, -20],
+      [2, 20, 0],
+    ] as const) {
+      const { x, y } = dots[at]!
+      await page.touchscreen.tap(x + aside, y - above)
+      await expect.poll(inView).toBe(at)
+      await toSecond()
+      await expect.poll(inView).toBe(1)
+    }
   }
   await photos.focus()
   const before = await inView()
