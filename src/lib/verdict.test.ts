@@ -288,6 +288,48 @@ describe("a claim", () => {
     expect(needsOf({ description, makingMethod, otherFacts })).toEqual([])
   })
 
+  // CAT-54
+  it("is found in the facts' own values too, each by its row", () => {
+    const more = {
+      stockNature: "assorted" as const,
+      assortedNote: "Each one is an antique.",
+      sizes: [{ measure: "length" as const, centimetres: 30, of: "each bamboo tray" }],
+      otherFacts: [
+        { name: "Pattern", value: "Bamboo motif" },
+        { name: "Seal", value: "Silk Mark certified" },
+      ],
+      included: [
+        { quantity: 1, item: "saree" },
+        { quantity: 1, item: "blouse piece", note: "of pure silk" },
+      ],
+      care: "Naturally dyed: wash it alone.",
+    }
+    expect(needsOf(more)).toEqual([
+      ["Size 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
+      [
+        "Fact 2: otherFacts.1.value",
+        "says “Silk Mark”, which needs a certification with its number, which no product can record yet",
+      ],
+      [
+        "Fact 2: otherFacts.1.value",
+        "says “certified”, which needs a certification with its number, which no product can record yet",
+      ],
+      ["Item 2: included.1.note", "says “pure silk”, which needs a silk material"],
+      ["care", "says “Naturally dyed”, which needs its dyes among the other facts"],
+      ["assortedNote", "says “antique”, which is never allowed in a product’s words"],
+    ])
+  })
+
+  it("isn't made of what the parcel doesn't hold, nor of what the product is kept in or cleaned with", () => {
+    const care = "Wipe it with a soft cotton cloth, and keep it in a jute bag."
+    expect(needsOf({ notIncluded: ["silk cushion", "antique vase"], care })).toEqual([])
+  })
+
+  it("of natural dyes is backed by the fact that names them, whatever that one is called", () => {
+    const otherFacts = [{ name: "Natural dyes", value: "Indigo and madder" }]
+    expect(needsOf({ otherFacts, description: "With natural dyes." })).toEqual([])
+  })
+
   it("isn't all that a handwoven product needs: its loom is asked for whatever its words say", () => {
     const makingMethod = { ...material("Handwoven"), claims: ["handwoven" as const] }
     expect(needsOf({ makingMethod })).toEqual([

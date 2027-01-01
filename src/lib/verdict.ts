@@ -2,7 +2,7 @@ import { addressProblem } from "@/lib/product-address"
 import { lintClaims, type Backing } from "@/lib/claims"
 import { amountProblem } from "@/lib/money"
 import { isRead, offerOf, shownPhotographs } from "@/lib/product"
-import { skuProblem } from "@/lib/sku"
+import { skuProblem, skuStart } from "@/lib/sku"
 import type { MakingMethod, Material, Product, Variant } from "@/payload-types"
 
 // Whether shoppers can see a product, and why not: the one set of rules, which everything asks (CAT-7). It is the old
@@ -77,24 +77,21 @@ function choiceProblem(choice: { title: string } | number | null | undefined): s
     : null
 }
 
-const factNames = ({ otherFacts }: Product) =>
-  new Set((otherFacts ?? []).map(({ name }) => name.trim().toLowerCase()))
-
 /** What the words of a product may claim, by its facts. */
 function backingOf(product: Product): Backing {
   const { materials, makingMethod } = product
   const sources = [...(materials ?? []), makingMethod].filter(isRead<Material | MakingMethod>)
-  const names = factNames(product)
+  const names = (product.otherFacts ?? []).map(({ name }) => name.trim().toLowerCase())
   return {
     claims: new Set(sources.flatMap(({ claims }) => claims ?? [])),
-    hasLoom: names.has("loom"),
-    hasDyes: names.has("dye") || names.has("dyes"),
+    hasLoom: names.includes("loom"),
+    hasDyes: names.some((name) => /\bdyes?$/.test(name)),
   }
 }
 
 /** The claims of a text that nothing backs. */
-const claimsIn = (text: string | null | undefined, by: Backing) =>
-  lintClaims(text ?? "", by).map(({ word, reason }) => `says “${word}”, which ${reason}`)
+const claimsIn = (text: string | null | undefined, ...how: [Backing, { isOfOtherThings: true }?]) =>
+  lintClaims(text ?? "", ...how).map(({ word, reason }) => `says “${word}”, which ${reason}`)
 
 /** Its photographs. One that shoppers can't see is left out by itself, until it was the last of them (CAT-9). */
 function judgePhotographs(product: Product, by: Backing): Finding[] {
@@ -129,25 +126,49 @@ function judgePhotographs(product: Product, by: Backing): Finding[] {
 }
 
 /** The size of the product's own. Without one it is on sale all the same, by the store owner's word (CAT-8). */
-function judgeSizes({ id, sizes }: Product): Finding[] {
+function judgeSizes({ id, sizes }: Product, by: Backing): Finding[] {
   if (!sizes?.length) return formOf("products", id).notes("sizes", MISSING)
-  return sizes.flatMap(({ centimetres }, at) =>
-    formOf("products", id, `Size ${at + 1}`).notes(
-      `sizes.${at}.centimetres`,
-      numberProblem(centimetres)
+  return sizes.flatMap(({ centimetres, of }, at) => {
+    const { needs, notes } = formOf("products", id, `Size ${at + 1}`)
+    return [
+      ...notes(`sizes.${at}.centimetres`, numberProblem(centimetres)),
+      ...needs(`sizes.${at}.of`, ...claimsIn(of, by)),
+    ]
+  })
+}
+
+/**
+ * The other facts and what's included, whose words claim as much as a description does (CAT-54). What the parcel
+ * doesn't hold is no part of the product, so nobody reads a claim there.
+ */
+function judgeRows({ id, otherFacts, included }: Product, by: Backing): Finding[] {
+  const facts = (otherFacts ?? []).flatMap(({ name, value }, at) =>
+    // A shopper reads the two as one, such as "Seal: Silk Mark".
+    formOf("products", id, `Fact ${at + 1}`).needs(
+      `otherFacts.${at}.value`,
+      ...claimsIn(`${name} ${value}`, by)
     )
   )
+  const items = (included ?? []).flatMap(({ item, note }, at) => {
+    const { needs } = formOf("products", id, `Item ${at + 1}`)
+    return [
+      ...needs(`included.${at}.item`, ...claimsIn(item, by)),
+      ...needs(`included.${at}.note`, ...claimsIn(note, by)),
+    ]
+  })
+  return [...facts, ...items]
 }
 
 /** What a product's stock nature asks for besides (CAT-3). */
-function judgeNature({ id, stockNature, assortedNote, daysToMake }: Product): Finding[] {
+function judgeNature(product: Product, by: Backing): Finding[] {
+  const { id, stockNature, assortedNote, daysToMake } = product
   const { needs } = formOf("products", id)
   switch (stockNature ?? null) {
     case "small_batch":
     case "one_of_a_kind":
       return []
     case "assorted":
-      return needs("assortedNote", wordsProblem(assortedNote))
+      return needs("assortedNote", wordsProblem(assortedNote), ...claimsIn(assortedNote, by))
     case "made_to_order":
       return [
         ...needs("daysToMake.from", daysToMake?.from == null && MISSING),
@@ -170,7 +191,7 @@ const nameOf = ({ options, title, id }: Variant) => {
 function judgeSold(product: Product): Finding[] {
   const { craft, itemType, enableVariants, stockNature } = product
   const isSingle = stockNature === "one_of_a_kind"
-  const start = isRead(craft) && isRead(itemType) ? `${craft.skuWord}-${itemType.skuCode}` : null
+  const start = skuStart(isRead(craft) ? craft : null, isRead(itemType) ? itemType : null)
   const judge = (
     { needs }: ReturnType<typeof formOf>,
     { inventory, priceInINR, sku }: Pick<Partial<Product>, "inventory" | "priceInINR" | "sku">
@@ -243,13 +264,15 @@ function judge(product: Product): Finding[] {
     needs("district", wordsProblem(product.district)),
     needs("state", !product.state && MISSING),
     needs("materials", !product.materials?.some(isRead) && MISSING),
-    judgeSizes(product),
+    judgeSizes(product, by),
     needs(
       "otherFacts",
       lacksLoom && "no loom, which a handwoven product has to name, such as Loom: Pit loom"
     ),
     needs("included", !product.included?.length && MISSING),
-    judgeNature(product),
+    judgeRows(product, by),
+    needs("care", ...claimsIn(product.care, by, { isOfOtherThings: true })),
+    judgeNature(product, by),
     notes("arrivedOn", !product.arrivedOn && "missing, so the product is in no arrival batch"),
     judgeSold(product),
     judgeSelling(product),

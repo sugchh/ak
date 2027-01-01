@@ -1,5 +1,5 @@
 // What names one thing that can be bought: its craft's word, its item type's code and a number of three digits, as in
-// KANTHA-SAR-001. From the old store. The next free number comes with the product form (ticket #9).
+// KANTHA-SAR-001. From the old store.
 
 const SHAPE = /^[A-Z]{3,10}-[A-Z]{3}-\d{3}$/
 
@@ -14,4 +14,23 @@ export function skuProblem(
   if (!sku?.trim()) return "missing"
   if (!SHAPE.test(sku)) return "malformed"
   return start === null || sku.startsWith(`${start}-`) ? null : "misplaced"
+}
+
+/** What every SKU of a craft and an item type starts with, or null while one of the two isn't chosen. */
+export const skuStart = (
+  craft: Readonly<{ skuWord: string }> | null,
+  itemType: Readonly<{ skuCode: string }> | null
+) => (craft && itemType ? `${craft.skuWord}-${itemType.skuCode}` : null)
+
+const LAST = 999
+
+/**
+ * The next free SKU that starts so: one past the highest in use, so a number that was given up by hand in between stays
+ * free. It is null past 999.
+ */
+export function nextSku(start: string, inUse: Iterable<string>): string | null {
+  let highest = 0
+  for (const sku of inUse)
+    if (skuProblem(sku, start) === null) highest = Math.max(highest, Number(sku.slice(-3)))
+  return highest < LAST ? `${start}-${String(highest + 1).padStart(3, "0")}` : null
 }

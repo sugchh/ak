@@ -281,8 +281,17 @@ const reads = ({ words }: Form, [first, ...rest]: readonly Token[]) =>
     return token?.text === word && token.phrase === first?.phrase
   })
 
+type Reads = Readonly<{
+  /** A material is no claim in a text that speaks of other things, such as the cloth that a product is wiped with. */
+  isOfOtherThings?: boolean
+}>
+
 /** The claims in a text that the product's facts don't back, each once. */
-export function lintClaims(written: string, by: Backing): ClaimFinding[] {
+export function lintClaims(
+  written: string,
+  by: Backing,
+  { isOfOtherThings = false }: Reads = {}
+): ClaimFinding[] {
   // A reader sees no soft hyphen and no zero-width space, so neither may split a claim.
   const text = written.replace(/\p{Cf}/gu, "")
   let tokens = tokenise(text)
@@ -295,9 +304,10 @@ export function lintClaims(written: string, by: Backing): ClaimFinding[] {
     tokens = tokens.slice(length)
     if (!form) continue
     const { rule, words } = form
-    const isLook = rule.isMaterial && next?.phrase === last.phrase && LOOKS.has(next.text)
+    const isLook = next?.phrase === last.phrase && LOOKS.has(next.text)
+    const isNone = rule.isMaterial && (isLook || isOfOtherThings)
     const claim = words.join(" ")
-    if (isLook || rule.isBacked(by) || findings.has(claim)) continue
+    if (isNone || rule.isBacked(by) || findings.has(claim)) continue
     findings.set(claim, { word: text.slice(first.start, last.end), reason: rule.reason })
   }
   return [...findings.values()]
