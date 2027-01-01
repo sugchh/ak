@@ -76,7 +76,8 @@ test.describe("Admin Panel", () => {
 
   // CAT-61: after each save the form of a product says what shoppers see, and it asks before unsaved work is lost.
   test("a product is saved on a press alone", async ({ page }) => {
-    const { id } = await saved(page, "products", productCalled(`Pressed ${randomUUID()}`))
+    const pressed = productCalled(`Pressed ${randomUUID()}`, { sku: null })
+    const { id } = await saved(page, "products", pressed)
     await openForm(page, `collections/products/${id}`)
     await page.locator("input#field-title").fill("Typed and not pressed")
     await page.waitForTimeout(3_000)

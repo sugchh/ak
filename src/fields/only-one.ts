@@ -19,8 +19,9 @@ export const onlyOne =
   async (value, options) => {
     const right = await isRight(value, options)
     if (right !== true || !value) return right
-    const { collectionSlug: list, id, path, req } = options
-    const title = await takenBy(req, { list, id, field: String(path.at(-1)), value })
+    // By the field's own name: Payload's form gives no path, though its types say so.
+    const { collectionSlug: list, id, name: field, req } = options
+    const title = await takenBy(req, { list, id, field, value })
     return title === null || saysTaken(title, what)
   }
 

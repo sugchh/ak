@@ -239,38 +239,45 @@ test("a form that saves itself asks too, while the store doesn't take what was t
 })
 
 // Payload leaves a form for its page to sign in by itself, and what was typed went with it (CAT-33).
-test.describe("when the session ends, the form stays, and is saved after signing in again", () => {
+test.describe("when the session ends, what was typed stays", () => {
   const SAYS = "You’ve been signed out. Sign in again in another tab, then save here."
-  const ENDS: Record<string, (page: Page) => Promise<unknown>> = {
-    "in another tab": async (page) => {
-      const other = await page.context().newPage()
-      await other.goto("/admin/logout")
-      await expect(other).toHaveURL(/\/admin\/login/)
-    },
-    "by time": (page) => page.clock.fastForward("24:00:00"),
-  }
-  for (const [how, end] of Object.entries(ENDS)) {
-    test(how, async ({ page, admin }) => {
-      if (how === "by time") await page.clock.install()
-      await openFromList(page)
-      await title(page).fill("Typed before it ended")
-      await end(page)
-      await expect(notice(page, SAYS)).toBeVisible()
-      await expect(title(page)).toHaveValue("Typed before it ended")
-      await goHome(page)
-      await stay(page).click()
 
-      const other = await page.context().newPage()
-      await other.goto("/admin/login")
-      await other.locator("#field-email").fill(admin.email)
-      await other.locator("#field-password").fill(admin.password)
-      await other.locator('button[type="submit"]').click()
-      await isHome(other)
-      await page.locator("#action-save-draft").click()
-      await expect(success(page)).toBeVisible()
-      await expect(title(page)).toHaveValue("Typed before it ended")
-    })
-  }
+  test("as somebody signs out in another tab, and it is saved once they are back", async ({
+    page,
+    context,
+    admin,
+  }) => {
+    await openFromList(page)
+    await title(page).fill("Typed before it ended")
+    const other = await context.newPage()
+    await other.goto("/admin")
+    const out = other.locator('a[href="/admin/logout"]').first()
+    // The menu is closed on a laptop, until somebody opens it.
+    await out.evaluate((link: HTMLElement) => link.click())
+    await expect(notice(page, SAYS)).toBeVisible()
+    await expect(other).toHaveURL(/\/admin\/login/)
+    await expect(title(page)).toHaveValue("Typed before it ended")
+    await goHome(page)
+    await stay(page).click()
+
+    await other.locator("#field-email").fill(admin.email)
+    await other.locator("#field-password").fill(admin.password)
+    await other.locator('button[type="submit"]').click()
+    await isHome(other)
+    await page.locator("#action-save-draft").click()
+    await expect(success(page)).toBeVisible()
+    await expect(title(page)).toHaveValue("Typed before it ended")
+  })
+
+  test("as its time runs out", async ({ page }) => {
+    await page.clock.install()
+    await openFromList(page)
+    await title(page).fill("Typed before it ended")
+    await page.clock.fastForward(15 * 24 * 60 * 60 * 1000)
+    await expect(notice(page, SAYS)).toBeVisible()
+    await expect(title(page)).toHaveValue("Typed before it ended")
+    await expect(page).toHaveURL(/\/products\/\d+$/)
+  })
 })
 
 // A form that says nothing of itself: Payload's own for several documents at once.

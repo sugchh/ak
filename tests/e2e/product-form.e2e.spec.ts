@@ -181,6 +181,10 @@ test("a SKU that another product has is refused under its field, which names the
       button
     ).toBeVisible()
   }
+  // The form asks the store about its fields again after the next change, and each of them can be checked there.
+  await title(page).fill(`Later ${word()}`)
+  await page.waitForResponse((answer) => answer.request().method() === "POST")
+  await expect(page.getByText("Error validating")).toHaveCount(0)
   await field.getByRole("button", { name: `Use ${start}-002` }).click()
   await publish(page)
   await expect.poll(async () => (await kept(page, id)).sku).toBe(`${start}-002`)
@@ -328,7 +332,9 @@ test("a paste that is too long stays whole in its field, which says how long it 
   await publish(page)
   for (const most of [120, 2000])
     await expect(
-      page.getByText(`This value must be shorter than the max length of ${most} characters.`)
+      page.getByText(`This value must be shorter than the max length of ${most} characters.`, {
+        exact: true,
+      })
     ).toBeVisible()
   await expect(title(page)).toHaveValue(long)
 })
