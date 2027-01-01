@@ -106,3 +106,44 @@ describe("a SKU that is in use", () => {
     expect(statuses.sort()).toEqual([201, 400, 400, 400, 400, 400])
   })
 })
+
+// CAT-52
+describe("what two documents of a list may not share", () => {
+  const CRAFT = { place: "Bankura", summary: "A craft.", thread: "running_stitch" }
+  const lists: Record<string, [Body, Body, Record<string, string>]> = {
+    "two crafts, a word for SKUs": [
+      { title: "Dokra", slug: "dokra", skuWord: "DOKRA", ...CRAFT },
+      { title: "Dhokra", slug: "dhokra", skuWord: "dokra", ...CRAFT },
+      { skuWord: "“Dokra” has this word already. Type another." },
+    ],
+    "two crafts, an address": [
+      { title: "Chhau", slug: "chhau", skuWord: "CHHAU", ...CRAFT },
+      { title: "Chhau mask making", slug: "Chhau", skuWord: "MASK", ...CRAFT },
+      { slug: "“Chhau” has this address already. Type another." },
+    ],
+    "two item types, a code": [
+      { title: "Fan", slug: "fan", plural: "fans", skuCode: "FAN" },
+      { title: "Fandangle", slug: "fandangle", plural: "fandangles", skuCode: "fan" },
+      { skuCode: "“Fan” has this code already. Type another." },
+    ],
+    "two item types, an address": [
+      { title: "Bag", slug: "bag", plural: "bags", skuCode: "BAG" },
+      { title: "Bags", slug: "bag", plural: "bags", skuCode: "SAC" },
+      { slug: "“Bag” has this address already. Type another." },
+    ],
+    "two categories, an address": [
+      { title: "Art", slug: "art" },
+      { title: "Arts", slug: "art" },
+      { slug: "“Art” has this address already. Type another." },
+    ],
+  }
+  const listOf = (title: string) =>
+    title.startsWith("two crafts") ? "crafts" : title.includes("types") ? "itemTypes" : "categories"
+
+  it.each(Object.entries(lists))("%s", async (name, [first, second, says]) => {
+    const { id } = await save(POST, listOf(name), first)
+    expect(await refused(POST, listOf(name), second)).toEqual(says)
+    // Its own are its own.
+    await save(PATCH, `${listOf(name)}/${id}`, first)
+  })
+})
