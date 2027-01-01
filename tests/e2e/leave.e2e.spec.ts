@@ -220,6 +220,13 @@ test("a form that saves itself asks too, while the store doesn't take what was t
   await step(page, -1)
   await stay(page).click()
   await expect(title(page)).toHaveValue("Typed while the line was down")
+  const asked: string[] = []
+  page.once("dialog", async (dialog) => {
+    asked.push(dialog.type())
+    await dialog.dismiss()
+  })
+  await page.evaluate(() => location.reload())
+  await expect.poll(() => asked).toEqual(["beforeunload"])
   await goHome(page)
   await expect(question(page)).toBeVisible()
   await leave(page).click()
