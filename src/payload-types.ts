@@ -520,6 +520,26 @@ export interface Material {
    * One material alone, such as Cotton.
    */
   title: string;
+  /**
+   * A product may call itself silk or cotton only while one of its materials backs the word. Leave it empty for one that names a kind alone, such as Textile.
+   */
+  claims?:
+    | (
+        | 'silk'
+        | 'tussar_silk'
+        | 'mulberry_silk'
+        | 'cotton'
+        | 'wool'
+        | 'jute'
+        | 'brass'
+        | 'bell_metal'
+        | 'copper'
+        | 'sabai_grass'
+        | 'bamboo'
+        | 'cane'
+        | 'papier_mache'
+      )[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -533,6 +553,22 @@ export interface MakingMethod {
    * Such as Hand embroidered.
    */
   title: string;
+  /**
+   * A product may say that it is hand painted, say, only while its making method backs the words. Each of these backs “handmade” too. Leave it empty for a method that isn’t by hand.
+   */
+  claims?:
+    | (
+        | 'handmade'
+        | 'handwoven'
+        | 'hand_block_printed'
+        | 'hand_embroidered'
+        | 'hand_painted'
+        | 'lost_wax_cast'
+        | 'hand_plaited'
+        | 'hand_carved'
+        | 'wheel_thrown'
+      )[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1460,6 +1496,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface MaterialsSelect<T extends boolean = true> {
   title?: T;
+  claims?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1469,6 +1506,7 @@ export interface MaterialsSelect<T extends boolean = true> {
  */
 export interface MakingMethodsSelect<T extends boolean = true> {
   title?: T;
+  claims?: T;
   updatedAt?: T;
   createdAt?: T;
 }

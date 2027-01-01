@@ -2,6 +2,9 @@ import type { CollectionConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
+import { claimsField } from "@/fields/claims"
+import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { MATERIAL_CLAIMS } from "@/lib/claims"
 
 /** What products are made of. The store owner adds each material that a product needs. */
 export const Materials: CollectionConfig = {
@@ -16,5 +19,12 @@ export const Materials: CollectionConfig = {
       admin: { description: "One material alone, such as Cotton." },
       required: true,
     },
+    claimsField({
+      claims: MATERIAL_CLAIMS,
+      description:
+        "A product may call itself silk or cotton only while one of its materials backs the word. Leave it empty for one that names a kind alone, such as Textile.",
+    }),
   ],
+  // What a material backs decides which products shoppers see, and so which links the frame shows.
+  hooks: { afterChange: [redrawLinks], afterDelete: [redrawLinksWithout] },
 }
