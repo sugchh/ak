@@ -41,6 +41,12 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - "Copy from…" fills in the district, the making method, the materials, the GST class and the care from one of the last ten products of the same craft, and leaves what you have typed.
 - "Made to order" says that its count is how many orders the store takes. A small batch with a count of 1 asks "Was only one made?" and offers One of a kind.
 - A form of the admin panel asks before you leave it with something unsaved, for Back, a reload, a closed tab, Esc and a press beside a drawer too. When you sign out in another tab, or your session runs out, it stays as it is, and you can save it once you have signed in again, in that tab or another.
+- A save from a form that was opened before somebody else's save is refused, and says so. Nothing that you typed is lost, and nothing of theirs is overwritten. So it is for a setting, such as Business details, and for the links of the header and the footer.
+- The list of products opens on the newest, with each one's SKU, item type, price and count. You change a count in the list itself, and its search finds a product by its title or its SKU, also by the SKU of one of its options.
+- The form says who last changed a price, a count or a Business detail, and when.
+- A craft, an item type, a material or a making method that products use can't be deleted. The refusal says how many products have it.
+- A page or a craft is published only with a heading, words for each of its photographs, and links that lead somewhere. The form names what is missing, and a press on it opens the field. Any of its last 100 versions can be brought back.
+- A failure in the admin panel reads in plain words, such as "You've been signed out. Sign in again, then save."
 - A product's title, its description, its SKU and a craft's summary say under the field how long they may be. Words that are too long stay as you pasted them, and the form asks you to shorten them.
 - The check on what a product claims reads its facts too: the other facts, what's included, the care and the names of its materials and its making method.
 - A photograph has a place for its licence and its credit, folded until you want it. No page shows them yet.
