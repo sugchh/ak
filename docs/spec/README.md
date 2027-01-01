@@ -5,7 +5,7 @@ This store does everything the current ArtisanKatha store does, for shoppers and
 ## How to read this
 
 - There is one file for each step of the work, from 0 to 20. They are built in the order of the table below. Steps 19 and 20 came last to this spec, and are built before step 16. Whoever builds a step reads this page and that step's file.
-- **The design is drawn, and the store follows it.** It is the canvas ["The whole store, with the fixes"](https://claude.ai/artifact/FkctXfcjqZ6NE1i1XbAz97), with the approved layout, interface, components and movements of every page. [design.md](design.md) holds the rules, and the drawings of each step. Whoever builds a step reads that file too.
+- **The design is drawn, and the store follows it.** It is the canvas ["The whole store, with the fixes"](https://claude.ai/artifact/2uYdQPAeSoqDvwBXjvE1oE), with the approved layout, interface, components and movements of every page. [design.md](design.md) holds the rules, and the drawings of each step. Whoever builds a step reads that file too.
 - **The baseline of what the store does is the old store's code at commit `a6b73be7`.** Where this spec is silent, this store does what that code does. Where the two differ, this spec wins. How the store looks comes from the drawings, never from the old code.
 - Each rule has an ID, such as CHK-6. "Fixes: G130" names a finding in the report: G for a gap or bug, U for a change to the design or its use.
 - [fixes.md](fixes.md) lists every finding with the rules that fix it. The report itself isn't in this repo.

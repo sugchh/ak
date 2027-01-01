@@ -56,11 +56,12 @@ test("a group that names no project of the config stops the run", () => {
 // The admin panel's own pages have none, since Payload draws them.
 test("every page of the store has a row in pages/pages.ts", () => {
   const app = path.join(ROOT, "src/app")
-  // Not in a line that is a comment, so that a row in one is none.
-  const rows = readFileSync(path.join(ROOT, "tests/e2e/pages/pages.ts"), "utf8").matchAll(
-    /^(?! *\/[/*]).*\bpath: "(.+?)"/gm
+  // Without its comments, so that a row in one is none.
+  const rows = readFileSync(path.join(ROOT, "tests/e2e/pages/pages.ts"), "utf8").replace(
+    /\/\*[\s\S]*?\*\/|\/\/.*/g,
+    ""
   )
-  const paths = [...rows].map(([, address]) => address)
+  const paths = [...rows.matchAll(/\bpath: "(.+?)"/g)].map(([, address]) => address)
   const folders = readdirSync(app, { recursive: true })
     .filter((file) => path.basename(file) === "page.tsx" && !file.startsWith("(payload)"))
     .map((file) =>

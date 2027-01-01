@@ -82,14 +82,14 @@ Every pull request runs `scope`, with the audit, and `quick`. The scope reads th
 
 ## Measured on 1 January 2027
 
-| What                                 | Today                             | Direction                                             |
-| ------------------------------------ | --------------------------------- | ----------------------------------------------------- |
-| Lint warnings                        | 0                                 | stays 0                                               |
-| `pnpm test:speed` on the owner's Mac | not measured in this repo yet     | GitHub runs it in one part, and in more as pages come |
-| Cases that wait for a ticket         | 0                                 | 0 at the end of the spec                              |
-| Advisories                           | 4, all moderate, and no exception | none may be high                                      |
-| Install scripts allowed              | none                              | a reason in `pnpm-workspace.yaml` for each            |
-| `pnpm check` on the owner's Mac      | about a minute                    | the whole check stays under 20 minutes                |
+| What                                 | Today                                   | Direction                                             |
+| ------------------------------------ | --------------------------------------- | ----------------------------------------------------- |
+| Lint warnings                        | 0                                       | stays 0                                               |
+| `pnpm test:speed` on the owner's Mac | about a minute and a half, for one page | GitHub runs it in one part, and in more as pages come |
+| Cases that wait for a ticket         | 0                                       | 0 at the end of the spec                              |
+| Advisories                           | 4, all moderate, and no exception       | none may be high                                      |
+| Install scripts allowed              | none                                    | a reason in `pnpm-workspace.yaml` for each            |
+| `pnpm check` on the owner's Mac      | about a minute                          | the whole check stays under 20 minutes                |
 
 ## Exceptions
 

@@ -347,6 +347,45 @@ test.describe("Admin Panel", () => {
     await expect(stall).toHaveText(["About the stall", old])
   })
 
+  // FRM-9. Every page's name is in small letters, and a file keeps the name that it was uploaded with. This case
+  // takes the footer's link of the case above, and puts it back.
+  test("a link to a file with capital letters in its name opens that file", async ({
+    page,
+    browser,
+  }) => {
+    const name = `Size-Chart-${randomUUID()}.webp`
+    const file = { name, mimeType: "image/webp", buffer: await photograph(120) }
+    const _payload = JSON.stringify({ alt: "A size chart" })
+    await expect(await page.request.post("/api/media", { multipart: { file, _payload } })).toBeOK()
+    const { columns } = await (await page.request.get("/api/globals/footer?depth=0")).json()
+    const lead = async (to: object) => {
+      const changed = structuredClone(columns)
+      Object.assign(changed[1].links[1].link, to)
+      await expect(
+        await page.request.post("/api/globals/footer", { data: { columns: changed } })
+      ).toBeOK()
+    }
+    const visitor = await (await browser.newContext()).newPage()
+    try {
+      await lead({ label: "Size chart", url: `/api/media/file/${name}` })
+      await visitor.goto("/about")
+      await visitor.getByRole("contentinfo").getByRole("link", { name: "Size chart" }).click()
+      await expect(visitor).toHaveURL(`/api/media/file/${name}`)
+      // The browser draws the file by itself, as its one picture.
+      await expect(visitor.locator("body > img")).toBeVisible()
+    } finally {
+      await lead({})
+    }
+  })
+
+  test("a product's SEO tab shows the address that a shopper opens", async ({ page, baseURL }) => {
+    const slug = "test-product"
+    const { doc } = await addressOf(page, "products", slug)
+    await page.goto(`/admin/collections/products/${doc.id}`)
+    await page.getByRole("button", { name: "SEO" }).click()
+    await expect(page.getByText(`${baseURL}/products/${slug}`)).toBeVisible()
+  })
+
   // No other case reads the name of About's last photograph, or looks at its colour.
   test("a photograph that is changed changes the page that shows it at the next visit", async ({
     page,

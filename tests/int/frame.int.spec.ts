@@ -115,6 +115,18 @@ describe("the settings of the store's frame", () => {
     ])
   })
 
+  // FRM-9. Every page's name is in small letters, and a file keeps the name that it was uploaded with.
+  it("keep the capital letters of a file's name, and lead to a page in small letters", async () => {
+    await save([
+      typed("The size chart", "/api/media/file/Size-Chart.webp"),
+      typed("All pieces", "/Shop"),
+    ])
+    expect((await readFrame()).header).toEqual([
+      { label: "The size chart", href: { pathname: "/api/media/file/Size-Chart.webp" } },
+      { label: "All pieces", href: { pathname: "/shop" } },
+    ])
+  })
+
   it("show a link only while its page exists, whether it was chosen or typed", async () => {
     const story = await page("Our story", "draft")
     const jewellery = await category("Jewellery")

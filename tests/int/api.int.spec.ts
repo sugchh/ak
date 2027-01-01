@@ -1,7 +1,10 @@
 import { getPayload, type Payload } from "payload"
+import { POST } from "@/app/(payload)/api/[...slug]/route"
 import config from "@/payload.config"
 
 import { describe, it, beforeAll, expect } from "vitest"
+
+import { call } from "./call"
 
 let payload: Payload
 
@@ -32,6 +35,22 @@ describe("API", () => {
     const { user } = await payload.login({ collection: "users", data: asha })
     const seen = await payload.find({ collection: "users", overrideAccess: false, user })
     expect(seen.docs.map(({ email }) => email)).toEqual([asha.email])
+  })
+
+  // The SEO tab of a form shows this address, as a search engine would.
+  it("tells the admin panel the address of a product and of a page, as a shopper opens them", async () => {
+    const owner = { email: "owner@artisankatha.test", password }
+    const { token } = await payload.login({ collection: "users", data: owner })
+    const addressOf = async (collectionSlug: string, slug: string) => {
+      const body = { collectionSlug, doc: { slug } }
+      const { status, body: answer } = await call(POST, "plugin-seo/generate-url", { body, token })
+      return [status, answer.result]
+    }
+    expect(await addressOf("pages", "about")).toEqual([200, "http://localhost:3000/about"])
+    expect(await addressOf("products", "sky-blue-diary")).toEqual([
+      200,
+      "http://localhost:3000/products/sky-blue-diary",
+    ])
   })
 
   it("shows a stranger no account at all", async () => {

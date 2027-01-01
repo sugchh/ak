@@ -22,6 +22,8 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - The straight quotation marks and apostrophes that you type show as curly ones. Feet and inches, such as 5'6", stay as you type them.
 - An address with capital letters opens the page, and a name that you type with them is saved in small letters.
 - A photograph's new description or new file shows on every page at its next visit.
+- A link that you type to a file opens it, also when the file's name has capital letters.
+- The SEO tab of a product shows the address that a shopper will open, as a page's does, and its buttons that write the title for you work there too.
 - A cart belongs to whoever is signed in, and nobody can put one on another shopper's account. Many changes to one cart at the same moment are saved one after the other. A cart that holds a product you deleted still opens, without that line.
 - The products, options, orders and accounts are in the admin panel. No page shows them to a shopper yet.
 - Until there is a home page, the store's first address leads to About.
