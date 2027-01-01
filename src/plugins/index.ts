@@ -20,6 +20,7 @@ import { isAdmin } from "@/access/isAdmin"
 import { isDocumentOwner } from "@/access/isDocumentOwner"
 import { inRupeesPlugin } from "./inRupees"
 import { keepReasonsPlugin } from "./keepReasons"
+import { manyAtOncePlugin } from "./manyAtOnce"
 import { recordChangesPlugin } from "./recordChanges"
 import { refuseOldTabPlugin } from "./refuseOldTab"
 import { storagePlugin } from "./storage"
@@ -96,5 +97,6 @@ export const plugins: Plugin[] = [
   storagePlugin,
   keepReasonsPlugin,
   refuseOldTabPlugin,
+  manyAtOncePlugin,
   withoutNulPlugin,
 ]
