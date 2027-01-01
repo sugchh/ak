@@ -15,8 +15,14 @@ export type Named = Readonly<{
 }>
 type Naming = (reason: Reason) => Named
 
-/** What is known of a product: the verdict on what was published, and on a draft of it that is newer. */
-export type Known = Readonly<{ live: Verdict | null; newest: Verdict | null }>
+/**
+ * What is known of a product: the verdict on what was published, and on a newer draft where there is one. One that
+ * isn't published is a draft, or lies in the trash.
+ */
+export type Known =
+  | Readonly<{ kind: "published"; published: Verdict }>
+  | Readonly<{ kind: "redrafted"; published: Verdict; draft: Verdict }>
+  | Readonly<{ kind: "unpublished"; newest: Verdict }>
 
 /** What the form's panel shows. */
 export type Told = Readonly<{
@@ -39,72 +45,100 @@ function allInOneLine(reasons: readonly Reason[], name: Naming): string {
   return [...lines, ...(others > 0 ? [`and ${others} more`] : [])].join("; ")
 }
 
+/** What keeps something from shoppers once it is published, after the sentences before it, or nothing. */
+const stillNeeds = (before: string, reasons: readonly Reason[], name: Naming) =>
+  reasons.length > 0 ? `${before}: ${allInOneLine(reasons, name)}` : ""
+const BEFORE_SALE = ". Before it can go on sale, it needs"
+const STILL = ". It still needs"
+
 /** What the admin panel says after a save. */
-export function afterSave({ live, newest }: Known, name: Naming): string {
-  const isSeen = live?.state === "shown"
-  if (live && newest)
-    return isSeen
-      ? "Saved as a draft. Shoppers see the product as it was published, until you publish this"
-      : "Saved as a draft. Shoppers can’t see this product until you publish it"
-  if (live && isSeen)
-    return live.isSold
-      ? "Saved. Shoppers can see this product, and it has sold out"
-      : "Saved. This product is on sale"
-  const why = live
-    ? allInOneLine(live.needs, name)
-    : newest?.state === "trash"
-      ? "it’s in the trash"
-      : "it’s a draft"
-  return `Saved, but shoppers can’t see this product: ${why}`
+export function afterSave(known: Known, name: Naming): string {
+  switch (known.kind) {
+    case "published": {
+      const { state, isSold, needs } = known.published
+      if (state !== "shown")
+        return `Saved, but shoppers can’t see this product: ${allInOneLine(needs, name)}`
+      return isSold
+        ? "Saved. Shoppers can see this product, and it has sold out"
+        : "Saved. This product is on sale"
+    }
+    case "redrafted": {
+      const { needs } = known.draft
+      if (known.published.state === "shown")
+        return `Saved as a draft. Shoppers see the product as it was published, until you publish this${stillNeeds(STILL, needs, name)}`
+      return needs.length > 0
+        ? `Saved as a draft. Shoppers can’t see this product${stillNeeds(BEFORE_SALE, needs, name)}`
+        : "Saved as a draft. Shoppers can’t see this product until you publish it"
+    }
+    case "unpublished":
+      return known.newest.state === "trash"
+        ? "Saved, but shoppers can’t see this product: it’s in the trash"
+        : `Saved, but shoppers can’t see this product: it’s a draft${stillNeeds(BEFORE_SALE, known.newest.needs, name)}`
+  }
 }
 
+/** What it says after an option is saved as a draft, with what Publish would refuse in it. */
+export const afterDraftOfOption = (refused: readonly Reason[], name: Naming) =>
+  `Saved as a draft. Shoppers don’t see this option until you publish it${stillNeeds(STILL, refused, name)}`
+
 /** What a list of products says of one: of the verdict on what was published, if it is. */
-export function inList(live: Verdict | undefined): string {
-  if (!live) return "Not published"
-  const { length } = live.needs
-  if (live.state !== "shown")
+export function inList(published: Verdict | undefined): string {
+  if (!published) return "Not published"
+  const { length } = published.needs
+  if (published.state !== "shown")
     return `Hidden, for ${length === 1 ? "one reason" : `${length} reasons`}`
-  return live.isSold ? "Sold out" : "On sale"
+  return published.isSold ? "Sold out" : "On sale"
 }
 
 const seenNow = ({ isSold }: Verdict) =>
   isSold ? "Shoppers can see this product. It has sold out" : "This product is on sale"
 
 /** What stands before the list of what is needed, or in its place. */
-function beforeNeeds({ live, newest }: Known): string | null {
-  const isSeen = live?.state === "shown"
-  if (!newest) return isSeen ? null : "It is published, and it still needs:"
-  if (newest.state === "trash") return "It’s in the trash."
-  const isWhole = newest.needs.length === 0
-  if (live) {
-    const form = "This form holds a newer draft"
-    if (isSeen)
+function beforeNeeds(known: Known): string | null {
+  switch (known.kind) {
+    case "published":
+      return known.published.state === "shown" ? null : "It is published, and it still needs:"
+    case "redrafted": {
+      const form = "This form holds a newer draft"
+      const isWhole = known.draft.needs.length === 0
+      if (known.published.state === "shown")
+        return isWhole
+          ? `${form}. Shoppers see it once you publish it.`
+          : `${form}. Published as it is, it would be refused or take the product off sale, since it needs:`
       return isWhole
-        ? `${form}. Shoppers see it once you publish it.`
-        : `${form}. Published as it is, it would take the product off sale, since it needs:`
-    return isWhole
-      ? `${form}, and it has all that it needs. Publish it, and it is on sale.`
-      : `${form}. Before it can go on sale, it needs:`
+        ? `${form}, and it has all that it needs. Publish it, and it is on sale.`
+        : `${form}. Before it can go on sale, it needs:`
+    }
+    case "unpublished":
+      if (known.newest.state === "trash") return "It’s in the trash."
+      return known.newest.needs.length === 0
+        ? "It’s a draft, and it has all that it needs. Publish it, and it is on sale."
+        : "It’s a draft. Before it can go on sale, it needs:"
   }
-  return isWhole
-    ? "It’s a draft, and it has all that it needs. Publish it, and it is on sale."
-    : "It’s a draft. Before it can go on sale, it needs:"
 }
+
+/** What the form holds: the newest version of the product. */
+const inFormOf = (known: Known): Verdict =>
+  known.kind === "published"
+    ? known.published
+    : known.kind === "redrafted"
+      ? known.draft
+      : known.newest
 
 /**
  * What the form's panel says: what shoppers see now, by what was published, and what is still needed, by what the form
  * holds. Those are two things while a published product has a newer draft.
  */
 export function told(known: Known, name: Naming): Told {
-  const { live, newest } = known
-  const isShown = live?.state === "shown"
-  const inForm = newest ?? live
-  const asked = inForm?.state === "trash" ? null : inForm
+  const published = known.kind === "unpublished" ? null : known.published
+  const isShown = published?.state === "shown"
+  const { state, needs, notes } = inFormOf(known)
+  const isAsked = state !== "trash"
   return {
     isShown,
-    heading: isShown ? seenNow(live) : "Shoppers can’t see this product",
+    heading: isShown ? seenNow(published) : "Shoppers can’t see this product",
     more: beforeNeeds(known),
-    needs: (asked?.needs ?? []).map(name),
-    notes: (asked?.notes ?? []).map(name),
+    needs: isAsked ? needs.map(name) : [],
+    notes: isAsked ? notes.map(name) : [],
   }
 }

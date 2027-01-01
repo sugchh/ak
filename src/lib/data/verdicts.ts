@@ -8,8 +8,10 @@ import type {
 } from "payload"
 
 import { withImages } from "@/lib/photographs/gone"
-import { verdictOf, type Verdict } from "@/lib/verdict"
+import { verdictOf, type Reason, type Verdict } from "@/lib/verdict"
 import type { Product, Variant } from "@/payload-types"
+
+import { refusedToPublish } from "./refused"
 
 // What lib/verdict.ts says of each product as the store holds it now. It is worked out at a read and kept in no table,
 // since a good half of what decides it changes without a save of the product: the words of a photograph, a price of an
@@ -183,8 +185,8 @@ export async function shownProducts(asker: Asker): Promise<number[]> {
 }
 
 /**
- * The verdict on a product as its form holds it: on its newest version, which is a draft until it is published. It is
- * null when the store holds no product of that number.
+ * The verdict on a product as its form holds it: on its newest version, which is a draft until it is published. A draft
+ * also needs whatever Publish would refuse it for. It is null when the store holds no product of that number.
  */
 export async function newestVerdict(req: PayloadRequest, id: number): Promise<Verdict | null> {
   const newest = await req.payload.findByID({
@@ -198,5 +200,14 @@ export async function newestVerdict(req: PayloadRequest, id: number): Promise<Ve
   })
   if (!newest) return null
   const [whole] = await filledIn(req.payload, [newest], (await req.transactionID) ?? undefined)
-  return whole ? verdictOf(whole) : null
+  if (!whole) return null
+  const verdict = verdictOf(whole)
+  if (verdict.state !== "draft") return verdict
+  // The verdict has words of its own for most of them.
+  const named = new Set(verdict.needs.map(({ at }) => `${at.list}.${at.path}`))
+  const refused = (await refusedToPublish(req, "products", newest)).flatMap(
+    ({ path, message }): Reason[] =>
+      named.has(`products.${path}`) ? [] : [{ at: { list: "products", id, path }, says: message }]
+  )
+  return { ...verdict, needs: [...verdict.needs, ...refused] }
 }

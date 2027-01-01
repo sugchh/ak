@@ -136,6 +136,13 @@ describe("a 0", () => {
     }
   })
 
+  // CAT-51: a draft may hold what Publish refuses, and the form says why beside what it shows.
+  it("is said of no amount below it, which has words of its own", () => {
+    expect(needsOf({ priceInINR: -50000 })).toEqual([
+      ["priceInINR", "An amount can’t be less than ₹0."],
+    ])
+  })
+
   // CAT-51, and the store owner's 1,499.50.
   it("is no price with paise, which hides nothing", () => {
     expect(needsOf({ priceInINR: 149950 })).toEqual([])

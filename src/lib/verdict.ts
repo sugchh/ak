@@ -65,8 +65,9 @@ const wordsProblem = (words: string | null | undefined) => (words?.trim() ? null
 /** What is wrong with a number that has to be there, and that has to be more than 0 (CAT-8). */
 const numberProblem = (value: number | null | undefined) =>
   value === 0 ? ZERO : value == null || value < 0 ? MISSING : null
+/** An amount that the store would refuse says why, and a 0 is none for a price (CAT-8). */
 const priceProblem = (price: number | null | undefined) =>
-  numberProblem(price) ?? amountProblem(price)
+  price ? amountProblem(price) : numberProblem(price)
 
 /** What is wrong with one of the things that the product is chosen from, such as its craft. */
 function choiceProblem(choice: { title: string } | number | null | undefined): string | null {

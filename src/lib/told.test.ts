@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { afterSave, inList, told, type Named } from "./told"
+import { afterSave, inList, told, type Known, type Named } from "./told"
 import { verdictOf, type Reason } from "./verdict"
 import { option, whole, withOptions } from "./verdict.fixtures"
 
@@ -16,22 +16,30 @@ const name = ({ of, at, says }: Reason): Named => ({
 const shown = verdictOf(whole)
 const sold = verdictOf({ ...whole, inventory: 0 })
 const hidden = verdictOf({ ...whole, priceInINR: 0, hsCode: null })
+type Judged = typeof shown
+/** A product by what was published of it and by its newest draft, either of which may be missing. */
+const known = ({ live, newest }: { live: Judged | null; newest: Judged | null }): Known => {
+  if (live && newest) return { kind: "redrafted", published: live, draft: newest }
+  return live ? { kind: "published", published: live } : { kind: "unpublished", newest: newest! }
+}
 const draft = (more: object = {}) => verdictOf({ ...whole, ...more, _status: "draft" })
 
 describe("after a save", () => {
   it("says that the product is on sale, or that it has sold out", () => {
-    expect(afterSave({ live: shown, newest: null }, name)).toBe("Saved. This product is on sale")
-    expect(afterSave({ live: sold, newest: null }, name)).toBe(
+    expect(afterSave(known({ live: shown, newest: null }), name)).toBe(
+      "Saved. This product is on sale"
+    )
+    expect(afterSave(known({ live: sold, newest: null }), name)).toBe(
       "Saved. Shoppers can see this product, and it has sold out"
     )
   })
 
   it("says that shoppers can't see it, and each reason by the thing that it is about", () => {
-    expect(afterSave({ live: hidden, newest: null }, name)).toBe(
+    expect(afterSave(known({ live: hidden, newest: null }), name)).toBe(
       "Saved, but shoppers can’t see this product: “priceInINR”: 0, which counts as missing; “hsCode”: missing"
     )
     const red = verdictOf(withOptions(option(1, "Red", { sku: null })))
-    expect(afterSave({ live: red, newest: null }, name)).toBe(
+    expect(afterSave(known({ live: red, newest: null }), name)).toBe(
       "Saved, but shoppers can’t see this product: Option Red, “sku”: missing"
     )
   })
@@ -45,23 +53,30 @@ describe("after a save", () => {
       sku: null,
       craft: null,
     })
-    expect(afterSave({ live: bare, newest: null }, name)).toMatch(
+    expect(afterSave(known({ live: bare, newest: null }), name)).toMatch(
       /: “state”: missing; “priceInINR”: .*; “sku”: missing; and 2 more$/
     )
   })
 
   it("says what a draft is, and what shoppers see meanwhile", () => {
-    expect(afterSave({ live: null, newest: draft() }, name)).toBe(
+    expect(afterSave(known({ live: null, newest: draft() }), name)).toBe(
       "Saved, but shoppers can’t see this product: it’s a draft"
     )
-    expect(afterSave({ live: shown, newest: draft() }, name)).toBe(
+    expect(afterSave(known({ live: shown, newest: draft() }), name)).toBe(
       "Saved as a draft. Shoppers see the product as it was published, until you publish this"
     )
-    expect(afterSave({ live: hidden, newest: draft() }, name)).toBe(
+    expect(afterSave(known({ live: hidden, newest: draft() }), name)).toBe(
       "Saved as a draft. Shoppers can’t see this product until you publish it"
     )
+    // Published, it would be as hidden as before (CAT-10).
+    expect(afterSave(known({ live: hidden, newest: draft({ hsCode: null }) }), name)).toBe(
+      "Saved as a draft. Shoppers can’t see this product. Before it can go on sale, it needs: “hsCode”: missing"
+    )
+    expect(afterSave(known({ live: shown, newest: draft({ hsCode: null }) }), name)).toBe(
+      "Saved as a draft. Shoppers see the product as it was published, until you publish this. It still needs: “hsCode”: missing"
+    )
     const thrown = verdictOf({ ...whole, deletedAt: whole.updatedAt })
-    expect(afterSave({ live: null, newest: thrown }, name)).toBe(
+    expect(afterSave(known({ live: null, newest: thrown }), name)).toBe(
       "Saved, but shoppers can’t see this product: it’s in the trash"
     )
   })
@@ -79,7 +94,7 @@ it("a list says in a word or two whether shoppers see a product", () => {
 
 describe("the form's panel", () => {
   const panel = (live: typeof shown | null, newest: typeof shown | null) => {
-    const { heading, more, needs, isShown } = told({ live, newest }, name)
+    const { heading, more, needs, isShown } = told(known({ live, newest }), name)
     return { heading, more, needs: needs.map(({ label }) => label), isShown }
   }
 
@@ -125,7 +140,7 @@ describe("the form's panel", () => {
     expect(panel(shown, draft({ priceInINR: 0 }))).toMatchObject({
       isShown: true,
       heading: "This product is on sale",
-      more: "This form holds a newer draft. Published as it is, it would take the product off sale, since it needs:",
+      more: "This form holds a newer draft. Published as it is, it would be refused or take the product off sale, since it needs:",
       needs: ["priceInINR"],
     })
     expect(panel(hidden, draft())).toMatchObject({
@@ -153,7 +168,7 @@ describe("the form's panel", () => {
 
   it("gives what is worth a look beside what is needed", () => {
     const light = verdictOf({ ...whole, parcel: { ...whole.parcel!, grams: 5 } })
-    expect(told({ live: light, newest: null }, name).notes).toMatchObject([
+    expect(told(known({ live: light, newest: null }), name).notes).toMatchObject([
       { label: "parcel.grams", says: "This is very light. Is the weight in grams?" },
     ])
   })

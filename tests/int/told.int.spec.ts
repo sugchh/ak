@@ -54,8 +54,25 @@ describe("the message of a save", () => {
     expect((await save(PATCH, route, mended)).message).toBe(
       "Saved. Shoppers can see this product, and it has sold out"
     )
-    expect((await save(PATCH, `${route}?draft=true`, { title: "Another" })).message).toBe(
+    const asDraft = `${route}?draft=true`
+    expect((await save(PATCH, asDraft, { title: "Another" })).message).toBe(
       "Saved as a draft. Shoppers see the product as it was published, until you publish this"
+    )
+    // Publish would refuse this one, and shoppers go on seeing what was published.
+    expect((await save(PATCH, asDraft, { priceInINR: -100 })).message).toBe(
+      "Saved as a draft. Shoppers see the product as it was published, until you publish this. It still needs: “Price, ₹”: An amount can’t be less than ₹0."
+    )
+  })
+
+  // CAT-10: a draft over a hidden product says why shoppers wouldn't see it once it is published either.
+  it("names what a draft still needs, where the product is hidden for that already", async () => {
+    const { doc } = await create("Tray without a code", { hsCode: null })
+    const asDraft = `products/${doc.id}?draft=true`
+    expect((await save(PATCH, asDraft, { subtitle: "For two cups" })).message).toBe(
+      "Saved as a draft. Shoppers can’t see this product. Before it can go on sale, it needs: “HS code”: missing"
+    )
+    expect((await save(PATCH, asDraft, { hsCode: "4419" })).message).toBe(
+      "Saved as a draft. Shoppers can’t see this product until you publish it"
     )
   })
 
@@ -78,6 +95,9 @@ describe("the message of a save", () => {
     )
     expect((await save(PATCH, `${route}?draft=true`, { priceInINR: 50000 })).message).toBe(
       "Saved as a draft. Shoppers don’t see this option until you publish it"
+    )
+    expect((await save(PATCH, `${route}?draft=true`, { priceInINR: 1000.5 })).message).toBe(
+      "Saved as a draft. Shoppers don’t see this option until you publish it. It still needs: “Price, ₹”: An amount has two decimals at most, such as 1,499.50."
     )
   })
 
@@ -168,6 +188,45 @@ describe("the form's panel", () => {
       context,
     })
     expect(await ask(doc.id)).toMatchObject({ isShown: false, more: "It’s in the trash." })
+  })
+
+  // CAT-19, CAT-32, CAT-51 and CAT-53: a draft is saved with whatever it holds, and publishing it is refused then.
+  it("names each thing that Publish would refuse in a draft, and never promises that one is on sale", async () => {
+    const draft = (title: string, more: object) =>
+      save(POST, "products?draft=true", {
+        ...productCalled(title, { ...lists, ...more }),
+        _status: "draft",
+      })
+    const wrong = await draft("Tray at a loss", { priceInINR: -50000, sku: "abc" })
+    expect((await ask(wrong.doc.id)).needs.map(shown)).toEqual([
+      ["Price, stock and parcel", null, "Price, ₹", "An amount can’t be less than ₹0."],
+      ["", null, "SKU", "“abc” isn’t of the shape of KANTHA-SAR-001"],
+    ])
+    const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    const long = await draft(`Tray ${"and tray ".repeat(30)}`.trim(), {
+      slug: "a-long-tray",
+      arrivedOn: nextWeek,
+      sizes: [{ centimetres: 30 }],
+    })
+    const told = await ask(long.doc.id)
+    expect(told.more).toBe("It’s a draft. Before it can go on sale, it needs:")
+    expect(told.needs.map(shown)).toEqual([
+      ["", null, "Title", "This value must be shorter than the max length of 120 characters."],
+      ["Facts", "Size 1", "Measure", "This field is required."],
+      [
+        "Price, stock and parcel",
+        null,
+        "Arrived on",
+        "This day hasn’t come yet. Choose today or a day before it.",
+      ],
+    ])
+    const publish = await call(PATCH, `products/${long.doc.id}`, {
+      body: { _status: "published" },
+      token,
+    })
+    expect(
+      publish.body.errors[0].data.errors.map(({ path }: { path: string }) => path).sort()
+    ).toEqual(told.needs.map(({ at }) => at.path).sort())
   })
 
   it("answers nobody but the store owner, and for no product that isn't there", async () => {

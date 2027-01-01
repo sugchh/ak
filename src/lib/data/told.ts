@@ -1,11 +1,12 @@
 import type { PayloadRequest } from "payload"
 
 import { isRead } from "@/lib/product"
-import { afterSave, told, type Known, type Named, type Told } from "@/lib/told"
+import { afterDraftOfOption, afterSave, told, type Known, type Named, type Told } from "@/lib/told"
 import type { Place, Reason } from "@/lib/verdict"
 import { inLine, namesOnWay, wayTo } from "@/lib/way-to-field"
 
 import { labelIn } from "./label"
+import { refusedToPublish } from "./refused"
 import { newestVerdict, verdictsNow } from "./verdicts"
 
 // What the admin panel is told of a product, in the names of its own forms (CAT-10 and CAT-12). Each label is read from
@@ -45,8 +46,25 @@ export const namesIn =
 async function known(req: PayloadRequest, id: number): Promise<Known | null> {
   const newest = await newestVerdict(req, id)
   if (!newest) return null
-  const live = (await verdictsNow(req)).get(id) ?? null
-  return { live, newest: live && newest.state !== "draft" ? null : newest }
+  const published = (await verdictsNow(req)).get(id)
+  if (!published) return { kind: "unpublished", newest }
+  return newest.state === "draft"
+    ? { kind: "redrafted", published, draft: newest }
+    : { kind: "published", published }
+}
+
+/** What Publish would refuse in a draft of an option. */
+async function refusedInOption(req: PayloadRequest, id: number): Promise<Reason[]> {
+  const option = await req.payload.findByID({
+    collection: "variants",
+    id,
+    depth: 0,
+    disableErrors: true,
+    draft: true,
+    req,
+  })
+  const refused = option ? await refusedToPublish(req, "variants", option) : []
+  return refused.map(({ path, message }) => ({ at: { list: "variants", id, path }, says: message }))
 }
 
 /** What the form's panel says of a product, or null. */
@@ -62,7 +80,7 @@ export async function afterSaveOf(
 ): Promise<string | null> {
   const { id, product, _status } = saved
   if (product !== undefined && _status === "draft")
-    return "Saved as a draft. Shoppers don’t see this option until you publish it"
+    return afterDraftOfOption(await refusedInOption(req, id), namesIn(req))
   const now = await known(req, product === undefined ? id : isRead(product) ? product.id : product)
   return now && afterSave(now, namesIn(req))
 }
