@@ -10,14 +10,15 @@ Don't use Storybook here, even though `~/Code/dev/artisankatha` does.
 - `docs/spec/design.md` before you build or change anything a shopper sees. It says where the approved design is, and the store follows it.
 - `docs/from-ak-labs.md`, for the ticket you build: the store's own code and test cases that wait in the old repo, `sugchh/ak-labs`, until their page is built. Fetch them, and don't write them again.
 
-### Payload's e-commerce template
+### Payload's own templates
 
-Look at Payload's own template to see how its shop plugin is used: how a page reads products, options, the cart, addresses and orders, and what `EcommerceProvider` and its hooks do. This store began in it and left it behind ([ADR 7](docs/adr/0007-the-store-starts-again-without-the-template.md)).
+Look at Payload's e-commerce template to see how its shop plugin is used: how a page reads products, options, the cart, addresses and orders, and what `EcommerceProvider` and its hooks do. This store began in it and left it behind ([ADR 7](docs/adr/0007-the-store-starts-again-without-the-template.md)).
 
 - <https://github.com/payloadcms/payload/tree/main/templates/ecommerce> is the newest.
 - <https://github.com/payloadcms/payload/tree/v3.97.0/templates/ecommerce> is the one for the Payload in `package.json`. Where the two differ, this one fits the code here. After an update of Payload, read the new version's tag.
+- <https://github.com/payloadcms/payload/tree/main/templates> holds the others, at the same tags. Read `website` for articles, drafts and their preview, scheduled publishing, search, redirects and SEO.
 
-Learn from it, and write the store's own. Its looks, its Radix parts and its Stripe checkout stay out: a look comes from the design canvas, behaviour from the old store, and a payment from Razorpay, as the spec says.
+Learn from them, and write the store's own. Their looks, their Radix parts and the Stripe checkout stay out: a look comes from the design canvas, behaviour from the old store, and a payment from Razorpay, as the spec says.
 
 ## Checks
 
