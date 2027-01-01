@@ -347,8 +347,11 @@ test.describe("a form that somebody else comes back to", () => {
   const whose = (page: Page) => page.getByRole("dialog").filter({ hasText: "Somebody else typed" })
   /** Payload keeps a form locked for five minutes after the last letter, and nobody else saves it until then. */
   async function unlock(page: Page) {
-    const gone = await page.request.delete("/api/payload-locked-documents?where[id][exists]=true")
+    const [list, id] = page.url().split("/").slice(-2)
+    const own = `where[document.relationTo][equals]=${list}&where[document.value][equals]=${id}`
+    const gone = await page.request.delete(`/api/payload-locked-documents?${own}`)
     await expect(gone).toBeOK()
+    expect((await gone.json()).docs.length).toBeGreaterThan(0)
   }
   const kept = async (page: Page, route: string) =>
     (await (await page.request.get(`/api/${route}?draft=true&depth=0`)).json()).title
