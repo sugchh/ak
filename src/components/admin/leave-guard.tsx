@@ -2,6 +2,7 @@
 
 import {
   ConfirmationModal,
+  useAuth,
   useConfig,
   useDocumentDrawerContext,
   useDocumentInfo,
@@ -211,6 +212,7 @@ export function UnsavedForm() {
   const isRefused = useFormSubmitted()
   const { clearDoc, drawerSlug } = useDocumentDrawerContext()
   const { collectionSlug, globalSlug } = useDocumentInfo()
+  const { user } = useAuth()
   const { getEntityConfig } = useConfig()
   const config = collectionSlug
     ? getEntityConfig({ collectionSlug })
@@ -218,7 +220,8 @@ export function UnsavedForm() {
   useUnsaved({
     drawer: drawerSlug ?? null,
     isUnsaved: isModified || isRefused,
-    savesItself: config !== null && hasAutosaveEnabled(config),
+    // It does for a form that doesn't save itself, while somebody is signed in.
+    isLinkAsked: Boolean(user) && config !== null && !hasAutosaveEnabled(config),
     startNew: clearDoc,
   })
   return null

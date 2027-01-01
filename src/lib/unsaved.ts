@@ -7,8 +7,8 @@ import { useEffect } from "react"
 type OpenForm = Readonly<{
   drawer: string | null
   isUnsaved: boolean
-  /** Whether it saves itself as a draft. Payload asks nothing before such a form is left. */
-  savesItself?: boolean
+  /** Whether Payload asks by itself before a link is followed from it. */
+  isLinkAsked?: boolean
   /** Starts a new document in the place of this one, where its drawer's menu offers that. */
   startNew?: (() => void) | undefined
 }>
@@ -28,8 +28,8 @@ export const startNewIn = (drawer: string) =>
   unsaved()
     .find((form) => form.drawer === drawer)
     ?.startNew?.()
-/** Whether Payload asks by itself before a link is followed: it does for its own forms but those that save themselves. */
-export const isLinkAskedFor = () => unsaved().some(({ savesItself }) => !savesItself)
+/** Whether Payload asks by itself before a link is followed. */
+export const isLinkAskedFor = () => unsaved().some(({ isLinkAsked }) => isLinkAsked)
 
 const askOfBrowser = (event: BeforeUnloadEvent) => event.preventDefault()
 /**
@@ -57,14 +57,14 @@ export function keepTyped(isOpen: (drawer: string) => boolean) {
  * Has the admin panel ask before a form is left with something unsaved, by whatever way. Every list and setting has it
  * already (`UnsavedForm`). A form that the store adds beside them, such as the one that creates a shipment, calls it.
  */
-export function useUnsaved({ drawer, isUnsaved, savesItself = false, startNew }: OpenForm) {
+export function useUnsaved({ drawer, isUnsaved, isLinkAsked = false, startNew }: OpenForm) {
   useEffect(() => {
-    const form = { drawer, isUnsaved, savesItself, startNew }
+    const form = { drawer, isUnsaved, isLinkAsked, startNew }
     open.add(form)
     settle()
     return () => {
       open.delete(form)
       settle()
     }
-  }, [drawer, isUnsaved, savesItself, startNew])
+  }, [drawer, isUnsaved, isLinkAsked, startNew])
 }

@@ -1,6 +1,7 @@
 import type { CollectionBeforeOperationHook, PayloadRequest, Where, WhereField } from "payload"
 
 import { checkRole } from "@/access/utilities"
+import { numberOf } from "@/utilities/number-of"
 
 /** The products of which an option has such a SKU. */
 async function withOption(req: PayloadRequest, sku: WhereField): Promise<number[]> {
@@ -13,7 +14,8 @@ async function withOption(req: PayloadRequest, sku: WhereField): Promise<number[
     select: { product: true },
     where: { sku },
   })
-  return docs.map(({ product }) => (typeof product === "object" ? product.id : product))
+  // An option outlives a product that is deleted for good.
+  return docs.flatMap(({ product }) => numberOf(product) ?? [])
 }
 
 /** The same question, but that a product is found by the SKU of an option of its too. */

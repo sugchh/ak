@@ -36,7 +36,8 @@ export async function takenBy(req: PayloadRequest, { list, id, field, value }: A
       where: { and: [{ [field]: { equals: value } }, ...others] },
     })
     const [other] = docs
-    if (other) return other.title
+    // A draft may have no title yet, and has the value all the same.
+    if (other) return other.title || "Untitled"
   }
   return null
 }

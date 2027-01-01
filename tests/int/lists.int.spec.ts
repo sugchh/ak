@@ -40,12 +40,17 @@ describe("what products use can't be deleted", () => {
       data: { title: "Diary", plural: "diaries", skuCode: "DIA" },
     },
     { list: "categories", field: "category", name: "this category", data: { title: "Textiles" } },
-    { list: "materials", field: "materials", name: "this material", data: { title: "Cotton" } },
+    {
+      list: "materials",
+      field: "materials",
+      name: "this material",
+      data: { title: "Cotton", claims: ["cotton"] },
+    },
     {
       list: "makingMethods",
       field: "makingMethod",
       name: "this making method",
-      data: { title: "Hand embroidered" },
+      data: { title: "Hand embroidered", claims: ["hand_embroidered"] },
     },
   ] as const
   let count = 0
@@ -56,6 +61,7 @@ describe("what products use can't be deleted", () => {
       ...data,
       title: "Other",
       skuCode: "OTH",
+      skuWord: "OTHER",
       slug: `${list.toLowerCase()}-other`,
     })
     const product = (more: object) =>

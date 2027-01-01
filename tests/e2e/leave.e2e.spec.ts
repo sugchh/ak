@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import { expect, signIn, test, type Page } from "./fixtures"
-import { openForm, saved } from "./panel"
+import { notice, openForm, saved, success } from "./panel"
 
 // The question before a form of the admin panel is left with something unsaved (CAT-21), by each way out of it. Each
 // case has documents of its own.
@@ -236,6 +236,41 @@ test("a form that saves itself asks too, while the store doesn't take what was t
   await leave(page).click()
   await isHome(page)
   await page.request.delete(`/api/pages/${id}`)
+})
+
+// Payload leaves a form for its page to sign in by itself, and what was typed went with it (CAT-33).
+test.describe("when the session ends, the form stays, and is saved after signing in again", () => {
+  const SAYS = "You’ve been signed out. Sign in again in another tab, then save here."
+  const ENDS: Record<string, (page: Page) => Promise<unknown>> = {
+    "in another tab": async (page) => {
+      const other = await page.context().newPage()
+      await other.goto("/admin/logout")
+      await expect(other).toHaveURL(/\/admin\/login/)
+    },
+    "by time": (page) => page.clock.fastForward("24:00:00"),
+  }
+  for (const [how, end] of Object.entries(ENDS)) {
+    test(how, async ({ page, admin }) => {
+      if (how === "by time") await page.clock.install()
+      await openFromList(page)
+      await title(page).fill("Typed before it ended")
+      await end(page)
+      await expect(notice(page, SAYS)).toBeVisible()
+      await expect(title(page)).toHaveValue("Typed before it ended")
+      await goHome(page)
+      await stay(page).click()
+
+      const other = await page.context().newPage()
+      await other.goto("/admin/login")
+      await other.locator("#field-email").fill(admin.email)
+      await other.locator("#field-password").fill(admin.password)
+      await other.locator('button[type="submit"]').click()
+      await isHome(other)
+      await page.locator("#action-save-draft").click()
+      await expect(success(page)).toBeVisible()
+      await expect(title(page)).toHaveValue("Typed before it ended")
+    })
+  }
 })
 
 // A form that says nothing of itself: Payload's own for several documents at once.

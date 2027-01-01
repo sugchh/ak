@@ -7,7 +7,7 @@ import { readFrame } from "@/lib/data/frame"
 import { readProduct } from "@/lib/data/products"
 
 import { photograph } from "../stack/photograph.mjs"
-import { optionOf, productCalled } from "../stack/product"
+import { lettersOf, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
 
 // Whether shoppers see a product, as a page, a link of the frame and Payload's own API each read it (CAT-7), and that
@@ -33,10 +33,6 @@ const fileOf = async (name: string) => {
   const data = await photograph(200)
   return { name, data, mimetype: "image/webp", size: data.length }
 }
-
-/** Three capitals for the word of a product's own craft and the code of its item type, which no two share (CAT-52). */
-const lettersOf = (at: number) =>
-  [at / 676, at / 26, at].map((each) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ".charAt(each % 26)).join("")
 
 /** A whole product with a craft, a type, a category, a material, a method, a photograph and two options of its own. */
 async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {

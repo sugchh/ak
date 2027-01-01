@@ -159,6 +159,14 @@ describe("what two documents of a list may not share", () => {
   const listOf = (title: string) =>
     title.startsWith("two crafts") ? "crafts" : title.includes("types") ? "itemTypes" : "categories"
 
+  it("a craft's word, which a draft without a name has already", async () => {
+    await save(POST, "crafts?draft=true", { skuWord: "SABAI", _status: "draft" })
+    const sabai = { title: "Sabai", slug: "sabai", skuWord: "SABAI", ...CRAFT }
+    expect(await refused(POST, "crafts", { ...sabai, _status: "published" })).toEqual({
+      skuWord: "“Untitled” has this word already. Type another.",
+    })
+  })
+
   it.each(Object.entries(lists))("%s", async (name, [first, second, says]) => {
     const { id } = await save(POST, listOf(name), first)
     expect(await refused(POST, listOf(name), second)).toEqual(says)

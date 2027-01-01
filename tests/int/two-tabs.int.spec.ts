@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
-import { productCalled } from "../stack/product"
+import { lettersOf, productCalled } from "../stack/product"
 import { call } from "./call"
 
 // CAT-22 and CAT-50: a save from a form that was opened before someone else's save is refused. The admin panel says
@@ -35,14 +35,14 @@ type Form = Readonly<{
 }>
 
 const PAGE = { title: "Care", hero: { type: "none" }, layout: [{ blockType: "content" }] }
-const CRAFT = { title: "Kantha", skuWord: "KANTHA", place: "Birbhum", summary: "Stitches." }
-const DIARY = { title: "Diary", plural: "diaries", skuCode: "DIA" }
+const CRAFT = { title: "Kantha", place: "Birbhum", summary: "Stitches." }
+const DIARY = { title: "Diary", plural: "diaries" }
 let count = 0
-const made = (list: string, data: object) => async () => {
-  // No two of them may share an address.
+const made = (list: string, dataOf: (letters: string) => object) => async () => {
+  // No two of them may share an address, a word or a code.
   const slug = `${list.toLowerCase()}-${(count += 1)}`
   const { status, body } = await call(POST, list, {
-    body: { ...data, slug, _status: "published" },
+    body: { ...dataOf(lettersOf(count)), slug, _status: "published" },
     token,
   })
   expect(status, JSON.stringify(body)).toBe(201)
@@ -53,27 +53,27 @@ const inTab = (what: string) => `This ${what} changed in another tab. Reload to 
 const FORMS: Form[] = [
   {
     what: "a product",
-    make: made("products", productCalled("Apron")),
+    make: made("products", (letters) => productCalled("Apron", { sku: `APRON-${letters}-001` })),
     field: "subtitle",
     refusal: inTab("product"),
   },
   {
     what: "a page",
-    make: made("pages", PAGE),
+    make: made("pages", () => PAGE),
     field: "title",
     refusal: inTab("page"),
     savesItself: true,
   },
   {
     what: "a craft",
-    make: made("crafts", CRAFT),
+    make: made("crafts", (letters) => ({ ...CRAFT, skuWord: `CRAFT${letters}` })),
     field: "summary",
     refusal: inTab("craft"),
     savesItself: true,
   },
   {
     what: "an item type",
-    make: made("itemTypes", DIARY),
+    make: made("itemTypes", (skuCode) => ({ ...DIARY, skuCode })),
     field: "plural",
     refusal: inTab("item type"),
   },
@@ -195,11 +195,8 @@ it("an option is refused as its product is, and says so by itself", async () => 
     data: productCalled("Tray", { enableVariants: true, variantTypes: [size.id] }),
     context,
   })
-  const address = await made("variants", {
-    product: product.id,
-    options: [large.id],
-    priceInINR: 100,
-  })()
+  const option = { product: product.id, options: [large.id], priceInINR: 100 }
+  const address = await made("variants", () => option)()
   const at = await open(address)
   expect((await save(address, at, { priceInINR: 200 })).status).toBe(200)
   expect((await save(address, at, { priceInINR: 300 })).status).toBe(409)

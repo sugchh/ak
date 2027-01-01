@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { OPENED_AT } from "./opened-at"
 import { guardPanel, noteForm, NOT_REACHED, SIGNED_OUT } from "./panel-line"
+import { keepTyped, noteTyped } from "./unsaved"
 
 // CAT-33 and CAT-22: what stands between the admin panel and the store. Payload's own forms and lists read each answer,
 // so a failure has to come to them as an answer of the store's, in plain words.
@@ -271,5 +272,25 @@ describe("a page of the panel", () => {
     expect(say).toHaveBeenCalledExactlyOnceWith(`${SIGNED_OUT}, then try again.`)
     await open("/admin/login")
     expect(say).toHaveBeenCalledOnce()
+  })
+
+  // Payload leaves the form for it by itself, when the session runs out and when somebody signs out in another tab.
+  it("doesn't take the place of a form that holds something unsaved, and says what to do", async () => {
+    answerWith({
+      "/admin/login": () => new Response(""),
+      "/admin/logout-inactivity": () => new Response(""),
+    })
+    noteTyped("a drawer")
+    for (const address of ["/admin/login", "/admin/logout-inactivity?redirect=%2Fadmin"]) {
+      expect(await isPending(open(address)), address).toBe(true)
+      expect(say).toHaveBeenLastCalledWith(
+        "You’ve been signed out. Sign in again in another tab, then save here."
+      )
+    }
+    expect(ask).not.toHaveBeenCalled()
+    // Somebody who agreed to lose it has pressed a link, and the store sends them on to sign in.
+    expect(await isPending(open("/admin/login?redirect=%2Fadmin"))).toBe(false)
+    keepTyped(() => false)
+    expect(await isPending(open("/admin/login"))).toBe(false)
   })
 })

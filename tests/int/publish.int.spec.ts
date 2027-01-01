@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
 import { photograph } from "../stack/photograph.mjs"
-import { listsFor, productCalled } from "../stack/product"
+import { lettersOf, listsFor, productCalled } from "../stack/product"
 import { line, linkWith, richText } from "../stack/rich-text"
 import { call } from "./call"
 import { openStore } from "./owner"
@@ -50,8 +50,9 @@ let count = 0
 /** What the form says beside its fields as it is published, once it was saved as a draft. */
 async function refusals(list: string, data: object) {
   const slug = `${list}-${(count += 1)}`
-  const draft = await owner.save(`${list}?draft=true`, { ...data, slug })
-  const publish = { ...data, slug, _status: "published" }
+  const own = { ...data, slug, ...(list === "crafts" && { skuWord: `CRAFT${lettersOf(count)}` }) }
+  const draft = await owner.save(`${list}?draft=true`, own)
+  const publish = { ...own, _status: "published" }
   const { status, fields } = await owner.refused(PATCH, `${list}/${draft.id}`, publish)
   expect(status).toBe(400)
   expect((await call(GET, `${list}/${draft.id}`)).status).toBe(404)

@@ -4,6 +4,7 @@
 
 import { NEVER, OPENED_AT } from "@/lib/opened-at"
 import { isStoreAway } from "@/lib/patience"
+import { isPageUnsaved } from "@/lib/unsaved"
 import { isObject } from "@/utilities/deepMerge"
 
 export const NOT_REACHED = "The store wasn’t reached. Check your connection, then try again."
@@ -11,6 +12,7 @@ export const NOT_REACHED = "The store wasn’t reached. Check your connection, t
 export const SIGNED_OUT = "You’ve been signed out. Sign in again"
 const THEN_SAVE = `${SIGNED_OUT}, then save.`
 const THEN_TRY = `${SIGNED_OUT}, then try again.`
+const THEN_SAVE_HERE = `${SIGNED_OUT} in another tab, then save here.`
 /** What a list says over the reason, when none of its rows was changed. */
 const NOTHING_CHANGED = "Nothing was changed."
 
@@ -19,6 +21,14 @@ const RENEW = "/api/users/refresh-token"
 /** Where somebody signs in or out. What the store says there is the answer. */
 const SIGNING =
   /^\/api\/users\/(login|logout|me|forgot-password|reset-password|first-register|unlock)/
+
+/**
+ * Whether Payload sends somebody there by itself, since the session ran out or ended in another tab. Whoever is sent to
+ * sign in by the store comes with the page that they asked for.
+ */
+const isPutOut = ({ pathname, searchParams }: URL) =>
+  pathname === "/admin/logout-inactivity" ||
+  (pathname === "/admin/login" && !searchParams.has("redirect"))
 
 /** What the panel remembers of a form, such as its closed rows. A save waits for it, and nobody presses for it. */
 const REMEMBERED = /^\/api\/payload-preferences\//
@@ -147,6 +157,12 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
 
   /** Opens a page of the panel, such as the next rows of a list. */
   async function open({ url }: Asked, send: () => Promise<Response>) {
+    if (isPutOut(url) && isPageUnsaved()) {
+      // The form would be gone, with what was typed in it (CAT-21).
+      say(THEN_SAVE_HERE)
+      letGo()
+      return never
+    }
     // The store sends whoever isn't signed in here, with the page that they asked for.
     if (url.pathname === "/admin/login" && url.searchParams.has("redirect")) say(THEN_TRY)
     const response = await send().catch(() => null)

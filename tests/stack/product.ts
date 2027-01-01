@@ -9,6 +9,13 @@ let given = 0
 const nextSku = () => `STALL-TRY-${String((given += 1)).padStart(3, "0")}`
 
 /**
+ * Three capitals for the code of an item type, or for the end of a craft's word. No two of a store share one (CAT-52), so
+ * a file that makes several counts them.
+ */
+export const lettersOf = (at: number) =>
+  [at / 676, at / 26, at].map((each) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ".charAt(each % 26)).join("")
+
+/**
  * A product as every test saves one, with all that a shopper has to see but for what it is chosen from
  * (`listsFor`), so that a field that each product must have is written here alone. `more` is what a case needs to
  * be otherwise.
