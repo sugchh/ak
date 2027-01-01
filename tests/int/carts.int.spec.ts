@@ -266,9 +266,16 @@ describe("many changes to one cart", () => {
       const asked = Date.now()
       // Ten keep a connection and wait for the cart. Ten take theirs after them, and the rest get none in time.
       const answers = await press(guest, 40)
-      expect(answers).toEqual(answers.map(() => 500))
+      // Whoever waited for the cart is told so, and whoever got no connection isn't.
+      expect([...new Set(answers)].sort()).toEqual([409, 500])
       // A shopper's page gives up after ten seconds, and couldn't say why then.
       expect(Date.now() - asked).toBeLessThan(10_000)
+      // One that waits alone is told why, as in every other list.
+      const alone = await call(PATCH, guest.address, { body: { items: [] } })
+      expect([alone.status, alone.body.errors[0].message]).toEqual([
+        409,
+        "Another save of this is still at work. Wait a moment, then try again.",
+      ])
       // Each has given its connection back, though the cart is still held.
       const reads = await Promise.all(Array.from({ length: 20 }, () => call(GET, guest.address)))
       expect(reads.map(({ status }) => status)).toEqual(reads.map(() => 200))

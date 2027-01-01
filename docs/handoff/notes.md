@@ -83,7 +83,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 - An option stays in the database without its product once that one is deleted for good. Ask for its product by `numberOf()` of `utilities/number-of.ts`, which gives none for it.
 - Payload's form asks a field's `validate` without a `path`, though the types have one. Take the field's `name`.
 - Payload's `setModified(false)` comes with a refused save too, so whether a form is unsaved is that, or that its last save was refused (`useFormSubmitted`).
-- `custom` fields that only draw something are of the type `ui`, with `disableBulkEdit` and `disableListColumn`, or the list offers them as a column.
+- `custom` fields that only draw something are of the type `ui`, with `disableListColumn`, or the list offers them as a column. Payload keeps them out of a bulk edit by itself.
 
 ## The admin panel's rules for every list
 
@@ -140,7 +140,7 @@ No page uses the plugin's part for the browser yet. Ticket #28 brings it back, w
 - It takes each answer whenever it comes, also after `onLogout`. One lost read of the stored cart at a page load, and it forgets a guest's cart.
 - What the store asks of a cart besides the plugin is in `collections/Carts`, and is here. Nobody but an admin names another's account as its owner. A product or an option that is deleted or in the trash goes out of it before the plugin looks up its price, or the whole cart would be refused. `secret` can't be written over the API, so it is cleared there at a handover. `user.cart.docs[0]`, the newest cart, is the one that the plugin takes for the account's.
 - The plugin looks each price up without `req`, and `byOneConnection` in `collections/Carts` hands it the change's own. Without that, most of 20 changes at one moment were refused, and the store stood still for 5 s.
-- Payload reads a document, and then writes the whole of it back, so of two changes at one moment the first is lost. A cart takes one at a time (`oneAtATime` there), by a lock on its row for as long as the change runs (`lib/data/one-at-a-time.ts`), and one that waits for three seconds is refused. So does every other document and setting. Two presses that add, or a press while the plugin's merge runs, can still lose a product, since the plugin reads the cart before that: BAG-1 to BAG-4, step 10.
+- Payload reads a document, and then writes the whole of it back, so of two changes at one moment the first is lost. Every document and setting takes one at a time, a cart too, by a lock on its row for as long as the change runs (`plugins/refuseOldTab.ts` and `lib/data/one-at-a-time.ts`), and one that waits for three seconds is refused. Two presses that add, or a press while the plugin's merge runs, can still lose a product, since the plugin reads the cart before that: BAG-1 to BAG-4, step 10.
 - A refusal to give a guest's cart to an account says nothing of the cart. `useShopOf.ts` asks whether it is still a guest's before it lets go of it, and tries again in ten seconds while it is.
 - Step 10 (BAG-13) has rules of its own for two carts. Without them an account with a cart takes the guest's products into it, as the plugin does.
 - The plugin has no way to pay, since Stripe stayed behind: `plugins/index.ts` names none. Step 11 adds Razorpay there.

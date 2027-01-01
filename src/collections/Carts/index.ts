@@ -3,13 +3,11 @@ import {
   NotFound,
   type Access,
   type CollectionBeforeChangeHook,
-  type CollectionBeforeOperationHook,
   type Endpoint,
   type Payload,
 } from "payload"
 
 import { checkRole } from "@/access/utilities"
-import { waitForDocument } from "@/lib/data/one-at-a-time"
 import type { Cart, Product, User, Variant } from "@/payload-types"
 
 const idOf = (thing: number | User | Product | Variant | null | undefined) =>
@@ -30,16 +28,6 @@ const ofOwnAccount =
       ? (access?.(args) ?? false)
       : false
   }
-
-/**
- * Has a change to a cart wait until the one before it is saved. Payload reads a cart, and then writes the whole
- * of it back. So a product that was added just as the cart went to an account was lost, or took the cart from
- * the account again. Payload opens the transaction before this, and its end frees the cart.
- */
-const oneAtATime: CollectionBeforeOperationHook = async ({ args, req }) => {
-  // A change to one cart names it, and what to save.
-  if ("id" in args && "data" in args) await waitForDocument(req, "carts", args.id)
-}
 
 /** The same thing, but for what it gives of its own. The thing itself stays as it is. */
 function withOwn<Thing extends object>(thing: Thing, own: Partial<Thing>): Thing {
@@ -130,7 +118,6 @@ export const CartsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ),
   hooks: {
     ...defaultCollection.hooks,
-    beforeOperation: [...(defaultCollection.hooks?.beforeOperation ?? []), oneAtATime],
     beforeChange: [
       withoutGone,
       ...(defaultCollection.hooks?.beforeChange ?? []).map(byOneConnection),
