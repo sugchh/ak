@@ -7,6 +7,8 @@ import { WrittenWords } from "@/components/editorial/written-words"
 const ASIDES = {
   // Not a page's but the frame's: the footer's sign-off, under every page.
   footer: "Phir milenge!",
+  /** A product that can still be bought. */
+  product: "Achhi pasand!",
 } as const
 
 /** A line in chalk, marked as Hinglish written in Latin letters. */

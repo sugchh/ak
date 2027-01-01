@@ -27,14 +27,17 @@ export function PagePhotograph({
   sizes,
   fetch = "lazy",
   className = WHOLE,
+  isNamed = true,
 }: Readonly<{
   media: Media | number
   sizes: string
   fetch?: PhotographFetch
   className?: string
+  /** Whether a screen reader says what it shows. Nothing is said of one that stands in a named button. */
+  isNamed?: boolean
 }>) {
   if (!isPhotograph(media)) return null
-  const alt = curly(media.alt)
+  const alt = isNamed ? curly(media.alt) : ""
   const { props } = getImageProps({
     src: photographAddress(media),
     alt,

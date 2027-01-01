@@ -20,7 +20,10 @@ it("a product and an option each have one price, and no other field about a pric
   for (const slug of ["products", "variants"]) {
     const { fields } = (await collections()).find((each) => each.slug === slug)!
     const names = fieldsOf(fields).map(({ name }) => name)
-    expect(names.filter((name) => /price|cost|mrp|amount/i.test(name)), slug).toEqual(["priceInINR"])
+    expect(
+      names.filter((name) => /price|cost|mrp|amount/i.test(name)),
+      slug
+    ).toEqual(["priceInINR"])
   }
 })
 

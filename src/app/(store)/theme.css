@@ -724,6 +724,38 @@
   --lean: -4px;
 }
 
+/* What a row opens grows from under it and fades in, and the upright line of its plus goes (fold.tsx). A browser that
+   can't grow to a height that it doesn't know yet shows it at once. */
+@utility fold {
+  & > summary svg path:last-child {
+    transform-box: view-box;
+    transform-origin: center;
+    transition: scale var(--transition-duration-answer) var(--ease-answer);
+  }
+  &[open] > summary svg path:last-child {
+    scale: 1 0;
+  }
+  @supports (interpolate-size: allow-keywords) {
+    @media (prefers-reduced-motion: no-preference) {
+      interpolate-size: allow-keywords;
+      &::details-content {
+        block-size: 0;
+        overflow: clip;
+        opacity: 0;
+        transition:
+          block-size 220ms var(--ease-answer),
+          opacity 160ms ease,
+          content-visibility 220ms allow-discrete;
+      }
+      &[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+        overflow-clip-margin: 40px;
+      }
+    }
+  }
+}
+
 /* A photograph's hairline, 1 px inside its edge, so a pale one ends where it ends. An outline, since a
    photograph covers a shadow of its own. */
 @utility hairline {

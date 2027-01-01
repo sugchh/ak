@@ -72,6 +72,13 @@ export const ChevronRightIcon = drawn(
     <path d="m9 18 6-6-6-6" />
   </>
 )
+export const ClockIcon = drawn(
+  "clock",
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  </>
+)
 export const CircleAlertIcon = drawn(
   "circle-exclamation-point",
   <>
@@ -223,5 +230,12 @@ export const XIcon = drawn(
   <>
     <path d="M18 6 6 18" />
     <path d="m6 6 12 12" />
+  </>
+)
+export const PlusIcon = drawn(
+  "plus",
+  <>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
   </>
 )
