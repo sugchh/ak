@@ -53,9 +53,9 @@ beforeAll(async () => {
   await payload.update({ ...change, id: changed, data: draft, draft: true })
 
   const optionOf = async (product: number) => {
-    const sold = { options: [large.id], priceInINR: 55500, _status: "published" } as const
-    return (await payload.create({ collection: "variants", data: { product, ...sold }, context }))
-      .id
+    const sold = { priceInINR: 55500, _status: "published" } as const
+    const data = { product, options: [large.id], ...sold }
+    return (await payload.create({ collection: "variants", data, context })).id
   }
   options = [await optionOf(hidden), await optionOf(thrown)]
   await payload.update({ ...change, id: thrown, data: { deletedAt: new Date().toISOString() } })

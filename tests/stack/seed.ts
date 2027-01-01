@@ -5,6 +5,8 @@
 import config from "@payload-config"
 import { getPayload } from "payload"
 
+import { addCatalogue } from "@/seed/add-catalogue"
+
 import { photograph } from "./photograph.mjs"
 import { productCalled } from "./product"
 import { heading, line, linkTo, list, richText, say } from "./rich-text"
@@ -21,7 +23,7 @@ async function savePhotograph(hue: number, alt: string) {
 }
 
 const image = await savePhotograph(28, "Test Image")
-const gallery = [{ image: image.id }]
+const photographs = [{ image: image.id }]
 
 const categories = new Map<string, number>()
 for (const title of ["Textiles", "Jewellery"]) {
@@ -29,18 +31,20 @@ for (const title of ["Textiles", "Jewellery"]) {
   const { id } = await payload.create({ collection: "categories", data, context })
   categories.set(title, id)
 }
-const of = (title: string) => [categories.get(title)!]
+const of = (title: string) => categories.get(title)!
 
 const apron = await payload.create({
   collection: "products",
-  data: productCalled("Apron", { gallery, priceInUSD: 3000, categories: of("Textiles") }),
+  data: productCalled("Apron", { photographs, priceInINR: 300000, category: of("Textiles") }),
   context,
 })
 await payload.create({
   collection: "products",
-  data: productCalled("Test Product", { gallery, categories: of("Jewellery") }),
+  data: productCalled("Test Product", { photographs, category: of("Jewellery") }),
   context,
 })
+// A product as a shopper meets one, from the store's own sample data: the page of a product shows it.
+await addCatalogue(payload)
 
 for (let slot = 0; slot < SLOTS; slot += 1) {
   // The first user of a store is its admin, whoever it is.
@@ -54,8 +58,8 @@ for (let slot = 0; slot < SLOTS; slot += 1) {
     collection: "orders",
     data: {
       customer: customer.id,
-      amount: 3000,
-      currency: "USD",
+      amount: 300000,
+      currency: "INR",
       status: "processing",
       items: [{ product: apron.id, quantity: 1 }],
     },
@@ -216,8 +220,8 @@ const withOptions = await payload.create({
   collection: "products",
   // What is left of it is counted for each option, and not here.
   data: productCalled("Test Product With Variants", {
-    categories: of("Jewellery"),
-    gallery,
+    category: of("Jewellery"),
+    photographs,
     inventory: 0,
     enableVariants: true,
     variantTypes: [colour.id],
@@ -231,8 +235,7 @@ for (const option of colours.values()) {
       product: withOptions.id,
       options: [option],
       inventory: 50,
-      priceInUSDEnabled: true,
-      priceInUSD: 1000,
+      priceInINR: 100000,
       _status: "published",
     },
     context,
