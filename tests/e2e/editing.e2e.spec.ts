@@ -52,6 +52,34 @@ test.describe("two tabs", () => {
     }
   })
 
+  test("a product that was taken out of the store in this tab is saved from the same form", async ({
+    page,
+    context,
+  }) => {
+    const { id } = await product(page, `Jug ${word()}`)
+    const [first, other] = [page, await context.newPage()]
+    for (const tab of [first, other]) await openForm(tab, `collections/products/${id}`)
+    const unpublish = async (tab: Page) => {
+      await tab.locator(".doc-controls__popup .popup-button, .doc-controls__dots").first().click()
+      await tab.getByRole("button", { name: "Unpublish", exact: true }).click()
+      await tab.getByRole("dialog").getByRole("button", { name: "Confirm" }).click()
+    }
+    await unpublish(first)
+    await expect(notice(first, "successfully")).toBeVisible()
+    for (const words of ["Taken out", "And back"]) {
+      await title(first).fill(words)
+      await publish(first).click()
+      await expect
+        .poll(async () => (await (await page.request.get(`/api/products/${id}`)).json()).title)
+        .toBe(words)
+    }
+    // The other tab knows nothing of it, and would put the old one away.
+    await unpublish(other)
+    await expect(
+      notice(other, "This product changed in another tab. Reload to see it.")
+    ).toBeVisible()
+  })
+
   test("a page that saves itself never takes its own saves for another tab's", async ({ page }) => {
     const { id } = await saved(page, "pages", {
       title: `Typed ${word()}`,

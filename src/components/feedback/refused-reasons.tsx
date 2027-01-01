@@ -1,7 +1,15 @@
 "use client"
 
-import { useFormModified, useFormProcessing, useFormSubmitted, useWatchForm } from "@payloadcms/ui"
+import {
+  useDocumentInfo,
+  useFormModified,
+  useFormProcessing,
+  useFormSubmitted,
+  useWatchForm,
+} from "@payloadcms/ui"
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
+
+import { noteForm } from "@/lib/panel-line"
 
 type Reason = { path: string; message: string }
 
@@ -13,7 +21,7 @@ type Reason = { path: string; message: string }
  * came just after the refusal, it wiped the reasons, and nothing on the form said what was wrong. After the
  * next change the form asks for the checks as well, so from there on its answers are the ones to show.
  *
- * It also keeps Save pressable after a save that no field was the reason of: the session had ended, or the store
+ * It also says which state the form holds, for the presses beside it (lib/panel-line.ts), and keeps Save pressable after a save that no field was the reason of: the session had ended, or the store
  * wasn't reached. Payload greys it until something on the form changes, and there is nothing to change.
  */
 export function RefusedReasons() {
@@ -39,6 +47,15 @@ export function RefusedReasons() {
     const lost = reasons.current.filter(({ path }) => fields[path]?.valid !== false)
     if (lost.length > 0) dispatchFields({ type: "ADD_SERVER_ERRORS", errors: lost })
   }, [fields, isChanged, dispatchFields])
+
+  const { collectionSlug, globalSlug, id } = useDocumentInfo()
+  const address = collectionSlug ? `/api/${collectionSlug}/${id}` : `/api/globals/${globalSlug}`
+  const updatedAt = fields["updatedAt"]?.value
+  useEffect(() => {
+    if (typeof updatedAt !== "string") return
+    noteForm(address, updatedAt)
+    return () => noteForm(address, undefined)
+  }, [address, updatedAt])
 
   const isNobodysFault = !Object.values(fields).some(({ valid }) => valid === false)
   const isLost = isRefused && !isChanged && !isAtWork && isNobodysFault

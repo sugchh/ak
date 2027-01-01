@@ -109,7 +109,7 @@ async function save(address: string, openedAt: string | undefined, body: object,
 const read = async (address: string, field: string) =>
   (await call(GET, `${address}?draft=true&depth=0`, { token })).body[field]
 
-describe.each(FORMS)("$what", ({ make, field, refusal, savesItself = false }) => {
+describe.each(FORMS)("$what", ({ make, field, refusal }) => {
   it("is saved by the tab that has its newest state, as often as it is pressed", async () => {
     const address = await make()
     let at = await open(address)
@@ -149,22 +149,27 @@ describe.each(FORMS)("$what", ({ make, field, refusal, savesItself = false }) =>
     expect((await save(address, undefined, { [field]: "the store's" })).status).toBe(200)
     expect(await read(address, field)).toBe("the store's")
   })
-
-  it.runIf(savesItself)("holds for a form that saves itself as a draft too", async () => {
-    const address = await make()
-    const [one, other] = [await open(address), await open(address)]
-    let at = other
-    for (const words of ["t", "th", "theirs"])
-      at = (await save(address, at, { [field]: words }, true)).openedAt
-    expect(await save(address, one, { [field]: "mine" }, true)).toMatchObject({
-      status: 409,
-      says: refusal,
-    })
-    // What was published is older than the draft, and so is a form that was opened on it.
-    expect((await save(address, one, { [field]: "mine" })).status).toBe(409)
-    expect((await save(address, at, { [field]: "theirs" })).status).toBe(200)
-  })
 })
+
+describe.each(FORMS.filter(({ savesItself }) => savesItself))(
+  "$what, as it saves itself",
+  ({ make, field, refusal }) => {
+    it("is refused to an old tab as a draft too, and as it is published", async () => {
+      const address = await make()
+      const [one, other] = [await open(address), await open(address)]
+      let at = other
+      for (const words of ["t", "th", "theirs"])
+        at = (await save(address, at, { [field]: words }, true)).openedAt
+      expect(await save(address, one, { [field]: "mine" }, true)).toMatchObject({
+        status: 409,
+        says: refusal,
+      })
+      // What was published is older than the draft, and so is a form that was opened on it.
+      expect((await save(address, one, { [field]: "mine" })).status).toBe(409)
+      expect((await save(address, at, { [field]: "theirs" })).status).toBe(200)
+    })
+  }
+)
 
 it("a setting that nobody had saved yet is refused to a tab that was opened before the first save", async () => {
   expect(await open("globals/header")).toBe("never")

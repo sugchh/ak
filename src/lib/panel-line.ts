@@ -46,9 +46,18 @@ function read(input: RequestInfo | URL, init: RequestInit = {}): Asked {
   return { url, method, headers: new Headers(init.headers), form: formIn(init.body), isItself }
 }
 
-/** Whether a form saves one document of a list, or a setting, and not a new one or several. */
-const isOfOne = ({ url, form }: Asked) =>
-  form !== undefined && /^\/api\/(globals\/[^/]+|[^/]+\/\d+)$/.test(url.pathname)
+/** Whether it changes one document of a list, or a setting, and not a new one or several. */
+const isOfOne = ({ url, method }: Asked) =>
+  (method === "PATCH" || method === "POST") &&
+  /^\/api\/(globals\/[^/]+|[^/]+\/\d+)$/.test(url.pathname)
+
+/** The forms that are open, by the address of their document: the state that each holds, as it says itself. */
+const openForms = new Map<string, string>()
+/** Says which state an open form holds, for the presses beside it that send no form, such as Unpublish. */
+export function noteForm(address: string, updatedAt: string | undefined) {
+  if (updatedAt === undefined) openForms.delete(address)
+  else openForms.set(address, updatedAt)
+}
 
 /** An answer of the store's own, as whoever pressed reads it: a form, or a list with a row for each document. */
 function answer({ url, form, method }: Asked, status: number, words: string) {
@@ -115,11 +124,11 @@ export function guardPanel(ask: typeof fetch, say: (words: string) => void) {
   }
 
   /** The state that the form was opened on, or that its own last save left, which it may not have heard of yet. */
-  function openedAt({ url, form }: Asked) {
-    const at = form?.["updatedAt"]
-    const opened =
-      typeof at === "string" ? at : url.pathname.startsWith("/api/globals/") ? NEVER : undefined
-    const own = ownSaves.get(url.pathname)
+  function openedAt({ url: { pathname }, form }: Asked) {
+    const at = form ? form["updatedAt"] : openForms.get(pathname)
+    const none = form && pathname.startsWith("/api/globals/") ? NEVER : undefined
+    const opened = typeof at === "string" ? at : none
+    const own = ownSaves.get(pathname)
     return opened !== undefined && own?.passed.has(opened) ? own.newest : opened
   }
 

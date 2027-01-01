@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { OPENED_AT } from "./opened-at"
-import { guardPanel, NOT_REACHED, SIGNED_OUT } from "./panel-line"
+import { guardPanel, noteForm, NOT_REACHED, SIGNED_OUT } from "./panel-line"
 
 // CAT-33 and CAT-22: what stands between the admin panel and the store. Payload's own forms and lists read each answer,
 // so a failure has to come to them as an answer of the store's, in plain words.
@@ -206,6 +206,18 @@ describe("the state that a form was opened on", () => {
     await save({ updatedAt: "t2" })
     await save({ updatedAt: "t0" })
     expect(sent()).toEqual(["t1", "t2", "t3", "t0"])
+  })
+
+  // Payload's Unpublish sends no form, and then puts the old state back into the one that is open.
+  it("goes with a press beside the form too, and the form goes on from there", async () => {
+    noteForm("/api/pages/5", "t1")
+    answerWith(savedAt("t2"))
+    const body = JSON.stringify({ _status: "draft" })
+    await panel.fetch("/api/pages/5?unpublishAllLocales=false", { method: "patch", body })
+    await save({ updatedAt: "t1" })
+    noteForm("/api/pages/5", undefined)
+    await panel.fetch("/api/pages/5", { method: "patch", body })
+    expect(sent()).toEqual(["t1", "t2", null])
   })
 
   it("is that of the save before it, which a press waits for", async () => {
