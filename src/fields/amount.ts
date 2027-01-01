@@ -6,9 +6,13 @@ import { amountProblem } from "@/lib/money"
 const validateAmount: NumberFieldSingleValidation = (paise) =>
   paise == null || (amountProblem(paise) ?? true)
 
-/** How the admin panel shows an amount, in a form and in a list: in rupees, with Indian grouping (CAT-4). */
+/**
+ * How the admin panel shows and takes an amount, in a form, in a list and its filters, and where two versions are
+ * compared: in rupees, with Indian grouping (CAT-4).
+ */
 export const IN_RUPEES = {
   Cell: "@/components/admin/rupees-cell#RupeesCell",
+  Diff: "@/components/admin/rupees-diff#RupeesDiff",
   Field: "@/components/admin/rupees-field#RupeesField",
 } as const
 

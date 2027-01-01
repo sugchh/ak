@@ -31,8 +31,10 @@ import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142
 import { LastChangeLine as LastChangeLine_09a4f611c32e123bf76d9ee5e0b98e29 } from '@/components/admin/last-change'
 import { RupeesCell as RupeesCell_1764411f123c014394f95bc639900af6 } from '@/components/admin/rupees-cell'
 import { RupeesField as RupeesField_7a9af4f41181129889e192b25a69b22c } from '@/components/admin/rupees-field'
+import { RupeesDiff as RupeesDiff_10e20b62cbe2565fb64e9f4f5b7d3355 } from '@/components/admin/rupees-diff'
 import { SkuCell as SkuCell_6b8b1e27871d68b9d47e941e498cfb25 } from '@/components/admin/sku-cell'
 import { SkuOffer as SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
+import { RupeesList as RupeesList_3797bebc923a92224a894d3fafed7f0d } from '@/components/admin/rupees-list'
 import { PhotographCell as PhotographCell_fd7054b06e2ae39a6b029364cc201378 } from '@/components/admin/photograph-cell'
 import { VerdictCell as VerdictCell_c17ee8d8f986d380f44562c7d32528c1 } from '@/components/admin/verdict-cell'
 import { CopyFrom as CopyFrom_47c5d2e98b1b1d06f54ed66e34da1544 } from '@/components/admin/copy-from'
@@ -85,8 +87,10 @@ export const importMap = {
   "@/components/admin/last-change#LastChangeLine": LastChangeLine_09a4f611c32e123bf76d9ee5e0b98e29,
   "@/components/admin/rupees-cell#RupeesCell": RupeesCell_1764411f123c014394f95bc639900af6,
   "@/components/admin/rupees-field#RupeesField": RupeesField_7a9af4f41181129889e192b25a69b22c,
+  "@/components/admin/rupees-diff#RupeesDiff": RupeesDiff_10e20b62cbe2565fb64e9f4f5b7d3355,
   "@/components/admin/sku-cell#SkuCell": SkuCell_6b8b1e27871d68b9d47e941e498cfb25,
   "@/components/admin/offers#SkuOffer": SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
+  "@/components/admin/rupees-list#RupeesList": RupeesList_3797bebc923a92224a894d3fafed7f0d,
   "@/components/admin/photograph-cell#PhotographCell": PhotographCell_fd7054b06e2ae39a6b029364cc201378,
   "@/components/admin/verdict-cell#VerdictCell": VerdictCell_c17ee8d8f986d380f44562c7d32528c1,
   "@/components/admin/copy-from#CopyFrom": CopyFrom_47c5d2e98b1b1d06f54ed66e34da1544,

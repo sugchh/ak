@@ -304,6 +304,64 @@ test("the list of products opens on the newest, finds one by its title or SKU, a
   expect(await shown()).toBe(7)
 })
 
+// CAT-4, in the two places of the admin panel beside a form and a list's column.
+test("a comparison of two versions and a filter of the list have a price in rupees", async ({
+  page,
+}) => {
+  const name = word()
+  const { id } = await product(page, `Dear ${name}`, { priceInINR: 149900 })
+  await product(page, `Cheap ${name}`, { priceInINR: 50000 })
+  await saved(page, `products/${id}`, { priceInINR: 15_99_050 })
+  const { docs } = await (
+    await page.request.get(`/api/products/versions?where[parent][equals]=${id}&sort=-createdAt`)
+  ).json()
+  await page.goto(`/admin/collections/products/${id}/versions/${docs[0].id}`)
+  const compared = page.locator(".field-diff-container").filter({ hasText: "Price, ₹" }).last()
+  await expect(compared).toContainText("₹1,499")
+  await expect(compared).toContainText("₹15,990.50")
+  await expect(page.getByText("149900")).toHaveCount(0)
+
+  const rows = page.locator("tbody tr")
+  const value = page.locator(".condition__value")
+  const typed = value.locator("input").first()
+  /** Opens the list with such a filter, and the filter itself. Payload closes it once the list has changed. */
+  const narrow = async (is: string, count: number) => {
+    const filter = `where[or][0][and][0][priceInINR]${is}`
+    await page.goto(`/admin/collections/products?search=${name}&${filter}`)
+    await expect(rows).toHaveCount(count)
+    await openFilters()
+  }
+  const openFilters = async () => {
+    if (!(await value.isVisible())) await page.getByRole("button", { name: "Filters" }).click()
+    await expect(value).toBeVisible()
+  }
+  const type = async (rupees: string, count: number) => {
+    await openFilters()
+    await typed.fill(rupees)
+    await expect(rows).toHaveCount(count)
+  }
+  await narrow("[greater_than]=1000000", 1)
+  await expect(typed).toHaveValue("10,000")
+  await type("₹499.50", 2)
+  await expect(page).toHaveURL(/greater_than(%5D|\])=49950(&|$)/)
+  await type("20,000", 0)
+  // An emptied one narrows nothing.
+  await type("", 2)
+
+  // The others that Payload offers for a number.
+  await narrow("[in]=50000", 1)
+  await expect(value).toContainText("500")
+  await expect(value).not.toContainText("50000")
+  await typed.fill("15,990.50")
+  await page.keyboard.press("Enter")
+  await expect(rows).toHaveCount(2)
+  await narrow("[exists]=true", 2)
+  await expect(value).toContainText("True")
+  await typed.click()
+  await page.getByText("False", { exact: true }).click()
+  await expect(rows).toHaveCount(0)
+})
+
 // CAT-11: the count decides whether shoppers see one of a kind, and the same row says so.
 test("a count that is changed in the list changes what the row says of the product", async ({
   page,
