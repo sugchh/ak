@@ -50,7 +50,7 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - A photograph that you add is turned upright and keeps nothing of where it was taken or by which camera. The admin panel takes JPEG, PNG and WebP, up to 10 MB each and 12 at a time, and says in plain words why it refuses a file.
 - You mark the point of a photograph that must stay in view, with "Edit Image", and every page that cuts the photograph keeps it. Each photograph has a small copy for emails and lists, cut round the same point.
 - A product's photographs stand in the shop in the order of its form. The first is also the one on the card, unless you mark another as the main photograph. The list of products shows it beside each name.
-- The list of photographs says where each one shows, and marks those that nothing uses. Deleting one removes its file and its small copy.
+- The list of photographs says where each one shows, and marks those that nothing uses. Deleting one removes its file and its small copy, and each product and page that showed it goes on without it.
 - A photograph can be saved before it has its alt text, and stays hidden on a product's page until then.
 - A photograph that doesn't load shows its words in its place, and a product's first photograph is downloaded once.
 - Photographs can be kept in the development bucket at Cloudflare, by four settings. The store stops at a bucket whose name doesn't say that it is for development.

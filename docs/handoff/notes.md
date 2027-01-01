@@ -112,6 +112,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 - Payload is given `lib/photographs/payload-sharp.ts` in place of sharp. Without it, a WebP is written again each time that its marked point moves, and loses a little of its detail each time.
 - A file is handed out only while its photograph is on the list (`access.read` of `Media`), so an old address answers 403, and never 404.
 - **Where one shows is found by the fields** (`lib/photographs/uses.ts`). A new field that takes a photograph is counted by itself, and `photograph-uses.int.spec.ts` fails until it has a case there.
+- **A photograph that is deleted leaves an empty place, and nothing may be stuck on it** (CAT-58). A product's rows without theirs go at each read (`lib/photographs/gone.ts`), and a field that takes one photograph isn't `required`: the page leaves its place out.
 - The bucket has a fake, `tests/fakes/s3.mjs`. `tests/int/bucket.int.spec.ts` is the one file that runs with it, since the store reads its settings as its config is read. `pnpm check:bucket` tries the real one, with the keys of your `.env`.
 - Payload's `uploadEdits`, which cut a photograph, stand in the address of the request and not in its body. They reach Payload as text.
 - Next.js turns `new URL("./file", import.meta.url)` into an address for the browser, also in code of the server. Make a path from `fileURLToPath(import.meta.url)` instead. The quick build doesn't notice, and the whole one fails.

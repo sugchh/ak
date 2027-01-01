@@ -1,5 +1,6 @@
 import type { ArrayField, Field, Where } from "payload"
 
+import { withImages } from "@/lib/photographs/gone"
 import type { Product } from "@/payload-types"
 
 import { rights } from "./rights"
@@ -25,6 +26,9 @@ const onlyOneMain: ArrayField["validate"] = (given) => {
   )
 }
 
+const withoutGone = ({ value }: { value?: unknown }): unknown =>
+  Array.isArray(value) ? withImages(value) : value
+
 /** The product's photographs, in the order that shoppers see them (CAT-25). */
 export const photographs: Field = {
   name: "photographs",
@@ -34,6 +38,9 @@ export const photographs: Field = {
     description:
       "Shown in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.",
   },
+  // Postgres empties the place of a photograph that is deleted (CAT-58). Its row would keep the product from being saved
+  // until somebody takes it away, so no form and no save has it, nor a version that is brought back.
+  hooks: { afterRead: [withoutGone], beforeValidate: [withoutGone] },
   validate: onlyOneMain,
   fields: [
     { name: "image", type: "upload", relationTo: "media", required: true },

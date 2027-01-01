@@ -102,10 +102,10 @@ export const hero: Field = {
       type: "upload",
       admin: {
         condition: (_, { type } = {}) => ["highImpact", "mediumImpact"].includes(String(type)),
-        description: "Shown beside the words on a laptop, and under them on a phone.",
+        description:
+          "Shown beside the words on a laptop, and under them on a phone. Without one, the words stand alone.",
       },
       relationTo: "media",
-      required: true,
     },
   ],
   label: false,

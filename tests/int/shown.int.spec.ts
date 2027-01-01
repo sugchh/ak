@@ -237,6 +237,39 @@ it("a photograph without its words leaves the product on sale while another has 
   expect(await isShown(own)).toBe(false)
 })
 
+// CAT-58: the form of a photograph says that what shows it goes without it, and nobody has to take its place away.
+it("a photograph that is deleted goes from its product, which is saved and brought back as before", async () => {
+  const own = await ownProduct()
+  const { id: image } = await payload.create({
+    collection: "media",
+    data: { alt: "The reverse" },
+    file: await fileOf("gone.webp"),
+    context,
+  })
+  await change("products")(own.id, { photographs: [{ image: own.image }, { image }] })
+  await remove("media", image)
+  const route = `products/${own.id}`
+  const read = async () => (await call(GET, `${route}?depth=0`, { token })).body.photographs
+  expect(await read()).toMatchObject([{ image: own.image }])
+  const { body: told } = await call(GET, `${route}/verdict`, { token })
+  expect(JSON.stringify(told)).not.toContain("Photograph 2")
+  for (const [address, body] of [
+    [`${route}/count`, { count: 3 }],
+    [route, { title: "Tray with one view", _status: "published" }],
+  ] as const)
+    expect((await call(PATCH, address, { body, token })).status, address).toBe(200)
+
+  // A version has it no more either.
+  const versions = `products/versions?where[parent][equals]=${own.id}&limit=1&sort=-createdAt`
+  const older = (await call(GET, `${versions}&page=2`, { token })).body.docs[0].id
+  const back = await call(POST, `products/versions/${older}`, { body: {}, token })
+  expect(back.status, JSON.stringify(back.body)).toBe(200)
+  expect(await read()).toMatchObject([{ image: own.image }])
+  await remove("media", own.image)
+  const { body } = await call(GET, `${route}/verdict`, { token })
+  expect(body.needs).toMatchObject([{ of: null, label: "Photographs", says: "missing" }])
+})
+
 describe("a product with options", () => {
   const isOptionShown = async (id: number) => (await call(GET, `variants/${id}`)).status === 200
 

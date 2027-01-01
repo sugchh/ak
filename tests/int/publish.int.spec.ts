@@ -103,6 +103,20 @@ describe("a photograph without alt text", () => {
   })
 })
 
+// CAT-58: its form says that each of them goes without it, and a page draws nothing in its place.
+it("a photograph that is deleted keeps no page from being published", async () => {
+  const gone = [await mediaOf("gone.webp", "A bowl"), await mediaOf("gone-too.webp", "A tray")]
+  const more = {
+    slug: "left-without",
+    hero: { type: "highImpact", media: gone[0] },
+    layout: [{ blockType: "mediaBlock", media: gone[1] }, ...WORDS.layout],
+  }
+  const { id } = await owner.save("pages", { ...PAGE, ...more, _status: "published" })
+  for (const photo of gone) await payload.delete({ collection: "media", id: photo, context })
+  const kept = await owner.save(`pages/${id}`, { title: "Without them", _status: "published" })
+  expect(kept["layout"]).toHaveLength(2)
+})
+
 describe("a link that leads nowhere", () => {
   const nowhere = (words: string, path: string) =>
     `“${words}” leads nowhere: the store has no page at ${path}.`

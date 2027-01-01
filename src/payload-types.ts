@@ -989,7 +989,7 @@ export interface Page {
      */
     photographs?: (number | Media)[] | null;
     /**
-     * Shown beside the words on a laptop, and under them on a phone.
+     * Shown beside the words on a laptop, and under them on a phone. Without one, the words stand alone.
      */
     media?: (number | null) | Media;
   };
@@ -1187,9 +1187,9 @@ export interface ContentBlock {
  */
 export interface MediaBlock {
   /**
-   * Shown across the page, with its caption under it.
+   * Shown across the page, with its caption under it. Nothing stands there without one.
    */
-  media: number | Media;
+  media?: (number | null) | Media;
   id?: string | null;
   blockName?: string | null;
   blockType: 'mediaBlock';

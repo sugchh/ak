@@ -5,6 +5,7 @@ import sharp from "sharp"
 import { login } from "../helpers/login"
 import { discAt, picture } from "../stack/uploads"
 import { diaryOf, expect, test, type Page } from "./fixtures"
+import { notice, openForm } from "./panel"
 
 // How the store owner looks after photographs in the admin panel (step 2, CAT-25, CAT-26, CAT-36, CAT-56 and CAT-58).
 // Each case has photographs and products of its own, so that none changes what another reads.
@@ -66,6 +67,30 @@ test("moving a photograph on a product's form moves it in the shop, and the form
   await page.locator("#action-save").click()
   expect((await saved).status()).toBe(200)
   expect(await shown()).toEqual(["The front", "The back", "The side"])
+})
+
+// CAT-58: shoppers see the product without it, and the store owner goes on with what is left.
+test("a product whose photograph is deleted takes a new count in the list, and is published from its form", async ({
+  page,
+}) => {
+  const title = nameOf("Left")
+  const [front, side] = [
+    await add(page, nameOf("front"), await picture().webp().toBuffer()),
+    await add(page, nameOf("side"), await picture().webp().toBuffer()),
+  ]
+  const { id } = await product(page, title, [{ image: front.id }, { image: side.id }])
+  await expect(await page.request.delete(`/api/media/${side.id}`)).toBeOK()
+  await page.goto(`/admin/collections/products?search=${title}`)
+  const count = page.getByRole("textbox", { name: `Stock count of ${title}` })
+  await count.fill("41")
+  await count.press("Enter")
+  await expect(notice(page, `${title}: 41 in stock.`)).toBeVisible()
+  await openForm(page, `collections/products/${id}`)
+  await expect(page.locator("#photographs-row-0")).toBeVisible()
+  await expect(page.locator("#photographs-row-1")).toHaveCount(0)
+  await page.locator("input#field-subtitle").fill("Seen from the front")
+  await page.locator("#action-save").click()
+  await expect(notice(page, "Saved. This product is on sale")).toBeVisible()
 })
 
 // CAT-26

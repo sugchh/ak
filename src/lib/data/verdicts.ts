@@ -7,6 +7,7 @@ import type {
   Where,
 } from "payload"
 
+import { withImages } from "@/lib/photographs/gone"
 import { verdictOf, type Verdict } from "@/lib/verdict"
 import type { Product, Variant } from "@/payload-types"
 
@@ -107,7 +108,7 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
   }
   return products.map((product): Product => ({
     ...product,
-    photographs: (product.photographs ?? []).map((row) => ({
+    photographs: withImages(product.photographs ?? []).map((row) => ({
       ...row,
       image: filled(photographs, row.image),
     })),
