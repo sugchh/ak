@@ -8,7 +8,7 @@ import { line, linkWith, richText, say } from "../../../tests/stack/rich-text"
 
 import { photographsIn, takesPhotographs } from "./uses"
 
-// CAT-58: where a document holds photographs, read from its fields. tests/int/photographs.int.spec.ts has each place of
+// CAT-58: where a document holds photographs, read from its fields. tests/int/photograph-uses.int.spec.ts has each place of
 // the store's own. No rich text of it takes a photograph yet, so here is one that does.
 
 /** As much of a request as a rich text's upload looks at: that there is a list of photographs. */

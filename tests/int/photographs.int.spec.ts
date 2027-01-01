@@ -139,7 +139,7 @@ describe("a file that is added", () => {
   })
 })
 
-// CAT-36. The admin panel says both before anything is sent (admin.e2e.spec.ts), and here they hold for whoever asks
+// CAT-36. The admin panel says both before anything is sent (admin-photographs.e2e.spec.ts), and here they hold for whoever asks
 // Payload's API by itself.
 describe("Payload's API takes", () => {
   const MB = 1024 * 1024
