@@ -140,6 +140,28 @@ test("the SKU follows the craft and the item type until somebody types one, and 
   await expect(page.getByText(/^Saved, but shoppers can’t see/)).toBeVisible()
 })
 
+test("a new option has the next SKU of its product's craft and item type, and asks for nothing at Esc", async ({
+  page,
+}) => {
+  const { craft, itemType, start } = await lists(page)
+  const colour = await saved(page, "variantTypes", { name: `colour-${word()}`, label: "Colour" })
+  const { id } = await saved(page, "products", {
+    ...{ title: `In colours ${word()}`, craft, itemType },
+    ...{ enableVariants: true, variantTypes: [colour.id] },
+  })
+  await openForm(page, `collections/products/${id}`)
+  await expect(sku(page)).toHaveCount(0)
+  await tab(page, "Price, stock and parcel")
+  await page
+    .locator("#field-variants")
+    .getByRole("button", { name: /Create new/i })
+    .click()
+  const drawer = page.locator("dialog.doc-drawer")
+  await expect(drawer.locator("input#field-sku")).toHaveValue(`${start}-001`)
+  await page.keyboard.press("Escape")
+  await expect(drawer).toHaveCount(0)
+})
+
 // CAT-52
 test("a SKU that another product has is refused under its field, which names the product and offers the next", async ({
   page,
@@ -268,9 +290,7 @@ test("the stock nature says what its count means, and asks whether a batch of on
 }) => {
   await openForm(page, "collections/products/create")
   await tab(page, "Price, stock and parcel")
-  const field = page
-    .locator(".field-type.select")
-    .filter({ has: page.locator("#field-stockNature") })
+  const field = page.locator("#field-stockNature")
   const count = page.locator("input#field-inventory")
   await choose(page, "stockNature", "Made to order")
   await expect(field).toContainText("The stock count is how many orders the store takes.")
@@ -281,7 +301,7 @@ test("the stock nature says what its count means, and asks whether a batch of on
   await count.fill("1")
   await expect(field).toContainText("Was only one made?")
   await field.getByRole("button", { name: "Make it One of a kind" }).click()
-  await expect(page.locator("#field-stockNature")).toContainText("One of a kind")
+  await expect(field).toContainText("One of a kind")
   await expect(field).not.toContainText("Was only one made?")
 })
 
@@ -317,31 +337,34 @@ test("a paste that is too long stays whole in its field, which says how long it 
 })
 
 // CAT-16
-test("the verdict and the store's own fields stand at the top, however long the product is", async ({
+test("the verdict and the store's own fields stand at the top, and no number of photographs pushes them down", async ({
   page,
 }) => {
   const diary = await diaryOf(page.request)
-  const photographs = Array.from({ length: 12 }, () => diary.photographs[0])
-  const { id } = await saved(page, "products", {
-    ...{ ...diary, sku: null, title: `Long ${word()}`, slug: `long-${word()}`, photographs },
-  })
-  await openForm(page, `collections/products/${id}`)
-  const inView = async (selector: string) =>
-    expect(page.locator(selector).first(), selector).toBeInViewport({ ratio: 1 })
-  await inView(".verdict")
-  for (const field of ["craft", "itemType", "category", "sku"]) await inView(`#field-${field}`)
-  // Each tab starts at the top, and the photographs have no field of the store's under them.
-  await tab(page, "Facts")
-  for (const field of ["district", "state", "materials", "makingMethod"])
-    await inView(`#field-${field}`)
-  await tab(page, "Price, stock and parcel")
-  for (const field of [
-    "priceInINR",
-    "inventory",
-    "stockNature",
-    "parcel__grams",
-    "gstClass",
-    "hsCode",
-  ])
-    await inView(`#field-${field}`)
+  /** How far down each field stands, in a product with so many photographs. */
+  const placesWith = async (count: number) => {
+    const photographs = Array.from({ length: count }, () => diary.photographs[0])
+    const own = { title: `Long ${word()}`, slug: `long-${word()}`, sku: null, photographs }
+    const { id } = await saved(page, "products", { ...diary, ...own })
+    await openForm(page, `collections/products/${id}`)
+    for (const first of [".verdict", "#field-craft", "#field-itemType"])
+      await expect(page.locator(first), first).toBeInViewport({ ratio: 1 })
+    const places: Record<string, number> = {}
+    const look = async (...fields: string[]) => {
+      for (const field of fields)
+        places[field] = (await page.locator(`#field-${field}`).first().boundingBox())!.y
+    }
+    await look("craft", "itemType", "category", "sku", "slug")
+    await tab(page, "Facts")
+    await expect(page.locator("#field-district")).toBeInViewport({ ratio: 1 })
+    await look("district", "state", "materials", "makingMethod")
+    await tab(page, "Price, stock and parcel")
+    await expect(page.locator("#field-stockNature")).toBeInViewport({ ratio: 1 })
+    await look("stockNature", "inventory", "priceInINR", "gstClass", "hsCode", "parcel__grams")
+    return places
+  }
+  const many = await placesWith(12)
+  expect(await placesWith(3)).toEqual(many)
+  // Half a turn of the wheel at most on a small laptop.
+  expect(Math.max(...Object.values(many))).toBeLessThan(1_300)
 })

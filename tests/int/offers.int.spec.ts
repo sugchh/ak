@@ -156,5 +156,8 @@ describe("an address", () => {
     const { id } = await create("Jug", { slug: "jug", sku: null })
     const { body: saved } = await call(PATCH, `products/${id}`, { body: { title: "Jar" }, token })
     expect(saved.doc.slug).toBe("jug")
+    // Once shoppers have had it, an emptied field is no wish for another (CAT-23).
+    const { body: emptied } = await call(PATCH, `products/${id}`, { body: { slug: "" }, token })
+    expect(emptied.doc.slug).toBe("jug")
   })
 })

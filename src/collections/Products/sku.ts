@@ -30,7 +30,7 @@ const validate: TextFieldSingleValidation = async (value, options) => {
 }
 
 const length = shown(
-  "Shown on the product's page, under Seller details, as the piece's code. It is offered once the craft and the item type are chosen.",
+  "Shown on the product's page, under Seller details. Its craft and its item type make it.",
   LONGEST_SKU
 )
 
@@ -46,11 +46,21 @@ export const sku: TextField = inDraftsToo(
       components: { afterInput: ["@/components/admin/offers#SkuOffer"] },
       disableBulkEdit: true,
     },
-    // A copy is another product, and gets a number of its own.
-    hooks: { beforeDuplicate: [() => null] },
+    hooks: {
+      // A copy is another product, and gets a number of its own.
+      beforeDuplicate: [() => null],
+      beforeValidate: [
+        ({ value }: { value?: unknown }): unknown =>
+          typeof value === "string" ? value.trim() : value,
+      ],
+    },
     index: true,
     validate,
   },
-  async ({ collection, data, originalDoc, req, value }) =>
-    skuTaken(req, value, savedAs(collection?.slug, originalDoc?.id, { ...originalDoc, ...data }))
+  async ({ collection, data, originalDoc, req, value }) => {
+    const saved: Record<string, unknown> = { ...originalDoc, ...data }
+    // A product with options has no use for its own, and its form doesn't show it.
+    if (saved["enableVariants"] === true) return null
+    return skuTaken(req, value, savedAs(collection?.slug, originalDoc?.id, saved))
+  }
 )

@@ -64,7 +64,7 @@ function useLast(craft: unknown, own: string | number | undefined): readonly Sou
  * as it is, and what an earlier press here has filled in gives way to the next one.
  */
 export function CopyFrom() {
-  const { id } = useDocumentInfo()
+  const { hasPublishedDoc, id } = useDocumentInfo()
   const { getEntityConfig } = useConfig()
   const { dispatchFields, getField, setModified } = useForm()
   const last = useLast(
@@ -97,7 +97,8 @@ export function CopyFrom() {
     setDone({ from, copied, kept })
   }
 
-  if (last.length === 0) return null
+  // One that shoppers may have seen has its own facts, and the room beside its form is for what it needs.
+  if (last.length === 0 || (hasPublishedDoc && !done)) return null
   return (
     <div className="field-type copy-from">
       <SelectInput
@@ -105,7 +106,7 @@ export function CopyFrom() {
         name="copyFrom"
         path="copyFrom"
         isClearable={false}
-        description="Fills in what products of one craft share, from one of the last of them: the district, the materials, the making method, the GST class and the care."
+        description="One of the last products of the craft. Its district, materials, making method, GST class and care come here."
         options={last.map(({ id, title }) => ({ label: title, value: String(id) }))}
         value={done ? String(done.from.id) : ""}
         onChange={(chosen) => {

@@ -69,6 +69,9 @@ describe("the addresses that a product could have, the best first", () => {
     ])
     // What is left of it says too little by itself.
     expect(first(1, { ...kantha, title: "নকশি stole" })).toEqual(["stole-kantha-saree"])
+    // A number in the craft's own name is no SKU's.
+    const plain = { title: "কাঁথা", craft: "Type 9", itemType: null, sku: null }
+    expect(first(2, plain)).toEqual(["type-9", "type-9-2"])
     // Until more is known of it, so that no save is refused for want of an address.
     const alone = { title: "কাঁথা", craft: null, itemType: null, sku: null }
     expect(first(3, alone)).toEqual(["piece", "piece-2", "piece-3"])

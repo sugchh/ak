@@ -40,8 +40,14 @@ const isEntry = (entry: unknown): entry is Entry =>
   typeof entry === "object" && entry !== null && "index" in entry && "url" in entry
 const pageOf = (address: string) => address.split("#")[0]
 
-/** Asks the question, and does what it is given once somebody agrees. `LeaveGuard` sets it while it is there. */
-const question: { ask?: ((go: () => void) => void) | undefined } = {}
+/** What `LeaveGuard` does for the browser's steps while it is there. */
+type Panel = Readonly<{
+  /** Asks the question, and does what it is given once somebody agrees. */
+  ask: (go: () => void) => void
+  /** Draws the page at an address, in the place of the one in the history. */
+  open: (address: string) => void
+}>
+const panel: { now?: Panel | undefined } = {}
 /** Where the browser stood before the last step in the tab's history. An old browser doesn't say. */
 let before: Entry | null = null
 /** What the next step is, when it is one that this file makes. */
@@ -51,20 +57,25 @@ let own: "back to the form" | "away from it" | null = null
 function onStep(event: PopStateEvent) {
   const step = own
   own = null
-  if (step === "away from it") return
-  const now = window.navigation?.currentEntry
-  const isSamePage = before?.url && pageOf(before.url) === pageOf(location.href)
-  if (step === null && (!question.ask || !isPageUnsaved() || isSamePage)) return
-  // The router would draw the other page, or this one again.
-  event.stopImmediatePropagation()
-  if (step !== null) return
-  const way = before && now ? before.index - now.index : 1
-  own = "back to the form"
-  history.go(way)
-  question.ask?.(() => {
-    own = "away from it"
-    history.go(-way)
-  })
+  const isElsewhere = !before?.url || pageOf(before.url) !== pageOf(location.href)
+  if (step === "back to the form") {
+    // It is still there, and the router would draw it again.
+    event.stopImmediatePropagation()
+  } else if (step === null && panel.now && isPageUnsaved() && isElsewhere) {
+    event.stopImmediatePropagation()
+    const now = window.navigation?.currentEntry
+    const way = before && now ? before.index - now.index : 1
+    own = "back to the form"
+    history.go(way)
+    panel.now.ask(() => {
+      own = "away from it"
+      history.go(-way)
+    })
+  } else if (event.state === null && before && isElsewhere) {
+    // A list that was the tab's first page writes its address before the router has written there what it knows. At such
+    // a step the router does nothing, and the form would stay under the list's address.
+    panel.now?.open(location.href)
+  }
 }
 if (typeof window !== "undefined") {
   window.navigation?.addEventListener("currententrychange", (event) => {
@@ -169,10 +180,11 @@ export function LeaveGuard({ children }: Readonly<{ children?: ReactNode }>) {
   }, [])
 
   const onBack = useEffectEvent(ask)
+  const open = useEffectEvent((address: string) => router.replace(address))
   useEffect(() => {
-    question.ask = (go) => onBack(go)
+    panel.now = { ask: (go) => onBack(go), open: (address) => open(address) }
     return () => {
-      question.ask = undefined
+      panel.now = undefined
     }
   }, [])
 

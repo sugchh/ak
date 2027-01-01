@@ -1,6 +1,6 @@
 "use client"
 
-import { useConfig, useDocumentInfo, useField, useFormFields } from "@payloadcms/ui"
+import { FieldError, useConfig, useDocumentInfo, useField, useFormFields } from "@payloadcms/ui"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 
 import type { Offer } from "@/lib/data/offers"
@@ -61,7 +61,9 @@ function useValue(path: string) {
 
 /** Puts each new offer into the field as it comes, while the field is empty or holds the offer before it. */
 function useFilled(path: string, offer: string | null, isFilled: boolean) {
-  const { setValue, showError, value } = useField<string | null | undefined>({ path })
+  const { errorMessage, setValue, showError, valid, value } = useField<string | null | undefined>({
+    path,
+  })
   const last = useRef<string | null>(null)
   const fill = useEffectEvent(() => {
     if (!offer || !isFilled || (value && value !== last.current)) return
@@ -74,14 +76,36 @@ function useFilled(path: string, offer: string | null, isFilled: boolean) {
     last.current = offer
     setValue(offer)
   }
-  return { take, showError, value: value ?? "" }
+  // Payload shows no reason for a refused draft beside its field, though it has it there.
+  const whyNot = !showError && valid === false ? errorMessage : undefined
+  return { take, whyNot, isRefused: showError || whyNot !== undefined, value: value ?? "" }
 }
 
-const Take = ({ offer, onTake }: Readonly<{ offer: string; onTake: () => void }>) => (
-  <button type="button" className="offer" onClick={onTake}>
-    Use {offer}
-  </button>
-)
+/** What stands under the field: why a draft was refused, and what the store offers in the place of what is there. */
+function Under({
+  path,
+  whyNot,
+  offer,
+  onTake,
+}: Readonly<{
+  path: string
+  whyNot: string | undefined
+  offer: string | null
+  onTake: () => void
+}>) {
+  return (
+    <>
+      {whyNot !== undefined && <FieldError path={path} message={whyNot} showError />}
+      <div role="status">
+        {offer && (
+          <button type="button" className="offer" onClick={onTake}>
+            Use {offer}
+          </button>
+        )}
+      </div>
+    </>
+  )
+}
 
 /** Under a SKU: the next free one of the product's craft and item type. */
 export function SkuOffer({ path }: Readonly<{ path: string }>) {
@@ -93,13 +117,9 @@ export function SkuOffer({ path }: Readonly<{ path: string }>) {
       : { craft: craft.value, itemType: itemType.value }
   const { start, sku } = useOffer(known)
   const isChosenNow = id === undefined || craft.isChanged || itemType.isChanged
-  const { take, showError, value } = useFilled(path, sku, isChosenNow)
-  const isWanted = showError || skuProblem(value, start) !== null
-  return (
-    <div role="status">
-      {sku && sku !== value && isWanted && <Take offer={sku} onTake={take} />}
-    </div>
-  )
+  const { take, whyNot, isRefused, value } = useFilled(path, sku, isChosenNow)
+  const isWanted = sku !== value && (isRefused || skuProblem(value, start) !== null)
+  return <Under path={path} whyNot={whyNot} offer={isWanted ? sku : null} onTake={take} />
 }
 
 /** Under a product's address: one that is made from its title, and that is free. */
@@ -115,11 +135,8 @@ export function AddressOffer({ path }: Readonly<{ path: string }>) {
     sku: sku.value,
   })
   // Once shoppers have had it, it changes at the store owner's word alone (CAT-23).
-  const { take, showError, value } = useFilled(path, address, !hasPublishedDoc)
-  const isWanted = !hasPublishedDoc || showError || addressProblem(value) !== null
-  return (
-    <div role="status">
-      {address && address !== value && isWanted && <Take offer={address} onTake={take} />}
-    </div>
-  )
+  const { take, whyNot, isRefused, value } = useFilled(path, address, !hasPublishedDoc)
+  const isWanted =
+    address !== value && (!hasPublishedDoc || isRefused || addressProblem(value) !== null)
+  return <Under path={path} whyNot={whyNot} offer={isWanted ? address : null} onTake={take} />
 }

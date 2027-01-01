@@ -13,6 +13,8 @@ const offerAddress: FieldHook<Product> = async ({ data, operation, originalDoc, 
   // A change that says nothing of the address leaves the product its own.
   if (value === undefined && operation === "update") return
   if (typeof value === "string" && value.trim()) return
+  // Shoppers have had this one, and it changes at the store owner's word alone (CAT-23).
+  if (originalDoc?._status === "published" && originalDoc.slug) return originalDoc.slug
   const { title, craft, itemType, sku } = { ...originalDoc, ...data }
   return addressFor(req, {
     id: originalDoc?.id,

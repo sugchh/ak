@@ -14,6 +14,7 @@ export const selling: Field[] = [
         admin: {
           description:
             "3% is for imitation jewellery. Clothing and made-up textiles pay 5%, or 18% above the price that the law sets.",
+          width: "50%",
         },
         options: [
           { label: "3%", value: "flat_3" },
@@ -22,7 +23,7 @@ export const selling: Field[] = [
           { label: "18%", value: "flat_18" },
         ],
       },
-      { name: "hsCode", type: "text", label: "HS code" },
+      { name: "hsCode", type: "text", label: "HS code", admin: { width: "50%" } },
     ],
   },
   {

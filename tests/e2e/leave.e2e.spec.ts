@@ -17,6 +17,13 @@ const title = (page: Page) => page.locator("input#field-title")
 /** A step in the tab's history, as its button takes it. Playwright's own waits for a page that may not come. */
 const step = (page: Page, by: -1 | 1) => page.evaluate((way) => history.go(way), by)
 
+/** Presses a link of the panel's menu, which is closed on a laptop until somebody opens it. */
+async function goTo(page: Page, list: string) {
+  const link = page.getByRole("link", { name: list, exact: true }).first()
+  if (!(await link.isVisible())) await page.getByRole("button", { name: "Open Menu" }).click()
+  await link.click()
+}
+
 /** A product as a draft with its title alone, in a list of its own, which is where Back leads from its form. */
 async function openFromList(page: Page) {
   const name = `Left ${word()}`
@@ -38,7 +45,7 @@ test("Back and Forward ask first, and the form keeps what was typed until somebo
   await expect(page).toHaveURL(/\/products\?/)
   await page.getByRole("link", { name }).click()
   await expect(title(page)).toHaveValue(name)
-  await page.getByRole("link", { name: "Materials", exact: true }).click()
+  await goTo(page, "Materials")
   await expect(page).toHaveURL(/\/materials/)
   await step(page, -1)
   await expect(title(page)).toHaveValue(name)
@@ -100,8 +107,7 @@ test("a reload and a closed tab ask in the browser's own words, and only while s
 test("a drawer asks by every way out of it, and the form under it keeps its own", async ({
   page,
 }) => {
-  const { id } = await saved(page, "products?draft=true", { title: `Under ${word()}` })
-  await openForm(page, `collections/products/${id}`)
+  await openFromList(page)
   await title(page).fill("Typed under it")
   await page.getByRole("button", { name: "Facts", exact: true }).click()
   const add = page.locator("#field-materials").getByRole("button", { name: /Add new/i })
@@ -189,7 +195,7 @@ test("a form that saves itself asks too, while the store doesn't take what was t
   await step(page, -1)
   await stay(page).click()
   await expect(title(page)).toHaveValue("Typed while the line was down")
-  await page.getByRole("link", { name: "Materials", exact: true }).click()
+  await goTo(page, "Materials")
   await expect(question(page)).toBeVisible()
   await leave(page).click()
   await expect(page).toHaveURL(/\/materials/)

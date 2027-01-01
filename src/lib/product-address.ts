@@ -57,13 +57,15 @@ export function* addressesFor({ title, craft, itemType, sku }: About): Generator
   const names = [craft ?? "", itemType ?? ""].map(spelt).filter(Boolean)
   const name = spelt(title) || (names.length > 0 ? "" : UNNAMED)
   const ends = [""]
-  for (const word of [...names, sku?.slice(-3)]) {
+  const add = (word: string | undefined) => {
     const last = ends.at(-1) ?? ""
     if (word && !`-${name}${last}-`.includes(`-${word}-`)) ends.push(`${last}-${word}`)
   }
-  const join = (end: string) => `${upTo(LONGEST - end.length, name)}${end}`.replace(/^-/, "")
+  names.forEach(add)
   // A title that the address spells in part, or not at all, says too little without its craft and its item type.
-  const least = isSpelt(title) ? 0 : ends.filter((end) => !/\d/.test(end)).length - 1
+  const least = isSpelt(title) ? 0 : ends.length - 1
+  add(sku?.slice(-3))
+  const join = (end: string) => `${upTo(LONGEST - end.length, name)}${end}`.replace(/^-/, "")
   yield* ends.slice(least).map(join)
   for (let count = 2; ; count += 1) yield join(`${ends.at(-1)}-${count}`)
 }

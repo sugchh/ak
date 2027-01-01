@@ -8,8 +8,8 @@ import { listsFor, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
 
 // What only one thing in the store can have: a SKU, a craft's word for them, an item type's code and an address
-// (CAT-52), and what the form offers in the place of one that is taken (CAT-19 and CAT-24). They are saved and asked
-// for by Payload's own API, as the admin panel's forms do.
+// (CAT-52). They are saved by Payload's own API, as the admin panel's forms do. offers.int.spec.ts has what a form offers
+// before that.
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 
@@ -53,6 +53,10 @@ describe("a SKU that is in use", () => {
     expect(await refused(POST, "products?draft=true", { ...other, _status: "draft" })).toEqual({
       sku: says,
     })
+    // A space that came with a paste is no part of it.
+    expect(await refused(POST, "products", { ...other, sku: " STALL-TRY-501 " })).toEqual({
+      sku: says,
+    })
     // The product itself keeps it, as often as it is saved.
     await save(PATCH, `products/${id}`, { sku: "STALL-TRY-501", title: "Tray with a SKU" })
   })
@@ -75,6 +79,9 @@ describe("a SKU that is in use", () => {
       sku: "“Tray in colours” has this SKU already, for its option Red. Type another.",
     })
     const plain = await save(POST, "products", taking("STALL-TRY-510"))
+    // Nor does it stand in the way of the product with options, in whose form nobody could change it.
+    for (const route of [`products/${id}`, `products/${id}?draft=true`])
+      await save(PATCH, route, { sku: "STALL-TRY-510", enableVariants: true })
     expect(await refused(PATCH, `variants/${variant}`, { sku: "STALL-TRY-510" })).toEqual({
       sku: "“Taker” has this SKU already. Type another.",
     })
