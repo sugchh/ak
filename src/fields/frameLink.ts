@@ -1,6 +1,9 @@
+import type { CollectionSlug } from "payload"
+
 import { link } from "./link"
 
-// A craft joins the list at step 2, which makes the crafts' collection: Payload refuses a name that no
-// collection has.
+/** What a link of the store's frame can lead to, beside an address typed by hand (FRM-1 and FRM-3). */
+const LISTS: CollectionSlug[] = ["pages", "categories", "crafts", "itemTypes"]
+
 /** A link of the store's frame: the header's, the menu's or the footer's. */
-export const frameLink = () => link({ appearances: false, relationTo: ["pages", "categories"] })
+export const frameLink = () => link({ appearances: false, relationTo: LISTS })

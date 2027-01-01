@@ -12,7 +12,9 @@ const NEEDS_NONE = {
   orders: "a shopper's own",
   transactions: "a shopper's own",
   users: "a shopper's own",
-  // The product's page is drawn at each visit. Once a step keeps it, these two take the hooks (step 5).
+  // The product's page is drawn at each visit. Once a step keeps it, these four take the hooks (step 5).
+  makingMethods: "shown on the product's page alone",
+  materials: "shown on the product's page alone",
   variantOptions: "shown on the product's page alone",
   variantTypes: "shown on the product's page alone",
   "payload-kv": "Payload's own",

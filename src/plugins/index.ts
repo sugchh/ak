@@ -4,6 +4,7 @@ import type { GenerateTitle, GenerateURL } from "@payloadcms/plugin-seo/types"
 import { ecommercePlugin } from "@payloadcms/plugin-ecommerce"
 
 import type { Order, Page, Product } from "@/payload-types"
+import { RUPEES } from "@/lib/money"
 import { getServerSideURL } from "@/utilities/getURL"
 import { CartsCollection } from "@/collections/Carts"
 import { ProductsCollection, VariantsCollection } from "@/collections/Products"
@@ -12,6 +13,7 @@ import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
 import { customerOnlyFieldAccess } from "@/access/customerOnlyFieldAccess"
 import { isAdmin } from "@/access/isAdmin"
 import { isDocumentOwner } from "@/access/isDocumentOwner"
+import { inRupeesPlugin } from "./inRupees"
 import { keepReasonsPlugin } from "./keepReasons"
 import { withoutNulPlugin } from "./withoutNul"
 
@@ -36,6 +38,7 @@ export const plugins: Plugin[] = [
       isDocumentOwner,
     },
     carts: { cartsCollectionOverride: CartsCollection },
+    currencies: { defaultCurrency: RUPEES.code, supportedCurrencies: [RUPEES] },
     customers: {
       slug: "users",
     },
@@ -70,6 +73,7 @@ export const plugins: Plugin[] = [
       variants: { variantsCollectionOverride: VariantsCollection },
     },
   }),
+  inRupeesPlugin,
   // After the shop plugin, which brings the products: this one answers the SEO tab only of a list that is there.
   seoPlugin({
     generateTitle,

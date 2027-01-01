@@ -78,9 +78,9 @@ describe("amountProblem", () => {
   })
 
   it("names what is wrong with any other", () => {
-    expect(amountProblem(-1)).toBe("An amount can't be less than ₹0.")
+    expect(amountProblem(-1)).toBe("An amount can’t be less than ₹0.")
     expect(amountProblem(149999.9)).toBe("An amount has two decimals at most, such as 1,499.50.")
-    expect(amountProblem(10_00_000_01)).toBe("An amount can't be more than ₹10,00,000.")
+    expect(amountProblem(10_00_000_01)).toBe("An amount can’t be more than ₹10,00,000.")
     for (const none of [Number.NaN, Number.POSITIVE_INFINITY, "1499", {}])
       expect(amountProblem(none), String(none)).toBe("Type an amount in rupees, such as 1,499.")
   })

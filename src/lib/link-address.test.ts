@@ -46,6 +46,13 @@ describe("a link to what was chosen", () => {
     expect(chosen("categories", 3)).toBeNull()
   })
 
+  // Steps 4 and 6 build the two pages.
+  it("leads to a craft's page, and to the shop's list of an item type", () => {
+    expect(chosen("crafts", { id: 4, slug: "kantha" })).toBe("/crafts/kantha")
+    expect(chosen("itemTypes", { id: 5, slug: "hand-fan" })).toBe("/shop?type=hand-fan")
+    expect(chosen("crafts", 4)).toBeNull()
+  })
+
   // Any other list was taken for the categories, so a craft's link opened the category of the same number.
   it("leads nowhere when nobody has said where the pages of its list are", () => {
     expect(chosen("a-list-without-pages", { id: 3, slug: "kantha" })).toBeFalsy()

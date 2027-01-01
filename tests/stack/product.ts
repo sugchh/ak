@@ -11,8 +11,6 @@ export const productCalled = (title: string, more: Partial<ProductData> = {}): P
   slug: title.toLowerCase().replaceAll(" ", "-"),
   _status: "published",
   inventory: 9,
-  priceInUSDEnabled: true,
-  priceInUSD: 1000,
-  layout: [],
+  priceInINR: 100000,
   ...more,
 })

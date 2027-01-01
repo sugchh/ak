@@ -10,7 +10,7 @@ import { OWN_LINKS, OWN_PAGES, WRITTEN_PAGES } from "@/lib/own-pages"
 import { inSmallLetters } from "@/lib/small-letters"
 import type { Header } from "@/payload-types"
 
-import { categoriesForSale } from "./for-sale"
+import { forSaleBy } from "./for-sale"
 
 // What the store's frame shows around each page: the links and the words that the store owner edits in
 // the Header, Footer and Business details settings. Each setting is read as a visitor may read it, so a
@@ -37,25 +37,35 @@ function hrefOf(address: string): NavItem["href"] {
 
 const pathOf = ({ href }: NavItem) => (typeof href === "string" ? null : (href.pathname ?? null))
 
-/**
- * The paths among these that a page answers. A link follows a page and a category as each is published,
- * moved, sold out or taken away in the admin panel (hooks/redrawFrame.ts). An order takes stock off with no
- * hook of Payload's, so after one a link follows within the day that a page is kept. Step 5 adds the
- * products, with the page that shows one.
- */
-async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string>> {
-  const names = paths.filter((path) => WRITTEN_PAGES.has(path)).map((path) => path.slice(1))
-  const { docs: pages } = await payload.find({
-    collection: "pages",
+/** The names among these that a list has a page of its own for, such as each product that is published. */
+async function namesIn(payload: Payload, collection: "pages" | "products", names: string[]) {
+  const { docs } = await payload.find({
+    collection,
     depth: 0,
     overrideAccess: false,
     pagination: false,
     select: { slug: true },
     where: { slug: { in: names } },
   })
+  return docs.map(({ slug }) => slug)
+}
+
+/**
+ * The paths among these that a page answers. A link follows a page, a product, a category, a craft and an item
+ * type as each is published, moved, sold out or taken away in the admin panel (hooks/redrawFrame.ts). An order
+ * takes stock off with no hook of Payload's, so after one a link follows within the day that a page is kept.
+ */
+async function pagesAmong(payload: Payload, paths: string[]): Promise<Set<string>> {
+  const written = paths.filter((path) => WRITTEN_PAGES.has(path)).map((path) => path.slice(1))
+  const sold = paths.flatMap((path) => /^\/products\/([^/]+)$/.exec(path)?.[1] ?? [])
+  const [pages, products] = await Promise.all([
+    namesIn(payload, "pages", written),
+    namesIn(payload, "products", sold),
+  ])
   return new Set([
     ...paths.filter((path) => OWN_PAGES.has(path) || path.startsWith("/api/media/file/")),
-    ...pages.map(({ slug }) => `/${slug}`),
+    ...pages.map((name) => `/${name}`),
+    ...products.map((name) => `/products/${name}`),
   ])
 }
 
@@ -95,13 +105,15 @@ const wordsOf = (field: string | null | undefined) => curly(typedIn(field) ?? ""
 export const readFrame = cache(async () => {
   const payload = await getPayload({ config: configPromise })
   const asVisitor = { depth: 1, overrideAccess: false }
-  const [header, footer, business, categories] = await Promise.all([
+  const [header, footer, business, categories, crafts, itemTypes] = await Promise.all([
     payload.findGlobal({ slug: "header", ...asVisitor }),
     payload.findGlobal({ slug: "footer", ...asVisitor }),
     payload.findGlobal({ slug: "business", ...asVisitor }),
-    categoriesForSale(payload),
+    forSaleBy(payload, "category"),
+    forSaleBy(payload, "craft"),
+    forSaleBy(payload, "itemType"),
   ])
-  const forSale: ForSale = { categories }
+  const forSale: ForSale = { categories, crafts, itemTypes }
 
   const links = itemsOf(header.links, forSale)
   const menu = itemsOf(header.menuLinks, forSale)

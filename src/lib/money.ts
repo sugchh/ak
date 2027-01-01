@@ -52,8 +52,8 @@ export const rupeesTyped = (paise: number): string =>
 export function amountProblem(paise: unknown): string | null {
   if (typeof paise !== "number" || !Number.isFinite(paise))
     return "Type an amount in rupees, such as 1,499."
-  if (paise < 0) return "An amount can't be less than ₹0."
+  if (paise < 0) return "An amount can’t be less than ₹0."
   if (!Number.isInteger(paise)) return "An amount has two decimals at most, such as 1,499.50."
-  if (paise > MOST) return `An amount can't be more than ${formatINR(MOST)}.`
+  if (paise > MOST) return `An amount can’t be more than ${formatINR(MOST)}.`
   return null
 }

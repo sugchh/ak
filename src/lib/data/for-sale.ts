@@ -26,16 +26,18 @@ export const IS_FOR_SALE: Where = {
   ],
 }
 
-/** The categories with a product for sale: no link, menu or list shows another (FRM-3). */
-export async function categoriesForSale(payload: Payload): Promise<Set<number>> {
+/** The lists that a product belongs to, by its field for each. */
+type Belongs = "category" | "craft" | "itemType"
+
+/** What has a product for sale in one of them, by its number: no link, menu or list shows another (FRM-3). */
+export async function forSaleBy(payload: Payload, field: Belongs): Promise<Set<number>> {
   const { values } = await payload.findDistinct({
     collection: "products",
     depth: 0,
-    field: "categories",
+    field,
     overrideAccess: false,
     where: IS_FOR_SALE,
   })
-  // Payload gives each category by itself, though its types say that it gives the whole list.
-  const ids = values.map(({ categories }): unknown => categories)
+  const ids = values.map((value: Partial<Record<Belongs, unknown>>) => value[field])
   return new Set(ids.filter((id) => typeof id === "number"))
 }

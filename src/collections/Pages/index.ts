@@ -29,6 +29,8 @@ export const Pages: CollectionConfig = {
     create: adminOnly,
     delete: adminOnly,
     read: adminOrPublishedStatus,
+    // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
+    readVersions: adminOnly,
     update: adminOnly,
   },
   admin: {

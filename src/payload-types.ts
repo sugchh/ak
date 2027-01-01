@@ -74,8 +74,12 @@ export interface Config {
   collections: {
     users: User;
     pages: Page;
-    categories: Category;
     media: Media;
+    crafts: Craft;
+    itemTypes: ItemType;
+    categories: Category;
+    materials: Material;
+    makingMethods: MakingMethod;
     addresses: Address;
     variants: Variant;
     variantTypes: VariantType;
@@ -105,8 +109,12 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
-    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    crafts: CraftsSelect<false> | CraftsSelect<true>;
+    itemTypes: ItemTypesSelect<false> | ItemTypesSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    materials: MaterialsSelect<false> | MaterialsSelect<true>;
+    makingMethods: MakingMethodsSelect<false> | MakingMethodsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     variants: VariantsSelect<false> | VariantsSelect<true>;
     variantTypes: VariantTypesSelect<false> | VariantTypesSelect<true>;
@@ -253,7 +261,7 @@ export interface Order {
   transactions?: (number | Transaction)[] | null;
   status?: OrderStatus;
   amount?: number | null;
-  currency?: 'USD' | null;
+  currency?: 'INR' | null;
   accessToken?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -265,29 +273,127 @@ export interface Order {
 export interface Product {
   id: number;
   title: string;
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  gallery?:
+  /**
+   * A short line under the title, such as: A many-coloured floral pallu on magenta. Leave it empty for none.
+   */
+  subtitle?: string | null;
+  /**
+   * What a shopper sees and holds. An empty line starts a new paragraph.
+   */
+  description?: string | null;
+  /**
+   * Shoppers see them in this order, the first one large.
+   */
+  photographs?:
     | {
         image: number | Media;
+        shows?: ('full' | 'detail' | 'scale' | 'reverse' | 'label' | 'context') | null;
         variantOption?: (number | null) | VariantOption;
         id?: string | null;
       }[]
     | null;
-  layout?: (CallToActionBlock | ContentBlock | MediaBlock)[] | null;
+  /**
+   * Where this product is from, such as Birbhum.
+   */
+  district?: string | null;
+  state?:
+    | (
+        | 'in-an'
+        | 'in-ap'
+        | 'in-ar'
+        | 'in-as'
+        | 'in-br'
+        | 'in-ch'
+        | 'in-cg'
+        | 'in-dh'
+        | 'in-dl'
+        | 'in-ga'
+        | 'in-gj'
+        | 'in-hr'
+        | 'in-hp'
+        | 'in-jk'
+        | 'in-jh'
+        | 'in-ka'
+        | 'in-kl'
+        | 'in-la'
+        | 'in-ld'
+        | 'in-mp'
+        | 'in-mh'
+        | 'in-mn'
+        | 'in-ml'
+        | 'in-mz'
+        | 'in-nl'
+        | 'in-od'
+        | 'in-py'
+        | 'in-pb'
+        | 'in-rj'
+        | 'in-sk'
+        | 'in-tn'
+        | 'in-ts'
+        | 'in-tr'
+        | 'in-up'
+        | 'in-uk'
+        | 'in-wb'
+      )
+    | null;
+  materials?: (number | Material)[] | null;
+  makingMethod?: (number | null) | MakingMethod;
+  /**
+   * The product's own, without its parcel.
+   */
+  sizes?:
+    | {
+        measure: 'length' | 'width' | 'height' | 'diameter';
+        centimetres?: number | null;
+        /**
+         * Only where the product has several, such as: each basket.
+         */
+        of?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Such as Pattern, Closure or Blouse piece, each with what it is.
+   */
+  otherFacts?:
+    | {
+        name: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * What a shopper receives, as it reads after its number: 2, earrings.
+   */
+  included?:
+    | {
+        quantity: number;
+        item: string;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * What the photographs show and the parcel doesn't hold.
+   */
+  notIncluded?: string[] | null;
+  /**
+   * How to keep it.
+   */
+  care?: string | null;
+  stockNature?: ('one_of_a_kind' | 'small_batch' | 'assorted' | 'made_to_order') | null;
+  /**
+   * What the shopper receives, since it differs from the photographs.
+   */
+  assortedNote?: string | null;
+  daysToMake?: {
+    from?: number | null;
+    to?: number | null;
+  };
+  /**
+   * The products of one craft that came on the same day are one batch.
+   */
+  arrivedOn?: string | null;
   inventory?: number | null;
   enableVariants?: boolean | null;
   variantTypes?: (number | VariantType)[] | null;
@@ -296,9 +402,25 @@ export interface Product {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  priceInUSDEnabled?: boolean | null;
-  priceInUSD?: number | null;
-  relatedProducts?: (number | Product)[] | null;
+  /**
+   * What a shopper pays, GST included.
+   */
+  priceInINR?: number | null;
+  sku?: string | null;
+  /**
+   * 3% is for imitation jewellery. Clothing and made-up textiles pay 5%, or 18% above the price that the law sets.
+   */
+  gstClass?: ('flat_3' | 'flat_5' | 'apparel_threshold' | 'flat_18') | null;
+  hsCode?: string | null;
+  /**
+   * The product as it is packed.
+   */
+  parcel?: {
+    grams?: number | null;
+    length?: number | null;
+    width?: number | null;
+    height?: number | null;
+  };
   meta?: {
     title?: string | null;
     /**
@@ -307,7 +429,9 @@ export interface Product {
     image?: (number | null) | Media;
     description?: string | null;
   };
-  categories?: (number | Category)[] | null;
+  craft?: (number | null) | Craft;
+  itemType?: (number | null) | ItemType;
+  category?: (number | null) | Category;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -388,10 +512,81 @@ export interface VariantType {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CallToActionBlock".
+ * via the `definition` "materials".
  */
-export interface CallToActionBlock {
-  richText?: {
+export interface Material {
+  id: number;
+  /**
+   * One material alone, such as Cotton.
+   */
+  title: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "makingMethods".
+ */
+export interface MakingMethod {
+  id: number;
+  /**
+   * Such as Hand embroidered.
+   */
+  title: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variants".
+ */
+export interface Variant {
+  id: number;
+  /**
+   * Used for administrative purposes, not shown to customers. This is populated by default.
+   */
+  title?: string | null;
+  product: number | Product;
+  options: (number | VariantOption)[];
+  inventory?: number | null;
+  /**
+   * What a shopper pays, GST included.
+   */
+  priceInINR?: number | null;
+  sku?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crafts".
+ */
+export interface Craft {
+  id: number;
+  title: string;
+  /**
+   * Other ways to write it, such as Dhokra for Dokra. Search finds it by each.
+   */
+  spellings?: string[] | null;
+  /**
+   * They start from the name, as in "Kantha pieces". Type others where that reads badly, such as "thread and bead jewellery".
+   */
+  pieces?: string | null;
+  /**
+   * What the SKU of each of its products starts with, such as KANTHA in KANTHA-SAR-001.
+   */
+  skuWord: string;
+  /**
+   * Where the craft is at home, such as Birbhum, West Bengal.
+   */
+  place: string;
+  /**
+   * What the craft is, in one sentence.
+   */
+  summary: string;
+  story?: {
     root: {
       type: string;
       children: {
@@ -406,28 +601,200 @@ export interface CallToActionBlock {
     };
     [k: string]: unknown;
   } | null;
-  links?:
+  /**
+   * Where the story's facts come from.
+   */
+  sources?:
     | {
-        link: {
-          type?: ('reference' | 'custom') | null;
-          newTab?: boolean | null;
-          reference?: {
-            relationTo: 'pages';
-            value: number | Page;
-          } | null;
-          url?: string | null;
-          label: string;
-          /**
-           * Choose how the link should be rendered.
-           */
-          appearance?: ('default' | 'outline') | null;
-        };
+        title: string;
+        publisher: string;
+        url: string;
+        readOn?: string | null;
         id?: string | null;
       }[]
     | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'cta';
+  /**
+   * Up to three, the large one first.
+   */
+  photographs?: (number | Media)[] | null;
+  /**
+   * The line that is drawn for this craft.
+   */
+  thread: 'running_stitch' | 'beaded_cord';
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "itemTypes".
+ */
+export interface ItemType {
+  id: number;
+  title: string;
+  /**
+   * As it stands after a number: 9 diaries.
+   */
+  plural: string;
+  /**
+   * Three letters in the middle of each SKU, such as SAR in KANTHA-SAR-001.
+   */
+  skuCode: string;
+  /**
+   * What shoppers also call it, such as notebook for diary. Search finds it by each.
+   */
+  everydayNames?: string[] | null;
+  /**
+   * Shown in Shop by type. Without one, its newest product's photograph shows there.
+   */
+  photograph?: (number | null) | Media;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "transactions".
+ */
+export interface Transaction {
+  id: number;
+  items?:
+    | {
+        product?: (number | null) | Product;
+        variant?: (number | null) | Variant;
+        quantity: number;
+        id?: string | null;
+      }[]
+    | null;
+  billingAddress?: {
+    title?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    phone?: string | null;
+  };
+  status: 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled' | 'expired' | 'refunded';
+  customer?: (number | null) | User;
+  customerEmail?: string | null;
+  order?: (number | null) | Order;
+  cart?: (number | null) | Cart;
+  amount?: number | null;
+  currency?: 'INR' | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carts".
+ */
+export interface Cart {
+  id: number;
+  items?:
+    | {
+        product?: (number | null) | Product;
+        variant?: (number | null) | Variant;
+        quantity: number;
+        id?: string | null;
+      }[]
+    | null;
+  secret?: string | null;
+  customer?: (number | null) | User;
+  purchasedAt?: string | null;
+  status?: ('active' | 'purchased' | 'abandoned') | null;
+  subtotal?: number | null;
+  currency?: 'INR' | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "addresses".
+ */
+export interface Address {
+  id: number;
+  customer?: (number | null) | User;
+  title?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  company?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country:
+    | 'US'
+    | 'GB'
+    | 'CA'
+    | 'AU'
+    | 'AT'
+    | 'BE'
+    | 'BR'
+    | 'BG'
+    | 'CY'
+    | 'CZ'
+    | 'DK'
+    | 'EE'
+    | 'FI'
+    | 'FR'
+    | 'DE'
+    | 'GR'
+    | 'HK'
+    | 'HU'
+    | 'IN'
+    | 'IE'
+    | 'IT'
+    | 'JP'
+    | 'LV'
+    | 'LT'
+    | 'LU'
+    | 'MY'
+    | 'MT'
+    | 'MX'
+    | 'NL'
+    | 'NZ'
+    | 'NO'
+    | 'PL'
+    | 'PT'
+    | 'RO'
+    | 'SG'
+    | 'SK'
+    | 'SI'
+    | 'ES'
+    | 'SE'
+    | 'CH';
+  phone?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -585,6 +952,49 @@ export interface StatementsBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock".
+ */
+export interface CallToActionBlock {
+  richText?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  links?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?: {
+            relationTo: 'pages';
+            value: number | Page;
+          } | null;
+          url?: string | null;
+          label: string;
+          /**
+           * Choose how the link should be rendered.
+           */
+          appearance?: ('default' | 'outline') | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'cta';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ContentBlock".
  */
 export interface ContentBlock {
@@ -665,162 +1075,6 @@ export interface BannerBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "variants".
- */
-export interface Variant {
-  id: number;
-  /**
-   * Used for administrative purposes, not shown to customers. This is populated by default.
-   */
-  title?: string | null;
-  product: number | Product;
-  options: (number | VariantOption)[];
-  inventory?: number | null;
-  priceInUSDEnabled?: boolean | null;
-  priceInUSD?: number | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  title: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "transactions".
- */
-export interface Transaction {
-  id: number;
-  items?:
-    | {
-        product?: (number | null) | Product;
-        variant?: (number | null) | Variant;
-        quantity: number;
-        id?: string | null;
-      }[]
-    | null;
-  billingAddress?: {
-    title?: string | null;
-    firstName?: string | null;
-    lastName?: string | null;
-    company?: string | null;
-    addressLine1?: string | null;
-    addressLine2?: string | null;
-    city?: string | null;
-    state?: string | null;
-    postalCode?: string | null;
-    country?: string | null;
-    phone?: string | null;
-  };
-  status: 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled' | 'expired' | 'refunded';
-  customer?: (number | null) | User;
-  customerEmail?: string | null;
-  order?: (number | null) | Order;
-  cart?: (number | null) | Cart;
-  amount?: number | null;
-  currency?: 'USD' | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "carts".
- */
-export interface Cart {
-  id: number;
-  items?:
-    | {
-        product?: (number | null) | Product;
-        variant?: (number | null) | Variant;
-        quantity: number;
-        id?: string | null;
-      }[]
-    | null;
-  secret?: string | null;
-  customer?: (number | null) | User;
-  purchasedAt?: string | null;
-  status?: ('active' | 'purchased' | 'abandoned') | null;
-  subtotal?: number | null;
-  currency?: 'USD' | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "addresses".
- */
-export interface Address {
-  id: number;
-  customer?: (number | null) | User;
-  title?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  company?: string | null;
-  addressLine1?: string | null;
-  addressLine2?: string | null;
-  city?: string | null;
-  state?: string | null;
-  postalCode?: string | null;
-  country:
-    | 'US'
-    | 'GB'
-    | 'CA'
-    | 'AU'
-    | 'AT'
-    | 'BE'
-    | 'BR'
-    | 'BG'
-    | 'CY'
-    | 'CZ'
-    | 'DK'
-    | 'EE'
-    | 'FI'
-    | 'FR'
-    | 'DE'
-    | 'GR'
-    | 'HK'
-    | 'HU'
-    | 'IN'
-    | 'IE'
-    | 'IT'
-    | 'JP'
-    | 'LV'
-    | 'LT'
-    | 'LU'
-    | 'MY'
-    | 'MT'
-    | 'MX'
-    | 'NL'
-    | 'NZ'
-    | 'NO'
-    | 'PL'
-    | 'PT'
-    | 'RO'
-    | 'SG'
-    | 'SK'
-    | 'SI'
-    | 'ES'
-    | 'SE'
-    | 'CH';
-  phone?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -852,12 +1106,28 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'crafts';
+        value: number | Craft;
+      } | null)
+    | ({
+        relationTo: 'itemTypes';
+        value: number | ItemType;
+      } | null)
+    | ({
         relationTo: 'categories';
         value: number | Category;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
+        relationTo: 'materials';
+        value: number | Material;
+      } | null)
+    | ({
+        relationTo: 'makingMethods';
+        value: number | MakingMethod;
       } | null)
     | ({
         relationTo: 'addresses';
@@ -1113,17 +1383,6 @@ export interface BannerBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -1140,6 +1399,78 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crafts_select".
+ */
+export interface CraftsSelect<T extends boolean = true> {
+  title?: T;
+  spellings?: T;
+  pieces?: T;
+  skuWord?: T;
+  place?: T;
+  summary?: T;
+  story?: T;
+  sources?:
+    | T
+    | {
+        title?: T;
+        publisher?: T;
+        url?: T;
+        readOn?: T;
+        id?: T;
+      };
+  photographs?: T;
+  thread?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "itemTypes_select".
+ */
+export interface ItemTypesSelect<T extends boolean = true> {
+  title?: T;
+  plural?: T;
+  skuCode?: T;
+  everydayNames?: T;
+  photograph?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "materials_select".
+ */
+export interface MaterialsSelect<T extends boolean = true> {
+  title?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "makingMethods_select".
+ */
+export interface MakingMethodsSelect<T extends boolean = true> {
+  title?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1170,8 +1501,8 @@ export interface VariantsSelect<T extends boolean = true> {
   product?: T;
   options?: T;
   inventory?: T;
-  priceInUSDEnabled?: T;
-  priceInUSD?: T;
+  priceInINR?: T;
+  sku?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1208,28 +1539,70 @@ export interface VariantOptionsSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   title?: T;
+  subtitle?: T;
   description?: T;
-  gallery?:
+  photographs?:
     | T
     | {
         image?: T;
+        shows?: T;
         variantOption?: T;
         id?: T;
       };
-  layout?:
+  district?: T;
+  state?: T;
+  materials?: T;
+  makingMethod?: T;
+  sizes?:
     | T
     | {
-        cta?: T | CallToActionBlockSelect<T>;
-        content?: T | ContentBlockSelect<T>;
-        mediaBlock?: T | MediaBlockSelect<T>;
+        measure?: T;
+        centimetres?: T;
+        of?: T;
+        id?: T;
       };
+  otherFacts?:
+    | T
+    | {
+        name?: T;
+        value?: T;
+        id?: T;
+      };
+  included?:
+    | T
+    | {
+        quantity?: T;
+        item?: T;
+        note?: T;
+        id?: T;
+      };
+  notIncluded?: T;
+  care?: T;
+  stockNature?: T;
+  assortedNote?: T;
+  daysToMake?:
+    | T
+    | {
+        from?: T;
+        to?: T;
+      };
+  arrivedOn?: T;
   inventory?: T;
   enableVariants?: T;
   variantTypes?: T;
   variants?: T;
-  priceInUSDEnabled?: T;
-  priceInUSD?: T;
-  relatedProducts?: T;
+  priceInINR?: T;
+  sku?: T;
+  gstClass?: T;
+  hsCode?: T;
+  parcel?:
+    | T
+    | {
+        grams?: T;
+        length?: T;
+        width?: T;
+        height?: T;
+      };
   meta?:
     | T
     | {
@@ -1237,7 +1610,9 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         description?: T;
       };
-  categories?: T;
+  craft?: T;
+  itemType?: T;
+  category?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
@@ -1414,6 +1789,14 @@ export interface Header {
             | ({
                 relationTo: 'categories';
                 value: number | Category;
+              } | null)
+            | ({
+                relationTo: 'crafts';
+                value: number | Craft;
+              } | null)
+            | ({
+                relationTo: 'itemTypes';
+                value: number | ItemType;
               } | null);
           url?: string | null;
           label: string;
@@ -1437,6 +1820,14 @@ export interface Header {
             | ({
                 relationTo: 'categories';
                 value: number | Category;
+              } | null)
+            | ({
+                relationTo: 'crafts';
+                value: number | Craft;
+              } | null)
+            | ({
+                relationTo: 'itemTypes';
+                value: number | ItemType;
               } | null);
           url?: string | null;
           label: string;
@@ -1460,6 +1851,14 @@ export interface Header {
             | ({
                 relationTo: 'categories';
                 value: number | Category;
+              } | null)
+            | ({
+                relationTo: 'crafts';
+                value: number | Craft;
+              } | null)
+            | ({
+                relationTo: 'itemTypes';
+                value: number | ItemType;
               } | null);
           url?: string | null;
           label: string;
@@ -1496,6 +1895,14 @@ export interface Footer {
                   | ({
                       relationTo: 'categories';
                       value: number | Category;
+                    } | null)
+                  | ({
+                      relationTo: 'crafts';
+                      value: number | Craft;
+                    } | null)
+                  | ({
+                      relationTo: 'itemTypes';
+                      value: number | ItemType;
                     } | null);
                 url?: string | null;
                 label: string;
@@ -1522,6 +1929,14 @@ export interface Footer {
             | ({
                 relationTo: 'categories';
                 value: number | Category;
+              } | null)
+            | ({
+                relationTo: 'crafts';
+                value: number | Craft;
+              } | null)
+            | ({
+                relationTo: 'itemTypes';
+                value: number | ItemType;
               } | null);
           url?: string | null;
           label: string;

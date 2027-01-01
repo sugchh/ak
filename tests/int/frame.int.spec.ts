@@ -17,7 +17,15 @@ import { line, linkTo, richText, say } from "../stack/rich-text"
 // will be with them: own-pages.test.ts holds the real lists to the files of src/app.
 vi.mock("@/lib/own-pages", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/own-pages")>()),
-  OWN_PAGES: new Set(["/", "/account", "/admin", "/find-order", "/login", "/shop"]),
+  OWN_PAGES: new Set([
+    "/",
+    "/account",
+    "/admin",
+    "/crafts/kantha",
+    "/find-order",
+    "/login",
+    "/shop",
+  ]),
   WRITTEN_PAGES: new Set(["/about", "/care", "/help", "/our-story"]),
 }))
 
@@ -25,7 +33,8 @@ const context = { disableRevalidate: true }
 let payload: Payload
 
 const typed = (label: string, url: string) => ({ link: { type: "custom" as const, label, url } })
-const to = (label: string, relationTo: "pages" | "categories", value: number) => ({
+type Lists = "pages" | "categories" | "crafts" | "itemTypes"
+const to = (label: string, relationTo: Lists, value: number) => ({
   link: { type: "reference" as const, label, reference: { relationTo, value } },
 })
 const save = (links: (ReturnType<typeof typed> | ReturnType<typeof to>)[]) =>
@@ -56,7 +65,7 @@ const productOf = ({ id }: { id: number }, more: Partial<Product> = {}) => {
   products += 1
   return payload.create({
     collection: "products",
-    data: productCalled(`Product ${products}`, { inventory: 1, categories: [id], ...more }),
+    data: productCalled(`Product ${products}`, { inventory: 1, category: id, ...more }),
     context,
   })
 }
@@ -181,6 +190,54 @@ describe("the settings of the store's frame", () => {
     const deletedAt = new Date().toISOString()
     await payload.update({ collection: "products", id: another.id, data: { deletedAt }, context })
     expect(await isShown(), "with the other in the trash").toBe(false)
+  })
+
+  // FRM-1 and FRM-3
+  it("show a link to a craft and to an item type only while a product of it can be bought", async () => {
+    const craft = { title: "Kantha", slug: "kantha", skuWord: "KANTHA" }
+    const place = { place: "Birbhum, West Bengal", summary: "Running stitches." }
+    const kantha = await payload.create({
+      collection: "crafts",
+      data: { ...craft, ...place, thread: "running_stitch" },
+      context,
+    })
+    const diary = await payload.create({
+      collection: "itemTypes",
+      data: { title: "Diary", slug: "diary", plural: "diaries", skuCode: "DIA" },
+      context,
+    })
+    await save([to("Kantha", "crafts", kantha.id), to("Diaries", "itemTypes", diary.id)])
+    expect((await readFrame()).header, "with no product").toEqual([])
+
+    const data = productCalled("A diary", { craft: kantha.id, itemType: diary.id, inventory: 1 })
+    const product = await payload.create({ collection: "products", data, context })
+    expect((await readFrame()).header, "with one").toEqual([
+      { label: "Kantha", href: { pathname: "/crafts/kantha" } },
+      { label: "Diaries", href: { pathname: "/shop", query: { type: "diary" } } },
+    ])
+    const sold = { collection: "products" as const, id: product.id, data: { inventory: 0 } }
+    await payload.update({ ...sold, context })
+    expect((await readFrame()).header, "with that one sold").toEqual([])
+  })
+
+  it("show a link that was typed to a product's page while a visitor can open it", async () => {
+    await save([
+      typed("The vase", "/products/a-vase"),
+      typed("No such product", "/products/a-vas"),
+      typed("Deeper than any page", "/products/a-vase/reviews"),
+    ])
+    const labels = async () => (await readFrame()).header.map(({ label }) => label)
+    const data = productCalled("A vase", { inventory: 0, _status: "draft" })
+    const { id } = await payload.create({ collection: "products", data, context })
+    expect(await labels(), "with a draft").toEqual([])
+    // A sold one keeps its page.
+    await payload.update({
+      collection: "products",
+      id,
+      data: { _status: "published" },
+      context,
+    })
+    expect(await labels(), "once it is published").toEqual(["The vase"])
   })
 
   it("count a product with options as one that can be bought while one of them can", async () => {
