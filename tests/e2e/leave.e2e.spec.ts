@@ -8,6 +8,7 @@ import { notice, openForm, saved, success } from "./panel"
 
 test.beforeEach(({ page, admin }) => signIn(page, admin))
 
+type Owner = Readonly<{ email: string; password: string }>
 const word = () => randomUUID().slice(0, 8)
 const question = (page: Page) =>
   page.getByRole("dialog").filter({ hasText: "Your changes have not been saved" })
@@ -277,6 +278,66 @@ test.describe("when the session ends, what was typed stays", () => {
     await expect(notice(page, SAYS)).toBeVisible()
     await expect(title(page)).toHaveValue("Typed before it ended")
     await expect(page).toHaveURL(/\/products\/\d+$/)
+  })
+})
+
+// Payload locks a form in the name of whoever types in it, and the tab forgets who that is as the session ends. It took
+// the form's own owner for somebody else then, and "Go back" in that question leaves without asking (CAT-21).
+test.describe("a form that was kept as the session ended is still its owner's once they are back", () => {
+  /** Signs in again in the other tab, and comes back to this one. */
+  async function comeBack(page: Page, other: Page, { email, password }: Owner) {
+    await expect(other).toHaveURL(/\/admin\/login/)
+    await other.locator("#field-email").fill(email)
+    await other.locator("#field-password").fill(password)
+    await other.locator('button[type="submit"]').click()
+    await isHome(other)
+    // Each tab of Playwright's has the focus all the time, so this one is told that somebody came back to it.
+    const isKnown = page.waitForResponse(/\/api\/users\/me/).catch(() => null)
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    await Promise.race([isKnown, page.waitForTimeout(2_000)])
+    await isReadAgain(page)
+  }
+  async function expectOwn(page: Page) {
+    await page.locator("#action-save-draft").click()
+    await expect(success(page)).toBeVisible()
+    // Payload answers each change, and by the second answer it has shown what the first one said.
+    for (const words of ["Typed after it", "Typed after it, twice"]) {
+      const answer = page.waitForResponse(
+        (response) => response.request().method() === "POST" && response.url() === page.url()
+      )
+      await title(page).fill(words)
+      await answer
+    }
+    await expect(page.getByText("Document locked")).toBeHidden()
+    await expect(title(page)).toHaveValue("Typed after it, twice")
+  }
+
+  test("after a sign-out in another tab", async ({ page, context, admin }) => {
+    await openFromList(page)
+    await title(page).fill("Typed before it ended")
+    await isReadAgain(page)
+    const other = await context.newPage()
+    await other.goto("/admin")
+    const out = other.locator('a[href="/admin/logout"]').first()
+    await out.evaluate((link: HTMLElement) => link.click())
+    await expect(notice(page, "You’ve been signed out.")).toBeVisible()
+    await comeBack(page, other, admin)
+    await expectOwn(page)
+  })
+
+  test("after its time ran out", async ({ page, context, admin }) => {
+    await page.clock.install()
+    await openFromList(page)
+    await title(page).fill("Typed before it ended")
+    await isReadAgain(page)
+    await page.clock.fastForward(15 * 24 * 60 * 60 * 1000)
+    await expect(notice(page, "You’ve been signed out.")).toBeVisible()
+    // The store's own clock stood still meanwhile, and the next session is counted by it.
+    await page.clock.setSystemTime(new Date())
+    const other = await context.newPage()
+    await other.goto("/admin")
+    await comeBack(page, other, admin)
+    await expectOwn(page)
   })
 })
 

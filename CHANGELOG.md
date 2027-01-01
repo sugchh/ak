@@ -40,7 +40,7 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - The address that a product was published at leads to it for good, also after you give it another. Publish and "Restore this version" say so before shoppers find it somewhere else, and a publish of many from the list moves none. No other product can take it, until you delete the first one for good.
 - "Copy from…" fills in the district, the making method, the materials, the GST class and the care from one of the last ten products of the same craft, and leaves what you have typed.
 - "Made to order" says that its count is how many orders the store takes. A small batch with a count of 1 asks "Was only one made?" and offers One of a kind.
-- A form of the admin panel asks before you leave it with something unsaved, for Back, a reload, a closed tab, Esc and a press beside a drawer too. When you sign out in another tab, or your session runs out, it stays as it is, and you can save it once you have signed in again.
+- A form of the admin panel asks before you leave it with something unsaved, for Back, a reload, a closed tab, Esc and a press beside a drawer too. When you sign out in another tab, or your session runs out, it stays as it is, and you can save it once you have signed in again, in that tab or another.
 - A product's title, its description, its SKU and a craft's summary say under the field how long they may be. Words that are too long stay as you pasted them, and the form asks you to shorten them.
 - The check on what a product claims reads its facts too: the other facts, what's included, the care and the names of its materials and its making method.
 - A photograph has a place for its licence and its credit, folded until you want it. No page shows them yet.

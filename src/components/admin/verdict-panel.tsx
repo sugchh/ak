@@ -20,6 +20,7 @@ import {
 import { openField } from "@/components/admin/open-field"
 import { Reasons } from "@/components/admin/reasons"
 import { TextButton } from "@/components/admin/text-button"
+import { useComeBack } from "@/components/admin/use-come-back"
 import type { Named, Told } from "@/lib/told"
 import type { Place } from "@/lib/verdict"
 import { isObject } from "@/utilities/deepMerge"
@@ -85,17 +86,7 @@ function useTold(product: number | null) {
     })
     return () => controller.abort()
   }, [question, list])
-  useEffect(() => {
-    const isBack = () => {
-      if (document.visibilityState === "visible") askAgain()
-    }
-    window.addEventListener("focus", isBack)
-    document.addEventListener("visibilitychange", isBack)
-    return () => {
-      window.removeEventListener("focus", isBack)
-      document.removeEventListener("visibilitychange", isBack)
-    }
-  }, [])
+  useComeBack(askAgain)
 
   return {
     told: answer?.question === question ? answer.told : undefined,

@@ -1,13 +1,27 @@
 "use client"
 
-import { ServerFunctionsProvider, toast, useServerFunctions } from "@payloadcms/ui"
+import { ServerFunctionsProvider, toast, useAuth, useServerFunctions } from "@payloadcms/ui"
 import type { ServerFunctionClient } from "payload"
 import { useCallback, useEffect, useRef, type ReactNode } from "react"
 
 import { guardPanel, NOT_REACHED, SIGNED_OUT } from "@/lib/panel-line"
 
+import { useComeBack } from "./use-come-back"
+
 const say = (words: string) => void toast.error(words, { id: words })
 const FAILED = "Something went wrong in the store. Try again in a moment."
+
+/**
+ * Has Payload learn who is signed in again, once somebody comes back to a tab that has lost its session. A form is kept
+ * there (CAT-21), and is saved once they have signed in in another tab, which tells this one nothing. Payload locks a
+ * form in the name of whoever types in it, and would say that it is locked by somebody else: by its own owner.
+ */
+function useOwnerAgain() {
+  const { fetchFullUser, user } = useAuth()
+  useComeBack(() => {
+    if (!user) void fetchFullUser()
+  })
+}
 
 /**
  * Has each failure in the admin panel read in plain words (CAT-33), whichever of Payload's forms and lists meets it:
@@ -15,6 +29,7 @@ const FAILED = "Something went wrong in the store. Try again in a moment."
  * here. It draws nothing of its own.
  */
 export function PanelGuard({ children }: Readonly<{ children?: ReactNode }>) {
+  useOwnerAgain()
   const { serverFunction } = useServerFunctions()
   const isSignedOut = useRef<() => Promise<boolean | null>>(() => Promise.resolve(null))
 
