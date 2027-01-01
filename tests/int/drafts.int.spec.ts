@@ -80,7 +80,8 @@ beforeAll(async () => {
   const unseen = { title: `${SECRET} name`, slug: "unseen-name" }
   await payload.update({ collection: "crafts", id, data: unseen, draft: true, context })
   kantha = id
-  const made = { ...craft, title: `${SECRET} craft`, slug: "unseen-craft" }
+  // A word of its own, since a draft is refused another's (CAT-52).
+  const made = { ...craft, title: `${SECRET} craft`, slug: "unseen-craft", skuWord: "UNSEEN" }
   await payload.create({ collection: "crafts", data: made, draft: true, context })
 })
 
