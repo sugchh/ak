@@ -4,6 +4,11 @@
   display: inline;
 }
 
+/* Its border is clear, and would push the words off the line of those around them. */
+.text-button .btn__content {
+  border: 0;
+}
+
 .text-button {
   font: inherit;
   text-align: start;
