@@ -24,6 +24,7 @@ import { Media } from "@/collections/Media"
 import { Pages } from "@/collections/Pages"
 import { Users } from "@/collections/Users"
 import { validateAddress } from "@/fields/link"
+import { LIMITS, WORDS } from "@/lib/photographs/limits"
 import { Business } from "@/globals/Business"
 import { Footer } from "@/globals/Footer"
 import { Header } from "@/globals/Header"
@@ -90,8 +91,7 @@ export default buildConfig({
     autoGenerate: process.env.NODE_ENV !== "test",
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
-  // Sharp is now an optional dependency -
-  // if you want to resize images, crop, set focal point, etc.
-  // make sure to install it and pass it to the config.
-  // sharp,
+  // No more than this is read of a file, whoever sends it and wherever to. The reader stops as it reaches its limit,
+  // so a file that is just as large as it may be needs one byte more.
+  upload: { limits: { fileSize: LIMITS.bytes + 1 }, responseOnLimit: WORDS.tooLarge },
 })

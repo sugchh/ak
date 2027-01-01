@@ -1,0 +1,86 @@
+import { spawn } from "node:child_process"
+import { buffer } from "node:stream/consumers"
+import { fileURLToPath } from "node:url"
+
+import { kindOf, KINDS } from "./kind"
+import { LIMITS, WORDS } from "./limits"
+
+/** A photograph that the store doesn't take, with what to tell the store owner. */
+export class RefusedPhotograph extends Error {}
+
+type File = Readonly<{ name: string; bytes: Buffer }>
+
+/** What the other process says of the photograph, on the first line of its answer. */
+type Said =
+  { problem: "size"; width: number; height: number } | { problem: "unreadable" } | { problem: null }
+
+const isCount = (value: unknown): value is number => typeof value === "number"
+function readSaid(line: string): Said {
+  const said: unknown = JSON.parse(line)
+  if (typeof said !== "object" || said === null) return { problem: "unreadable" }
+  if (!("problem" in said)) return { problem: null }
+  if (said.problem !== "size" || !("width" in said && "height" in said))
+    return { problem: "unreadable" }
+  const { width, height } = said
+  return isCount(width) && isCount(height)
+    ? { problem: "size", width, height }
+    : { problem: "unreadable" }
+}
+
+const REWRITER = fileURLToPath(new URL("./rewriter.ts", import.meta.url))
+
+/** Hands the bytes to a process of their own, and gives its whole answer. */
+async function askRewriter(kind: string, bytes: Buffer, seconds: number): Promise<Buffer> {
+  const asked = [REWRITER, kind, String(LIMITS.side), String(LIMITS.pixels)]
+  const { NODE_ENV, NODE_OPTIONS = "" } = process.env
+  const rewriter = spawn(process.execPath, asked, {
+    // None of the store's keys: it reads bytes from outside.
+    env: { NODE_ENV, NODE_OPTIONS },
+    stdio: ["pipe", "pipe", "inherit"],
+    timeout: seconds * 1000,
+    killSignal: "SIGKILL",
+  })
+  const ended = new Promise<number | NodeJS.Signals>((resolve, reject) => {
+    rewriter.once("error", reject)
+    rewriter.once("close", (code, signal) => resolve(signal ?? code ?? 0))
+  })
+  // One that is killed while it still reads leaves the rest of the bytes unread, and its end says so.
+  rewriter.stdin.on("error", () => undefined)
+  rewriter.stdin.end(bytes)
+  const [answer, end] = await Promise.all([buffer(rewriter.stdout), ended])
+  if (end === "SIGKILL") throw new RefusedPhotograph(WORDS.tooSlow)
+  // The store's own fault, and not the photograph's.
+  if (typeof end === "number" && end > 0)
+    throw new Error(`The rewriter of photographs ended with ${end}`)
+  return answer
+}
+
+/**
+ * The same photograph, written again in its own kind: upright, and with nothing of what the file said of itself, such
+ * as where it was taken and by which camera (CAT-36, CAT-57). Its name keeps its words, and ends as its kind does.
+ */
+export async function rewritePhotograph(
+  { name, bytes }: File,
+  seconds: number = LIMITS.seconds
+): Promise<File & { type: string }> {
+  if (bytes.length === 0) throw new RefusedPhotograph(WORDS.empty)
+  if (bytes.length > LIMITS.bytes) throw new RefusedPhotograph(WORDS.tooLarge)
+  const kind = kindOf(bytes)
+  if (kind === "heic") throw new RefusedPhotograph(WORDS.heic)
+  if (kind === null) throw new RefusedPhotograph(WORDS.otherKind)
+
+  const answer = await askRewriter(kind, bytes, seconds)
+  const end = answer.indexOf("\n")
+  const said: Said = end < 0 ? { problem: "unreadable" } : readSaid(answer.toString("utf8", 0, end))
+  switch (said.problem) {
+    case "size":
+      throw new RefusedPhotograph(WORDS.tooWide(said.width, said.height))
+    case "unreadable":
+      throw new RefusedPhotograph(WORDS.unreadable)
+    case null: {
+      const { type, ending } = KINDS[kind]
+      const words = name.replace(/\.[^.]*$/, "")
+      return { name: `${words || "photograph"}.${ending}`, type, bytes: answer.subarray(end + 1) }
+    }
+  }
+}

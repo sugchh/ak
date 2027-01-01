@@ -9,7 +9,9 @@ import path from "path"
 import { fileURLToPath } from "url"
 
 import { adminOnly } from "@/access/adminOnly"
+import { queuedUploads } from "@/endpoints/queuedUploads"
 import { redrawPhotograph, redrawWithoutPhotograph } from "@/hooks/redrawFrame"
+import { rewriteUpload } from "@/hooks/rewriteUpload"
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -41,7 +43,9 @@ export const Media: CollectionConfig = {
       }),
     },
   ],
+  endpoints: queuedUploads,
   hooks: {
+    beforeOperation: [rewriteUpload],
     afterChange: [redrawPhotograph],
     afterDelete: [redrawWithoutPhotograph],
   },
