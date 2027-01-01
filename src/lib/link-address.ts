@@ -38,7 +38,7 @@ export function addressOfLink({ type, reference, url }: LinkField): string | nul
       return `/shop?category=${reference.value.id}`
     case "crafts":
       // Step 6 builds the page.
-      return `/crafts/${reference.value.slug}`
+      return reference.value._status === "published" ? `/crafts/${reference.value.slug}` : null
     case "itemTypes":
       return `/shop?type=${reference.value.slug}`
   }

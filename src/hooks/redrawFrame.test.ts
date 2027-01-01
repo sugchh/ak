@@ -12,6 +12,8 @@ const NEEDS_NONE = {
   orders: "a shopper's own",
   transactions: "a shopper's own",
   users: "a shopper's own",
+  changes: "read in the admin panel alone",
+  oldAddresses: "asked for at each visit to an address that no product has",
   // The product's page is drawn at each visit. Once a step keeps it, these four take the hooks (step 5).
   makingMethods: "shown on the product's page alone",
   materials: "shown on the product's page alone",

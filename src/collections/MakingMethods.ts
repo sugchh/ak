@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** How products are made. The store owner adds each method that a product needs. */
 export const MakingMethods: CollectionConfig = {
@@ -18,4 +19,5 @@ export const MakingMethods: CollectionConfig = {
       required: true,
     },
   ],
+  hooks: { beforeDelete: [refuseWhileUsed("makingMethod")] },
 }

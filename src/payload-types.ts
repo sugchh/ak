@@ -80,6 +80,8 @@ export interface Config {
     categories: Category;
     materials: Material;
     makingMethods: MakingMethod;
+    oldAddresses: OldAddress;
+    changes: Change;
     addresses: Address;
     variants: Variant;
     variantTypes: VariantType;
@@ -115,6 +117,8 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     materials: MaterialsSelect<false> | MaterialsSelect<true>;
     makingMethods: MakingMethodsSelect<false> | MakingMethodsSelect<true>;
+    oldAddresses: OldAddressesSelect<false> | OldAddressesSelect<true>;
+    changes: ChangesSelect<false> | ChangesSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     variants: VariantsSelect<false> | VariantsSelect<true>;
     variantTypes: VariantTypesSelect<false> | VariantTypesSelect<true>;
@@ -628,6 +632,7 @@ export interface Craft {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1075,6 +1080,33 @@ export interface BannerBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oldAddresses".
+ */
+export interface OldAddress {
+  id: number;
+  address: string;
+  leadsTo?: {
+    relationTo: 'products';
+    value: number | Product;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "changes".
+ */
+export interface Change {
+  id: number;
+  of: string;
+  document?: string | null;
+  field: string;
+  by: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1128,6 +1160,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'makingMethods';
         value: number | MakingMethod;
+      } | null)
+    | ({
+        relationTo: 'oldAddresses';
+        value: number | OldAddress;
+      } | null)
+    | ({
+        relationTo: 'changes';
+        value: number | Change;
       } | null)
     | ({
         relationTo: 'addresses';
@@ -1427,6 +1467,7 @@ export interface CraftsSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1469,6 +1510,28 @@ export interface MaterialsSelect<T extends boolean = true> {
  */
 export interface MakingMethodsSelect<T extends boolean = true> {
   title?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oldAddresses_select".
+ */
+export interface OldAddressesSelect<T extends boolean = true> {
+  address?: T;
+  leadsTo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "changes_select".
+ */
+export interface ChangesSelect<T extends boolean = true> {
+  of?: T;
+  document?: T;
+  field?: T;
+  by?: T;
   updatedAt?: T;
   createdAt?: T;
 }

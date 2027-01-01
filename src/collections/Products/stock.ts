@@ -1,6 +1,7 @@
 import type { Field, TextField } from "payload"
 
 import { numberFrom } from "@/fields/number-from"
+import { pastDay } from "@/fields/past-day"
 import type { Product } from "@/payload-types"
 
 type Data = Partial<Product> | undefined
@@ -47,13 +48,9 @@ export const stock: Field[] = [
       },
     ],
   },
-  {
+  pastDay({
     name: "arrivedOn",
-    type: "date",
     label: "Arrived on",
-    admin: {
-      date: { pickerAppearance: "dayOnly", displayFormat: "d MMM yyyy" },
-      description: "The products of one craft that came on the same day are one batch.",
-    },
-  },
+    description: "The products of one craft that came on the same day are one batch.",
+  }),
 ]

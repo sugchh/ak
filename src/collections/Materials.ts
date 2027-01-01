@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** What products are made of. The store owner adds each material that a product needs. */
 export const Materials: CollectionConfig = {
@@ -17,4 +18,5 @@ export const Materials: CollectionConfig = {
       required: true,
     },
   ],
+  hooks: { beforeDelete: [refuseWhileUsed("materials")] },
 }

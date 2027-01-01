@@ -1,12 +1,15 @@
 import type { CollectionConfig, FieldHook } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
-import { publicAccess } from "@/access/publicAccess"
+import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import { capitals } from "@/fields/letters"
 import { validateAddress } from "@/fields/link"
 import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 import type { Craft } from "@/payload-types"
+
+import { savesItself } from "./versions"
 
 /** The words for a craft's pieces, as they start: "Kantha pieces". */
 const piecesOf = (title: string) => `${title.trim()} pieces`
@@ -26,10 +29,16 @@ const startFromName: FieldHook<Craft, string | null | undefined, Partial<Craft>>
 /** The craft traditions that the store sells. Each product belongs to one (CAT-2, CRF-10). */
 export const Crafts: CollectionConfig = {
   slug: "crafts",
-  access: { create: adminOnly, delete: adminOnly, read: publicAccess, update: adminOnly },
+  access: {
+    create: adminOnly,
+    delete: adminOnly,
+    read: adminOrPublishedStatus,
+    readVersions: adminOnly,
+    update: adminOnly,
+  },
   admin: {
     group: "Ecommerce",
-    defaultColumns: ["title", "place", "skuWord"],
+    defaultColumns: ["title", "place", "skuWord", "_status"],
     useAsTitle: "title",
   },
   fields: [
@@ -107,6 +116,8 @@ export const Crafts: CollectionConfig = {
   ],
   hooks: {
     afterChange: [redrawLinks],
+    beforeDelete: [refuseWhileUsed("craft")],
     afterDelete: [redrawLinksWithout],
   },
+  versions: savesItself,
 }

@@ -5,6 +5,7 @@ import { publicAccess } from "@/access/publicAccess"
 import { capitals } from "@/fields/letters"
 import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** What a product can be as an object, such as a saree or a diary. Each product is one (CAT-2). */
 export const ItemTypes: CollectionConfig = {
@@ -54,6 +55,7 @@ export const ItemTypes: CollectionConfig = {
   ],
   hooks: {
     afterChange: [redrawLinks],
+    beforeDelete: [refuseWhileUsed("itemType")],
     afterDelete: [redrawLinksWithout],
   },
 }

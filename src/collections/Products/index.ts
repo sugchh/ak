@@ -11,10 +11,13 @@ import type { CollectionConfig, Field } from "payload"
 import { adminOnly } from "@/access/adminOnly"
 import { adminOrShownOption, adminOrShownProduct } from "@/access/shownProducts"
 import { nameInAddress } from "@/fields/slug"
+import { keepAddress } from "@/hooks/keepAddress"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import type { Product } from "@/payload-types"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 
+import { savesOnPress } from "../versions"
+import { saveCount } from "./count"
 import { facts } from "./facts"
 import { lists } from "./lists"
 import { photographs } from "./photographs"
@@ -33,12 +36,21 @@ const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionCo
   afterDelete: [...(hooks?.afterDelete ?? []), redrawLinksWithout],
 })
 
+/** An address that a product was published at leads to it for good. */
+const withKeptAddress = (
+  hooks: NonNullable<CollectionConfig["hooks"]>
+): NonNullable<CollectionConfig["hooks"]> => ({
+  ...hooks,
+  afterChange: [...(hooks.afterChange ?? []), keepAddress("products")],
+})
+
 /** The options of a product, each with a price, a count and a SKU of its own. */
 export const VariantsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   fields: [...withOnePrice(defaultCollection.fields), sku],
+  versions: savesOnPress,
 })
 
 /** A field that stands on the form while the product has no options, since each option has its own. */
@@ -51,10 +63,14 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   ...defaultCollection,
   // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
   access: { ...defaultCollection.access, read: adminOrShownProduct, readVersions: adminOnly },
-  hooks: withRedrawnLinks(defaultCollection),
+  endpoints: [...(defaultCollection.endpoints || []), saveCount],
+  hooks: withKeptAddress(withRedrawnLinks(defaultCollection)),
+  defaultSort: "-createdAt",
   admin: {
     ...defaultCollection.admin,
-    defaultColumns: ["title", PRICE, "inventory", "_status"],
+    // The verdict takes its place after the count (#8).
+    defaultColumns: ["title", "sku", "itemType", PRICE, "inventory", "_status"],
+    listSearchableFields: ["title", "sku"],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
@@ -130,4 +146,5 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     ...lists,
     nameInAddress(),
   ],
+  versions: savesOnPress,
 })

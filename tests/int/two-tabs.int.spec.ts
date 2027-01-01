@@ -1,0 +1,202 @@
+import config from "@payload-config"
+import { getPayload, type Payload } from "payload"
+import { beforeAll, describe, expect, it, vi } from "vitest"
+
+import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
+
+import { productCalled } from "../stack/product"
+import { call } from "./call"
+
+// CAT-22 and CAT-50: a save from a form that was opened before someone else's save is refused. The admin panel says
+// with each save which state its form was opened on (src/lib/opened-at.ts), as these cases do by hand.
+
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
+
+const context = { disableRevalidate: true }
+let payload: Payload
+let token: string
+
+beforeAll(async () => {
+  payload = await getPayload({ config })
+  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
+  await payload.create({ collection: "users", data: owner })
+  token = (await call(POST, "users/login", { body: owner })).body.token
+})
+
+/** One document or setting, as two tabs of the admin panel have it open. */
+type Form = Readonly<{
+  what: string
+  /** Its address in the API, once it is there. */
+  make: () => Promise<string>
+  field: string
+  refusal: string
+  /** Whether it saves itself as a draft while it is typed in. */
+  savesItself?: boolean
+}>
+
+const PAGE = { title: "Care", hero: { type: "none" }, layout: [{ blockType: "content" }] }
+const CRAFT = { title: "Kantha", skuWord: "KANTHA", place: "Birbhum", summary: "Stitches." }
+const DIARY = { title: "Diary", plural: "diaries", skuCode: "DIA" }
+let count = 0
+const made = (list: string, data: object) => async () => {
+  // No two of them may share an address.
+  const slug = `${list.toLowerCase()}-${(count += 1)}`
+  const { status, body } = await call(POST, list, {
+    body: { ...data, slug, _status: "published" },
+    token,
+  })
+  expect(status, JSON.stringify(body)).toBe(201)
+  return `${list}/${body.doc.id}`
+}
+const inTab = (what: string) => `This ${what} changed in another tab. Reload to see it.`
+
+const FORMS: Form[] = [
+  {
+    what: "a product",
+    make: made("products", productCalled("Apron")),
+    field: "subtitle",
+    refusal: inTab("product"),
+  },
+  {
+    what: "a page",
+    make: made("pages", PAGE),
+    field: "title",
+    refusal: inTab("page"),
+    savesItself: true,
+  },
+  {
+    what: "a craft",
+    make: made("crafts", CRAFT),
+    field: "summary",
+    refusal: inTab("craft"),
+    savesItself: true,
+  },
+  {
+    what: "an item type",
+    make: made("itemTypes", DIARY),
+    field: "plural",
+    refusal: inTab("item type"),
+  },
+  {
+    what: "Business details",
+    make: () => Promise.resolve("globals/business"),
+    field: "supportHours",
+    refusal: "Business details changed in another tab. Reload to see the change.",
+  },
+]
+
+const handlerOf = (address: string) => (address.startsWith("globals/") ? POST : PATCH)
+/** Opens its form: the state that the form holds. Nobody may have saved a setting yet. */
+async function open(address: string) {
+  const { body } = await call(GET, `${address}?draft=true&depth=0`, { token })
+  return String(body.updatedAt ?? "never")
+}
+/** Presses Save in a form, or lets it save itself. */
+async function save(address: string, openedAt: string | undefined, body: object, draft = false) {
+  const asked = draft ? "?draft=true&autosave=true" : ""
+  const answer = await call(handlerOf(address), `${address}${asked}`, {
+    body: { ...body, _status: draft ? "draft" : "published" },
+    token,
+    ...(openedAt && { headers: { "x-opened-at": openedAt } }),
+  })
+  const doc = answer.body.doc ?? answer.body.result
+  return {
+    status: answer.status,
+    says: answer.body.errors?.[0]?.message as string | undefined,
+    openedAt: String(doc?.updatedAt),
+  }
+}
+const read = async (address: string, field: string) =>
+  (await call(GET, `${address}?draft=true&depth=0`, { token })).body[field]
+
+describe.each(FORMS)("$what", ({ make, field, refusal, savesItself = false }) => {
+  it("is saved by the tab that has its newest state, as often as it is pressed", async () => {
+    const address = await make()
+    let at = await open(address)
+    for (const words of ["one", "two", "three"]) {
+      const saved = await save(address, at, { [field]: words })
+      expect(saved.status, saved.says).toBe(200)
+      at = saved.openedAt
+      expect(await open(address)).toBe(at)
+    }
+    expect(await read(address, field)).toBe("three")
+  })
+
+  it("refuses the save of a tab that was opened before another tab's, and keeps the other's", async () => {
+    const address = await make()
+    const [one, other] = [await open(address), await open(address)]
+    expect((await save(address, other, { [field]: "theirs" })).status).toBe(200)
+    expect(await save(address, one, { [field]: "mine" })).toMatchObject({
+      status: 409,
+      says: refusal,
+    })
+    expect(await read(address, field)).toBe("theirs")
+  })
+
+  it("lets one of two saves at the same moment pass", async () => {
+    const address = await make()
+    const at = await open(address)
+    const words = ["a", "b", "c", "d", "e"]
+    const all = await Promise.all(words.map((word) => save(address, at, { [field]: word })))
+    expect(all.map(({ status }) => status).sort()).toEqual([200, 409, 409, 409, 409])
+    expect(await read(address, field)).toBe(words[all.findIndex(({ status }) => status === 200)])
+  })
+
+  it("doesn't refuse a save by the store's own code, which opened no form", async () => {
+    const address = await make()
+    const at = await open(address)
+    await save(address, at, { [field]: "theirs" })
+    expect((await save(address, undefined, { [field]: "the store's" })).status).toBe(200)
+    expect(await read(address, field)).toBe("the store's")
+  })
+
+  it.runIf(savesItself)("holds for a form that saves itself as a draft too", async () => {
+    const address = await make()
+    const [one, other] = [await open(address), await open(address)]
+    let at = other
+    for (const words of ["t", "th", "theirs"])
+      at = (await save(address, at, { [field]: words }, true)).openedAt
+    expect(await save(address, one, { [field]: "mine" }, true)).toMatchObject({
+      status: 409,
+      says: refusal,
+    })
+    // What was published is older than the draft, and so is a form that was opened on it.
+    expect((await save(address, one, { [field]: "mine" })).status).toBe(409)
+    expect((await save(address, at, { [field]: "theirs" })).status).toBe(200)
+  })
+})
+
+it("a setting that nobody had saved yet is refused to a tab that was opened before the first save", async () => {
+  expect(await open("globals/header")).toBe("never")
+  const sentence = (words: string) => ({ announcement: [{ sentence: words }] })
+  expect((await save("globals/header", "never", sentence("theirs"))).status).toBe(200)
+  expect(await save("globals/header", "never", sentence("mine"))).toMatchObject({
+    status: 409,
+    says: "Header changed in another tab. Reload to see the change.",
+  })
+})
+
+it("an option is refused as its product is, and says so by itself", async () => {
+  const size = await payload.create({
+    collection: "variantTypes",
+    data: { name: "size", label: "Size" },
+  })
+  const large = await payload.create({
+    collection: "variantOptions",
+    data: { label: "Large", value: "large", variantType: size.id },
+  })
+  const product = await payload.create({
+    collection: "products",
+    data: productCalled("Tray", { enableVariants: true, variantTypes: [size.id] }),
+    context,
+  })
+  const address = await made("variants", {
+    product: product.id,
+    options: [large.id],
+    priceInINR: 100,
+  })()
+  const at = await open(address)
+  expect((await save(address, at, { priceInINR: 200 })).status).toBe(200)
+  expect((await save(address, at, { priceInINR: 300 })).status).toBe(409)
+  expect(await read(address, "priceInINR")).toBe(200)
+})

@@ -21,6 +21,7 @@ import {
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { savesItself } from "../versions"
 import { revalidatePage, revalidateDelete } from "./hooks/revalidatePage"
 
 export const Pages: CollectionConfig = {
@@ -139,10 +140,5 @@ export const Pages: CollectionConfig = {
     afterChange: [revalidatePage, redrawLinks],
     afterDelete: [revalidateDelete, redrawLinksWithout],
   },
-  versions: {
-    drafts: {
-      autosave: true,
-    },
-    maxPerDoc: 50,
-  },
+  versions: savesItself,
 }

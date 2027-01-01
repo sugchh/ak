@@ -16,11 +16,13 @@ import { buildConfig } from "payload"
 import { fileURLToPath } from "url"
 
 import { Categories } from "@/collections/Categories"
+import { Changes } from "@/collections/Changes"
 import { Crafts } from "@/collections/Crafts"
 import { ItemTypes } from "@/collections/ItemTypes"
 import { MakingMethods } from "@/collections/MakingMethods"
 import { Materials } from "@/collections/Materials"
 import { Media } from "@/collections/Media"
+import { OldAddresses } from "@/collections/OldAddresses"
 import { Pages } from "@/collections/Pages"
 import { Users } from "@/collections/Users"
 import { validateAddress } from "@/fields/link"
@@ -36,7 +38,18 @@ export default buildConfig({
   admin: {
     user: Users.slug,
   },
-  collections: [Users, Pages, Media, Crafts, ItemTypes, Categories, Materials, MakingMethods],
+  collections: [
+    Users,
+    Pages,
+    Media,
+    Crafts,
+    ItemTypes,
+    Categories,
+    Materials,
+    MakingMethods,
+    OldAddresses,
+    Changes,
+  ],
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || "",

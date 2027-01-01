@@ -15,6 +15,8 @@ import { isAdmin } from "@/access/isAdmin"
 import { isDocumentOwner } from "@/access/isDocumentOwner"
 import { inRupeesPlugin } from "./inRupees"
 import { keepReasonsPlugin } from "./keepReasons"
+import { recordChangesPlugin } from "./recordChanges"
+import { refuseOldTabPlugin } from "./refuseOldTab"
 import { withoutNulPlugin } from "./withoutNul"
 
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
@@ -74,11 +76,13 @@ export const plugins: Plugin[] = [
     },
   }),
   inRupeesPlugin,
+  recordChangesPlugin,
   // After the shop plugin, which brings the products: this one answers the SEO tab only of a list that is there.
   seoPlugin({
     generateTitle,
     generateURL,
   }),
   keepReasonsPlugin,
+  refuseOldTabPlugin,
   withoutNulPlugin,
 ]

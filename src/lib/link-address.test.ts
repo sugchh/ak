@@ -48,7 +48,9 @@ describe("a link to what was chosen", () => {
 
   // Steps 4 and 6 build the two pages.
   it("leads to a craft's page, and to the shop's list of an item type", () => {
-    expect(chosen("crafts", { id: 4, slug: "kantha" })).toBe("/crafts/kantha")
+    const kantha = { id: 4, slug: "kantha", _status: "published" }
+    expect(chosen("crafts", kantha)).toBe("/crafts/kantha")
+    expect(chosen("crafts", { ...kantha, _status: "draft" })).toBeNull()
     expect(chosen("itemTypes", { id: 5, slug: "hand-fan" })).toBe("/shop?type=hand-fan")
     expect(chosen("crafts", 4)).toBeNull()
   })
