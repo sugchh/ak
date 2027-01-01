@@ -10,7 +10,12 @@ import {
   type TypeWithID,
 } from "payload"
 
-import { isStillWaiting, waitForDocument, waitForSetting } from "@/lib/data/one-at-a-time"
+import {
+  isStillWaiting,
+  waitForDocument,
+  waitForList,
+  waitForSetting,
+} from "@/lib/data/one-at-a-time"
 import { NEVER, OPENED_AT } from "@/lib/opened-at"
 import { isObject } from "@/utilities/deepMerge"
 
@@ -25,8 +30,10 @@ const inTurn = (turn: Promise<void>) =>
   })
 /** One save at a time. So what the check below reads is what the save will replace. */
 const waitForTurn: CollectionBeforeOperationHook = async ({ args, collection, req }) => {
-  // A change to one document names it, and what to save.
-  if ("id" in args && "data" in args) await inTurn(waitForDocument(req, collection.slug, args.id))
+  // A change says what to save, and names the one document or what to find the many by.
+  if (!("data" in args)) return
+  if ("id" in args) await inTurn(waitForDocument(req, collection.slug, args.id))
+  else if ("where" in args) await inTurn(waitForList(req, collection.slug))
 }
 const waitForTurnOfSetting: GlobalBeforeOperationHook = async ({ global, operation, req }) => {
   if (operation === "update") await inTurn(waitForSetting(req, global.slug))

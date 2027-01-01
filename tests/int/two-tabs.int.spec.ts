@@ -202,3 +202,33 @@ it("an option is refused as its product is, and says so by itself", async () => 
   expect((await save(address, at, { priceInINR: 300 })).status).toBe(409)
   expect(await read(address, "priceInINR")).toBe(200)
 })
+
+// A bulk edit reads everything that it changes first, and then writes each of them back whole.
+it("a bulk edit and a save of one of them at the same moment are both kept", async () => {
+  const addresses = []
+  for (let at = 0; at < 6; at += 1)
+    addresses.push(
+      await made("products", (letters) =>
+        productCalled("Cup", { sku: `CUP-${letters}-001`, subtitle: null })
+      )()
+    )
+  const ids = addresses.map((address) => address.split("/")[1])
+  const among = `products?where[id][in]=${ids.join(",")}`
+  for (let round = 1; round <= 5; round += 1) {
+    const one = addresses[round]!
+    const counted = addresses[round - 1]!
+    const answers = await Promise.all([
+      call(PATCH, among, { body: { hsCode: `69${round}` }, token }),
+      // Without the state that its form was opened on: the bulk edit may come first, and would make that one old.
+      save(one, undefined, { subtitle: `Round ${round}` }),
+      call(PATCH, `${counted}/count`, { body: { count: round }, token }),
+    ])
+    expect(
+      answers.map(({ status }) => status),
+      JSON.stringify(answers)
+    ).toEqual([200, 200, 200])
+    expect(await read(one, "subtitle"), `round ${round}`).toBe(`Round ${round}`)
+    expect(await read(counted, "inventory"), `round ${round}`).toBe(round)
+    for (const address of addresses) expect(await read(address, "hsCode")).toBe(`69${round}`)
+  }
+})

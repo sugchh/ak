@@ -35,11 +35,25 @@ const tableOf = (slug: string) =>
     slug.replaceAll("-", "_").replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
   )
 
-/** Has a change to a document of a list wait until the one before it is saved. */
+const listOf = (slug: string) => sql`hashtext(${`list ${slug}`})`
+
+/**
+ * Has a change to a document of a list wait until the one before it is saved. Many such changes go on side by side, and
+ * none beside a change to the list as a whole. That one is asked first, here and wherever a document is locked, or the
+ * two could each hold what the other waits for.
+ */
 export async function waitForDocument(req: PayloadRequest, slug: string, id: unknown) {
-  if (isNumber(id))
-    await lock(req, sql`select id from ${tableOf(slug)} where id = ${Number(id)} for no key update`)
+  if (!isNumber(id)) return
+  await lock(req, sql`select pg_advisory_xact_lock_shared(${listOf(slug)})`)
+  await lock(req, sql`select id from ${tableOf(slug)} where id = ${Number(id)} for no key update`)
 }
+
+/**
+ * The same for a change to many documents of a list, such as a bulk edit. Payload reads them all before it writes the
+ * first, so whoever saves one of them meanwhile would lose it.
+ */
+export const waitForList = (req: PayloadRequest, slug: string) =>
+  lock(req, sql`select pg_advisory_xact_lock(${listOf(slug)})`)
 
 /** The same for a document that is about to go, which waits for each change that names it as well. */
 export async function waitToDelete(req: PayloadRequest, slug: string, id: unknown) {
