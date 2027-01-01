@@ -1,6 +1,7 @@
 import type { Locator } from "@playwright/test"
 
-import { expect, signIn, test, type Page } from "../fixtures"
+import { diaryOf, expect, signIn, test, type Page } from "../fixtures"
+import { photograph } from "../../stack/photograph.mjs"
 import { KEYS } from "../../stack/settings.mjs"
 import { heard, listen, storeFaultsOf, waitForStillPage } from "./checks"
 
@@ -8,6 +9,12 @@ import { heard, listen, storeFaultsOf, waitForStillPage } from "./checks"
 // data. The numbers are the drawings' own (SareeLaptop, SoldPieceLaptop, SareePhone and SoldPiecePhone).
 const DIARY = "/products/sky-blue-floral-diary"
 const main = (page: Page) => page.getByRole("main")
+/** The admin panel's preview of a product, which opens for the store owner alone. */
+const previewOf = (slug: string) =>
+  `/next/preview?${new URLSearchParams({
+    path: `/products/${slug}`,
+    previewSecret: KEYS.PREVIEW_SECRET,
+  })}`
 const open = async (page: Page) => {
   await page.goto(DIARY)
   await waitForStillPage(page)
@@ -157,7 +164,8 @@ test("an address that names no product is a page not found", async ({ page }) =>
   expect((await page.goto("/products/no-such-product"))?.status()).toBe(404)
 })
 
-// A page holds whatever the store owner fills in, and leaves out what isn't there yet.
+// A page holds whatever the store owner fills in, and leaves out what isn't there yet. Shoppers see a product once it is
+// whole (CAT-7), so one with a name alone opens in the admin panel's preview.
 test("stands with a name alone, sold, made to order, and with three times as much as usual", async ({
   page,
   admin,
@@ -165,15 +173,9 @@ test("stands with a name alone, sold, made to order, and with three times as muc
   isMobile,
 }) => {
   test.setTimeout(120_000)
-  const owner = await (await browser.newContext()).newPage()
+  const owner = await (await browser.newContext({ viewport: page.viewportSize() })).newPage()
   await signIn(owner, admin)
-  const found = await owner.request.get(
-    "/api/products?where[slug][equals]=sky-blue-floral-diary&depth=0"
-  )
-  // Without the numbers of its rows, which are its own.
-  const [{ photographs, ...diary }] = JSON.parse(await found.text(), (key, value: unknown) =>
-    key === "id" ? undefined : value
-  ).docs
+  const { photographs, ...diary } = await diaryOf(owner.request)
   const words = "Keep the paper and cover dry, and remove loose dust gently with a soft dry brush. "
   const each = <Thing>(count: number, thing: (at: number) => Thing) =>
     Array.from({ length: count }, (_, at) => thing(at))
@@ -182,7 +184,10 @@ test("stands with a name alone, sold, made to order, and with three times as muc
   for (const [says, data] of [
     ["Sold out", { title: "A bowl" }],
     ["Sold out", { ...diary, photographs: [{ image }], inventory: 0 }],
-    ["Made after you order.", { ...diary, stockNature: "made_to_order", photographs }],
+    [
+      "Made after you order.",
+      { ...diary, stockNature: "made_to_order", daysToMake: { from: 21, to: 28 }, photographs },
+    ],
     [
       "The piece in the photos is the one you get.",
       {
@@ -211,11 +216,14 @@ test("stands with a name alone, sold, made to order, and with three times as muc
     })
     await expect(saved).toBeOK()
     made.push((await saved.json()).doc.id)
+    const isWhole = made.length > 1
+    const reader = isWhole ? page : owner
     for (const width of isMobile ? [360, 768] : [1024, 1440]) {
-      await page.setViewportSize({ width, height: 800 })
-      await page.goto(`/products/${name}`)
-      await expect(main(page).getByText(says)).toBeVisible()
-      expect(await storeFaultsOf(page), `${name} at ${width} px`).toEqual([])
+      await reader.setViewportSize({ width, height: 800 })
+      expect((await page.goto(`/products/${name}`))?.status()).toBe(isWhole ? 200 : 404)
+      if (!isWhole) await owner.goto(previewOf(name))
+      await expect(main(reader).getByText(says)).toBeVisible()
+      expect(await storeFaultsOf(reader), `${name} at ${width} px`).toEqual([])
     }
   }
   await main(page).getByText("Seller details").click()
@@ -239,28 +247,77 @@ test("a product with options has the price of the first that is left, and never 
   const slug = `with-options-${test.info().project.name}`
   const variantType = await save("variantTypes", { name: slug, label: "Blouse piece" })
   const product = await save("products", {
+    ...(await diaryOf(owner.request)),
     title: "A saree with options",
     slug,
-    stockNature: "small_batch",
     enableVariants: true,
     variantTypes: [variantType],
     inventory: 9,
     priceInINR: 500000,
     _status: "published",
   })
-  for (const [label, inventory, priceInINR] of [
-    ["Included", 0, 380000],
-    ["Not included", 2, 330000],
+  for (const [label, inventory, priceInINR, sku] of [
+    ["Included", 0, 380000, "KANTHA-DIA-801"],
+    ["Not included", 2, 330000, "KANTHA-DIA-802"],
   ] as const) {
     const option = await save("variantOptions", { label, value: label, variantType })
-    const data = { product, options: [option], inventory, priceInINR, _status: "published" }
-    await save("variants", data)
+    const sold = { inventory, priceInINR, sku, _status: "published" }
+    await save("variants", { product, options: [option], ...sold })
   }
   await page.goto(`/products/${slug}`)
   await expect(main(page).getByText("₹3,300", { exact: true })).toBeVisible()
   await expect(main(page).getByText("2 left in this batch")).toBeVisible()
   await expect(main(page).getByText("₹5,000")).toHaveCount(0)
   await expect(await owner.request.delete(`/api/products/${product}`)).toBeOK()
+})
+
+// CAT-9 and CAT-55, and PRD-10 in src/lib/seo/json-ld.test.tsx.
+test("leaves out a photograph without its words, and sends no count that it doesn't show", async ({
+  page,
+  admin,
+  browser,
+}) => {
+  const owner = await (await browser.newContext()).newPage()
+  await signIn(owner, admin)
+  const file = { name: "wordless.webp", mimeType: "image/webp", buffer: await photograph(120) }
+  const multipart = { file, _payload: JSON.stringify({ alt: " " }) }
+  const wordless = (await (await owner.request.post("/api/media", { multipart })).json()).doc
+  const { photographs, ...diary } = await diaryOf(owner.request)
+  const slug = `plenty-${test.info().project.name}`
+  const saved = await owner.request.post("/api/products", {
+    data: {
+      ...diary,
+      slug,
+      // A number that no other part of the page holds by chance.
+      inventory: 84217,
+      photographs: [photographs[0], { image: wordless.id, shows: "detail" }, photographs[1]],
+      _status: "published",
+    },
+  })
+  await expect(saved).toBeOK()
+  const sent = (await page.goto(`/products/${slug}`))!
+  expect(await sent.text()).not.toContain("84217")
+  await expect(main(page).getByText("In stock", { exact: true })).toBeVisible()
+  expect(await page.content()).not.toContain("84217")
+  await expect(partsOf(page).photos.getByRole("img")).toHaveCount(2)
+  expect(await page.content()).not.toContain("wordless")
+
+  const told = await page
+    .locator("script[type='application/ld+json']")
+    .evaluateAll((all) => all.map((each) => JSON.parse(each.textContent ?? "") as object))
+  expect(told).toContainEqual(
+    expect.objectContaining({
+      "@type": "Product",
+      name: "Sky Blue Floral Diary",
+      offers: expect.objectContaining({
+        price: "750",
+        availability: "https://schema.org/InStock",
+      }),
+    })
+  )
+  const { doc } = await saved.json()
+  await expect(await owner.request.delete(`/api/products/${doc.id}`)).toBeOK()
+  await expect(await owner.request.delete(`/api/media/${wordless.id}`)).toBeOK()
 })
 
 // A shopper who has signed in reads no more than a stranger, whatever the address asks for.
@@ -276,10 +333,7 @@ test("a draft opens for no shopper, not by the admin panel's preview either", as
   const made = await owner.request.post("/api/products?draft=true", { data: { title } })
   await expect(made).toBeOK()
   const { id, slug } = (await made.json()).doc
-  const preview = `/next/preview?${new URLSearchParams({
-    path: `/products/${slug}`,
-    previewSecret: KEYS.PREVIEW_SECRET,
-  })}`
+  const preview = previewOf(slug)
 
   await signIn(page, shopper)
   expect((await page.goto(`/products/${slug}`))?.status()).toBe(404)

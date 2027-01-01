@@ -14,10 +14,10 @@ import type { Product, Variant } from "@/payload-types"
 // since a good half of what decides it changes without a save of the product: the words of a photograph, a price of an
 // option, a craft that is deleted, or a count that an order takes off in the database itself.
 //
-// To judge some hundreds of products takes a few dozen milliseconds, too long for each part of each page. So the store
+// To judge some hundreds of products takes a tenth of a second, too long for each part of each page. So the store
 // remembers what it found, with the state of the tables that it found it in. Postgres gives each row a new version
 // whenever anything changes it, by any way at all. One question for every version asks whether anything has changed
-// since, in two or three milliseconds, and the verdicts stand only while nothing has.
+// since, in a few milliseconds, and the verdicts stand only while nothing has (docs/adr/0009).
 
 /** The lists that a verdict is read from. */
 const LISTS = [

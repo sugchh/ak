@@ -50,8 +50,16 @@ _Avoid_: Collection, drop, release
 One piece of writing on the blog, such as "How a Kantha is made". It has one topic, such as Crafts or Care. Shoppers read "story"; the code and the admin panel say "article".
 _Avoid_: Post, entry
 
+**Hidden product**:
+A product that is published and that shoppers can't see, because something they or the courier need is missing or untrue, such as its price or its weight. The admin panel names each thing, and lists such products under "Hidden from the store".
+_Avoid_: Draft (nobody has published that one), unavailable, sold out
+
+**On sale**:
+Of a product, that shoppers can see it and buy it, as the admin panel says after a save. The code says "shown" of one that they can see, sold or not.
+_Avoid_: Live, active
+
 **For sale**:
-Of a product, that it is published and at least one of it can be bought now, or one of its options if it has any. A category or a craft has something for sale while one of its products is.
+Of a product, that shoppers can see it and at least one of it can be bought now, or one of its options if it has any. A category or a craft has something for sale while one of its products is.
 _Avoid_: Available, active, live
 
 ### Buying

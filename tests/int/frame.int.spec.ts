@@ -284,6 +284,7 @@ describe("the settings of the store's frame", () => {
       const { id } = await payload.create({
         collection: "variantOptions",
         data: { label, value: label.toLowerCase(), variantType: size.id },
+        context,
       })
       const data = optionOf(cushion.id, [id], { inventory, _status })
       return payload.create({ collection: "variants", data, context })

@@ -8,13 +8,20 @@ import {
   useFormFields,
   useModal,
 } from "@payloadcms/ui"
-import { useEffect, useMemo, useReducer, useState } from "react"
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useState,
+  type ComponentProps,
+} from "react"
 
 import { openField } from "@/components/admin/open-field"
+import { Reasons } from "@/components/admin/reasons"
 import type { Named, Told } from "@/lib/told"
+import type { Place } from "@/lib/verdict"
 import { isObject } from "@/utilities/deepMerge"
-
-import "./verdict.css"
 
 const isText = (value: unknown) => typeof value === "string"
 const isTextOrNull = (value: unknown) => value === null || isText(value)
@@ -97,52 +104,22 @@ function useTold(product: number | null) {
   }
 }
 
-/** One reason: what it is about, and what is wrong. A press opens the field, in a drawer when it is another form's. */
-function ReasonButton({ reason }: Readonly<{ reason: Named }>) {
-  const { of, label, where, says, at } = reason
-  const { collectionSlug, id } = useDocumentInfo()
-  const isHere = at.list === collectionSlug && at.id === Number(id)
-  const [DocumentDrawer, , { openDrawer }] = useDocumentDrawer({
-    collectionSlug: at.list,
-    id: at.id,
-  })
-  return (
-    <li>
-      <button
-        type="button"
-        className="verdict__reason"
-        onClick={() => {
-          openField(at)
-          if (!isHere) openDrawer()
-        }}
-      >
-        <span>
-          {of && `${of}, `}
-          <strong>{label}</strong>: {says}
-        </span>
-        {where && <span className="verdict__where">{where}</span>}
-      </button>
-      {!isHere && <DocumentDrawer />}
-    </li>
-  )
+/** The form of an option or a photograph, over this one. It stays when its reason goes, until somebody closes it. */
+function FormInDrawer({ place: { list, id } }: Readonly<{ place: Place }>) {
+  const [DocumentDrawer, , { openDrawer }] = useDocumentDrawer({ collectionSlug: list, id })
+  const open = useEffectEvent(openDrawer)
+  useEffect(() => open(), [])
+  return <DocumentDrawer />
 }
-
-const Reasons = ({ reasons }: Readonly<{ reasons: readonly Named[] }>) => (
-  <ul className="verdict__reasons">
-    {reasons.map((reason) => (
-      <ReasonButton
-        key={`${reason.at.list} ${reason.at.id} ${reason.at.path} ${reason.says}`}
-        reason={reason}
-      />
-    ))}
-  </ul>
-)
 
 /** What an option's own form lists: the option's reasons. Its product's form lists the others. */
 function ofThisOption(told: Told, id: number) {
   const isOwn = ({ at }: Named) => at.list === "variants" && at.id === id
-  const others = told.needs.filter((reason) => !isOwn(reason)).length
-  return { needs: told.needs.filter(isOwn), notes: told.notes.filter(isOwn), others }
+  // Its own form needs neither its name nor the way to itself.
+  const own = (reasons: readonly Named[]) =>
+    reasons.filter(isOwn).map((reason) => ({ ...reason, of: null, where: "" }))
+  const needs = own(told.needs)
+  return { needs, notes: own(told.notes), others: told.needs.length - needs.length }
 }
 
 /**
@@ -156,53 +133,65 @@ export function VerdictPanel() {
   const named = Number(isOption ? ofOption : id)
   const product = Number.isInteger(named) && named > 0 ? named : null
   const { told, before, askAgain } = useTold(product)
-  const shown = told ?? before
-  if (product === null || (!shown && told === undefined)) return null
+  const [drawer, setDrawer] = useState<Readonly<{ place: Place; count: number }> | null>(null)
+  const open = (place: Place) => {
+    openField(place)
+    if (place.list !== collectionSlug || place.id !== Number(id))
+      setDrawer((last) => ({ place, count: (last?.count ?? 0) + 1 }))
+  }
+  // The list stays in its place, paler, while the store is asked again. What shoppers see isn't said until it answers.
+  const listed = told ?? before
+  if (product === null) return null
+  const toField: ComponentProps<typeof Reasons>["toField"] = ({ at }, words) => (
+    <button type="button" onClick={() => open(at)}>
+      {words}
+    </button>
+  )
   const { needs, notes, others } =
-    shown && isOption
-      ? ofThisOption(shown, Number(id))
-      : { needs: shown?.needs ?? [], notes: shown?.notes ?? [], others: 0 }
+    listed && isOption
+      ? ofThisOption(listed, Number(id))
+      : { needs: listed?.needs ?? [], notes: listed?.notes ?? [], others: 0 }
 
   return (
-    <section
-      className={`verdict ${told === undefined ? "verdict--asking" : ""}`}
-      aria-busy={told === undefined}
-      aria-label="What shoppers see"
-    >
-      {told === null ? (
-        <div role="status">
+    <section className="verdict" aria-busy={told === undefined} aria-label="What shoppers see">
+      {told === undefined && <p className="verdict__asking">Asking the store what shoppers see…</p>}
+      <div role="status">
+        {told === null && (
           <p className="verdict__heading">The store didn’t say what shoppers see</p>
-          <button type="button" className="verdict__again" onClick={askAgain}>
-            Ask again
-          </button>
-        </div>
-      ) : (
-        shown && (
+        )}
+        {told && (
           <>
-            <div role="status">
-              <p
-                className={`verdict__heading verdict__heading--${shown.isShown ? "shown" : "hidden"}`}
-              >
-                {shown.heading}
-              </p>
-              {shown.more && !isOption && <p>{shown.more}</p>}
-            </div>
-            {needs.length > 0 && <Reasons reasons={needs} />}
-            {others > 0 && (
-              <p>
-                {others === 1 ? "One thing more is" : `${others} things more are`} needed, which the
-                product’s own form lists.
-              </p>
-            )}
-            {notes.length > 0 && (
-              <>
-                <p className="verdict__notes">Worth a look, though it hides nothing:</p>
-                <Reasons reasons={notes} />
-              </>
-            )}
+            <p
+              className={`verdict__heading verdict__heading--${told.isShown ? "shown" : "hidden"}`}
+            >
+              {told.heading}
+            </p>
+            {told.more && !isOption && <p>{told.more}</p>}
           </>
-        )
+        )}
+      </div>
+      {told === null ? (
+        <button type="button" className="verdict__again" onClick={askAgain}>
+          Ask again
+        </button>
+      ) : (
+        <>
+          {needs.length > 0 && <Reasons reasons={needs} toField={toField} />}
+          {others > 0 && (
+            <p>
+              {others === 1 ? "One thing more is" : `${others} things more are`} needed, which the
+              product’s own form lists.
+            </p>
+          )}
+          {notes.length > 0 && (
+            <>
+              <p className="verdict__notes">Worth a look, though it hides nothing:</p>
+              <Reasons reasons={notes} toField={toField} />
+            </>
+          )}
+        </>
       )}
+      {drawer && <FormInDrawer key={drawer.count} place={drawer.place} />}
     </section>
   )
 }

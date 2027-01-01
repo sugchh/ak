@@ -41,6 +41,7 @@ beforeAll(async () => {
   const large = await payload.create({
     collection: "variantOptions",
     data: { label: "Large", value: "large", variantType: size.id },
+    context,
   })
   // Whole, so that nothing but their state keeps them from shoppers.
   const lists = await listsFor(payload)

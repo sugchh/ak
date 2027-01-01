@@ -3,11 +3,10 @@ import { notFound } from "next/navigation"
 import type { AdminViewServerProps } from "payload"
 
 import { checkRole } from "@/access/utilities"
+import { Reasons } from "@/components/admin/reasons"
 import { namesIn } from "@/lib/data/told"
 import { verdictsNow } from "@/lib/data/verdicts"
 import { fieldAddress } from "@/lib/field-address"
-
-import "./verdict.css"
 
 /**
  * Every published product that shoppers can't see, each with what it still needs, and a link that opens the field in
@@ -46,19 +45,10 @@ export async function HiddenProducts({ initPageResult: { req } }: AdminViewServe
             <h2>
               <Link href={`${list}/${id}`}>{title}</Link>
             </h2>
-            <ul className="verdict__reasons">
-              {(hidden.get(id)?.needs ?? []).map(name).map(({ of, label, where, says, at }) => (
-                <li key={`${at.list} ${at.id} ${at.path} ${says}`}>
-                  <Link href={fieldAddress(admin, at)}>
-                    <span>
-                      {of && `${of}, `}
-                      <strong>{label}</strong>: {says}
-                    </span>
-                    {where && <span className="verdict__where">{where}</span>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Reasons
+              reasons={(hidden.get(id)?.needs ?? []).map(name)}
+              toField={({ at }, words) => <Link href={fieldAddress(admin, at)}>{words}</Link>}
+            />
           </li>
         ))}
       </ul>
