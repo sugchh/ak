@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import type { Product, Variant } from "@/payload-types"
 
-import { factsOf, netQuantity, offerOf, provenanceOf, stockLine } from "./product"
+import { factsOf, netQuantity, offerOf, provenanceOf, shownPhotographs, stockLine } from "./product"
+import { photo } from "./verdict.fixtures"
 
 // The words that a product's page says of it. Those of the diary are the drawing's own (SoldPieceLaptop).
 
@@ -178,4 +179,14 @@ describe("what a shopper can buy of a product", () => {
     for (const priceInINR of [0, null, -100, 149999.9])
       expect(offerOf({ ...own, priceInINR }).price, String(priceInINR)).toBeNull()
   })
+})
+
+// CAT-9
+it("a photograph shows while it has its words, in its place among the others", () => {
+  const photographs = [photo(1, "The front"), photo(2, " "), 3, photo(4, "The back")].map(
+    (image) => ({ image })
+  )
+  const numbers = shownPhotographs({ photographs }).map(({ image }) => image.id)
+  expect(numbers).toEqual([1, 4])
+  expect(shownPhotographs({ photographs: null })).toEqual([])
 })

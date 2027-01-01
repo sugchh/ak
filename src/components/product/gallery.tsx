@@ -1,5 +1,6 @@
-import { isPhotograph, PagePhotograph } from "@/components/information/page-photograph"
+import { PagePhotograph } from "@/components/information/page-photograph"
 import { GalleryTrack } from "@/components/product/gallery-track"
+import { shownPhotographs } from "@/lib/product"
 import type { Product } from "@/payload-types"
 
 type Shows = NonNullable<NonNullable<Product["photographs"]>[number]["shows"]>
@@ -22,10 +23,11 @@ const SIZES =
 
 /**
  * A product's photographs in the store owner's order, each cropped to 4 by 5 in the same place, whatever their number.
- * The first is fetched before anything else on the page. A product without one has its khadi well.
+ * The first is fetched before anything else on the page. One without its words is left out (CAT-9), and a product
+ * without any, which only the admin panel's preview shows, has its khadi well.
  */
-export function Gallery({ photographs }: Readonly<{ photographs: Product["photographs"] }>) {
-  const shown = (photographs ?? []).filter(({ image }) => isPhotograph(image))
+export function Gallery({ product }: Readonly<{ product: Product }>) {
+  const shown = shownPhotographs(product)
   if (shown.length === 0) return <div className="aspect-piece rounded-md bg-khadi lg:rounded-lg" />
   return (
     <GalleryTrack
