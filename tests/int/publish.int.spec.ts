@@ -7,7 +7,7 @@ import { photograph } from "../stack/photograph.mjs"
 import { lettersOf, listsFor, productCalled } from "../stack/product"
 import { line, linkWith, richText } from "../stack/rich-text"
 import { call } from "./call"
-import { openStore } from "./owner"
+import { openStore, type Store } from "./owner"
 
 // What a page and a craft need before they are published (CAT-67), and the versions of them that can be brought back
 // (CAT-61), by Payload's own API, as the admin panel's Publish asks it.
@@ -15,7 +15,7 @@ import { openStore } from "./owner"
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 
 let payload: Payload
-let owner: Awaited<ReturnType<typeof openStore>>
+let owner: Store
 /** A photograph that says what it shows, and one that says nothing. */
 let named: number
 let nameless: number

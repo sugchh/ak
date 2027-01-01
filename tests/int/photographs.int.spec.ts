@@ -1,8 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 
-import config from "@payload-config"
-import { getPayload, type Payload } from "payload"
 import sharp from "sharp"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
@@ -11,6 +9,7 @@ import type { Media } from "@/payload-types"
 
 import { discAt, enormousPng, fromPhone, isobmff, picture } from "../stack/uploads"
 import { call } from "./call"
+import { openStore } from "./owner"
 import { upload } from "./upload"
 
 // What becomes of a photograph that the store owner adds (step 2, CAT-36 to CAT-38 and CAT-56 to CAT-58): sent to
@@ -19,17 +18,13 @@ import { upload } from "./upload"
 // No page is drawn here, so there is none to draw again.
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 
-let payload: Payload
 /** The store owner's session. */
 let token: string
 
 beforeAll(async () => {
-  payload = await getPayload({ config })
-  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-  await payload.create({ collection: "users", data: owner })
+  token = (await openStore()).token
   // It comes with the first photograph, and some cases look before that.
   mkdirSync(process.env.MEDIA_DIR!, { recursive: true })
-  token = (await call(POST, "users/login", { body: owner })).body.token
 })
 
 const TYPES = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" } as const

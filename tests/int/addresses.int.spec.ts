@@ -6,7 +6,7 @@ import { addressNow } from "@/lib/data/old-addresses"
 
 import { listsFor, productCalled } from "../stack/product"
 import { call } from "./call"
-import { openStore } from "./owner"
+import { openStore, type Store } from "./owner"
 
 // CAT-23: the address that a product was published at leads to it for good. The page that redirects is
 // tests/e2e/frontend.e2e.spec.ts.
@@ -14,7 +14,7 @@ import { openStore } from "./owner"
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 
 let payload: Payload
-let owner: Awaited<ReturnType<typeof openStore>>
+let owner: Store
 /** What a shopper has to see of each product here, or they would find none of them. */
 let lists: Awaited<ReturnType<typeof listsFor>>
 const whole = (title: string) => productCalled(title, lists)

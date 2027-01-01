@@ -1,14 +1,13 @@
 import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 
-import config from "@payload-config"
-import { getPayload } from "payload"
 import { expect, it } from "vitest"
 
-import { GET, POST } from "@/app/(payload)/api/[...slug]/route"
+import { GET } from "@/app/(payload)/api/[...slug]/route"
 
 import { slowJpeg } from "../stack/uploads"
 import { call } from "./call"
+import { openStore } from "./owner"
 import { upload } from "./upload"
 
 /** The processes that this one started for a photograph and that still run. */
@@ -22,10 +21,7 @@ it(
     timeout: 90_000,
   },
   async () => {
-    const payload = await getPayload({ config })
-    const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-    await payload.create({ collection: "users", data: owner })
-    const { token } = (await call(POST, "users/login", { body: owner })).body
+    const { token } = await openStore()
     const bytes = slowJpeg()
 
     const start = performance.now()

@@ -2,18 +2,18 @@ import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
 import { promisify } from "node:util"
 
-import config from "@payload-config"
-import { getPayload, type Payload } from "payload"
+import type { Payload } from "payload"
 import sharp from "sharp"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
-import { DELETE, GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
+import { DELETE, GET, PATCH } from "@/app/(payload)/api/[...slug]/route"
 import type { Media } from "@/payload-types"
 import { addCatalogue } from "@/seed/add-catalogue"
 
 import { STORE } from "../stack/settings.mjs"
 import { discAt, fromPhone } from "../stack/uploads"
 import { call } from "./call"
+import { openStore } from "./owner"
 import { upload } from "./upload"
 
 // The store with the development bucket's settings (CAT-37): Payload's own storage package and Amazon's client, as they
@@ -31,10 +31,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 let payload: Payload
 let token: string
 beforeAll(async () => {
-  payload = await getPayload({ config })
-  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-  await payload.create({ collection: "users", data: owner })
-  token = (await call(POST, "users/login", { body: owner })).body.token
+  ;({ payload, token } = await openStore())
 })
 
 /** What the bucket holds, by S3's own list. */

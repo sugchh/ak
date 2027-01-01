@@ -1,11 +1,11 @@
-import config from "@payload-config"
-import { getPayload, type Payload } from "payload"
+import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
 import { listsFor, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
+import { openStore } from "./owner"
 
 // What the store offers for a product before it is saved: the next SKU of its craft and its item type (CAT-19), and an
 // address that nothing else has (CAT-24), as the form asks for them. And the address that a save without one gets.
@@ -19,10 +19,7 @@ let token: string
 let kantha: { craft: number; itemType: number }
 
 beforeAll(async () => {
-  payload = await getPayload({ config })
-  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-  await payload.create({ collection: "users", data: owner })
-  token = (await call(POST, "users/login", { body: owner })).body.token
+  ;({ payload, token } = await openStore())
   await listsFor(payload)
   kantha = await chosenFrom("Kantha", "KANTHA", "Saree", "SAR")
 })

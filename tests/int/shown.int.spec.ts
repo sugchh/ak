@@ -1,5 +1,4 @@
-import config from "@payload-config"
-import { getPayload, type Payload } from "payload"
+import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
@@ -9,6 +8,7 @@ import { readProduct } from "@/lib/data/products"
 import { photograph } from "../stack/photograph.mjs"
 import { lettersOf, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
+import { openStore } from "./owner"
 
 // Whether shoppers see a product, as a page, a link of the frame and Payload's own API each read it (CAT-7), and that
 // none of them reads an older state (CAT-11): most of what decides it changes without a save of the product.
@@ -23,10 +23,7 @@ let token: string
 let made = 0
 
 beforeAll(async () => {
-  payload = await getPayload({ config })
-  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-  await payload.create({ collection: "users", data: owner })
-  token = (await call(POST, "users/login", { body: owner })).body.token
+  ;({ payload, token } = await openStore())
 })
 
 const fileOf = async (name: string) => {

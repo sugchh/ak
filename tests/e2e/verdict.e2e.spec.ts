@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto"
-
 import type { Locator } from "@playwright/test"
 
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
+import { saved, word } from "./panel"
 
 // What the admin panel tells the store owner of a product: whether shoppers see it, what it still needs, and where
 // that is filled in (CAT-8 to CAT-14). tests/int/told.int.spec.ts has its words, and each case here makes its own
@@ -11,18 +10,18 @@ import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
 
 test.beforeEach(({ page, admin }) => signIn(page, admin))
 
-/** Saves a document as the store owner, and gives its number. */
-async function save(page: Page, list: string, data: object): Promise<number> {
-  const saved = await page.request.post(`/api/${list}`, { data })
-  await expect(saved).toBeOK()
-  return (await saved.json()).doc.id
-}
 /** A product of a name of its own, published, with all that a shopper has to see unless the case says otherwise. */
 async function product(page: Page, more: object = {}) {
-  const title = `Verdict ${randomUUID().slice(0, 8)}`
+  const title = `Verdict ${word()}`
   const slug = title.toLowerCase().replace(" ", "-")
   const diary = await diaryOf(page.request)
-  const id = await save(page, "products", { ...diary, title, slug, ...more, _status: "published" })
+  const { id } = await saved(page, "products", {
+    ...diary,
+    title,
+    slug,
+    ...more,
+    _status: "published",
+  })
   return { id, title, form: `/admin/collections/products/${id}`, address: `/products/${slug}` }
 }
 const panelOf = (page: Page) => page.getByRole("region", { name: "What shoppers see" })
@@ -35,8 +34,8 @@ const publish = (page: Page) => page.getByRole("button", { name: "Publish change
 test("a product says what it still needs, and a press on each opens its field, whichever tab it is in", async ({
   page,
 }) => {
-  const title = `Bare ${randomUUID().slice(0, 8)}`
-  const id = await save(page, "products", { title, _status: "published" })
+  const title = `Bare ${word()}`
+  const { id } = await saved(page, "products", { title, _status: "published" })
   await page.goto(`/admin/collections/products/${id}`)
   const panel = panelOf(page)
   await expect(panel.getByText("Shoppers can’t see this product")).toBeVisible()
@@ -120,7 +119,7 @@ test("a save says whether the product is on sale, and the panel never says what 
   // Something else changes it meanwhile, as an order or another tab does, and somebody comes back to this one.
   const id = form.split("/").at(-1)
   const data = { parcel: { grams: 0, length: 26, width: 20, height: 5 } }
-  await expect(await page.request.patch(`/api/products/${id}`, { data })).toBeOK()
+  await saved(page, `products/${id}`, data)
   const { promise: isHeld, resolve: answer } = Promise.withResolvers<void>()
   await page.route("**/verdict", async (route) => {
     await isHeld
@@ -148,19 +147,23 @@ test("a save says whether the product is on sale, and the panel never says what 
 test("an option is named by its value, and mended in the drawer that a press opens", async ({
   page,
 }) => {
-  const name = `colour-${randomUUID().slice(0, 8)}`
-  const colour = await save(page, "variantTypes", { name, label: "Colour" })
+  const name = `colour-${word()}`
+  const { id: colour } = await saved(page, "variantTypes", { name, label: "Colour" })
   const { id, form } = await product(page, { enableVariants: true, variantTypes: [colour] })
   const options: number[] = []
   for (const label of ["Crimson", "Indigo"]) {
-    const value = await save(page, "variantOptions", { label, value: label, variantType: colour })
+    const { id: value } = await saved(page, "variantOptions", {
+      label,
+      value: label,
+      variantType: colour,
+    })
     const sold = {
       inventory: 2,
       priceInINR: label === "Crimson" ? 0 : 50000,
       sku: await ownSku(page.request),
     }
     const data = { product: id, options: [value], ...sold, _status: "published" }
-    options.push(await save(page, "variants", data))
+    options.push((await saved(page, "variants", data)).id)
   }
   await page.goto(form)
   const panel = panelOf(page).first()
@@ -192,7 +195,7 @@ test("a photograph without its words is named by its number and its file, and hi
   page,
 }) => {
   const { photographs } = await diaryOf(page.request)
-  const name = `wordless-${randomUUID().slice(0, 8)}.webp`
+  const name = `wordless-${word()}.webp`
   const file = { name, mimeType: "image/webp", buffer: await photograph(60) }
   const multipart = { file, _payload: "{}" }
   const { doc } = await (await page.request.post("/api/media", { multipart })).json()

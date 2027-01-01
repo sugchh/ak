@@ -20,10 +20,10 @@ const DOT =
   "-m-2.5 flex h-11 touch-manipulation items-center justify-center rounded-pill [--halo:none] [clip-path:inset(0_0.625rem)] first:[clip-path:inset(0_0.625rem_0_0)] last:[clip-path:inset(0_0_0_0.625rem)] focus-visible:[clip-path:none] focus-visible:-outline-offset-10"
 
 /**
- * The gallery's island, over the row of a product's photographs: a dot for each under it on a phone, a row of thumbnails under it
- * from 640 px, and a column of them at its left from 1,024 px. The browser scrolls and snaps the row under a swipe or
- * the arrow keys, with or without this script. The photographs come drawn from the server, so the island holds no
- * image code. Ticket #16 brings the captions and the full-screen photograph.
+ * The gallery's island, over the row of a product's photographs: a dot for each under it on a phone, a row of
+ * thumbnails under it from 640 px, and a column of them at its left from 1,024 px. The browser scrolls and snaps the
+ * row under a swipe or the arrow keys, with or without this script. The photographs come drawn from the server, so the
+ * island holds no image code. Ticket #16 brings the captions and the full-screen photograph.
  */
 export function GalleryTrack({
   names,

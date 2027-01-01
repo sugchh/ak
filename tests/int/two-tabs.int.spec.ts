@@ -1,11 +1,11 @@
-import config from "@payload-config"
-import { getPayload, type Payload } from "payload"
+import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
 import { lettersOf, productCalled } from "../stack/product"
 import { call } from "./call"
+import { openStore } from "./owner"
 
 // CAT-22 and CAT-50: a save from a form that was opened before someone else's save is refused. The admin panel says
 // with each save which state its form was opened on (src/lib/opened-at.ts), as these cases do by hand.
@@ -17,10 +17,7 @@ let payload: Payload
 let token: string
 
 beforeAll(async () => {
-  payload = await getPayload({ config })
-  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-  await payload.create({ collection: "users", data: owner })
-  token = (await call(POST, "users/login", { body: owner })).body.token
+  ;({ payload, token } = await openStore())
 })
 
 /** One document or setting, as two tabs of the admin panel have it open. */

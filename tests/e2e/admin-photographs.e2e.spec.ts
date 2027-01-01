@@ -1,11 +1,9 @@
-import { randomUUID } from "node:crypto"
-
 import sharp from "sharp"
 
 import { login } from "../helpers/login"
 import { discAt, picture } from "../stack/uploads"
 import { diaryOf, expect, test, type Page } from "./fixtures"
-import { notice, openForm } from "./panel"
+import { notice, openForm, saved, word } from "./panel"
 
 // How the store owner looks after photographs in the admin panel (step 2, CAT-25, CAT-26, CAT-36, CAT-56 and CAT-58).
 // Each case has photographs and products of its own, so that none changes what another reads.
@@ -14,7 +12,7 @@ test.beforeEach(async ({ page, admin }) => {
   await login({ page, user: admin })
 })
 
-const nameOf = (words: string) => `${words}-${randomUUID().slice(0, 8)}`
+const nameOf = (words: string) => `${words}-${word()}`
 async function add(page: Page, name: string, buffer: Buffer, alt = name) {
   const file = { name: `${name}.webp`, mimeType: "image/webp", buffer }
   const added = await page.request.post("/api/media", {
@@ -25,10 +23,7 @@ async function add(page: Page, name: string, buffer: Buffer, alt = name) {
 }
 async function product(page: Page, title: string, photographs: object[]) {
   const diary = await diaryOf(page.request)
-  const data = { ...diary, title, slug: title.toLowerCase(), photographs }
-  const made = await page.request.post("/api/products", { data })
-  await expect(made).toBeOK()
-  return (await made.json()).doc as { id: number; slug: string }
+  return saved(page, "products", { ...diary, title, slug: title.toLowerCase(), photographs })
 }
 const hasLoaded = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
 
@@ -60,12 +55,12 @@ test("moving a photograph on a product's form moves it in the shop, and the form
   // Payload gives the button no name.
   await page.locator("#photographs-row-2 .array-actions__button").click()
   await page.getByRole("button", { name: "Move Up" }).click()
-  const saved = page.waitForResponse(
+  const answer = page.waitForResponse(
     (answer) =>
       answer.url().includes(`/api/products/${id}`) && answer.request().method() === "PATCH"
   )
   await page.locator("#action-save").click()
-  expect((await saved).status()).toBe(200)
+  expect((await answer).status()).toBe(200)
   expect(await shown()).toEqual(["The front", "The back", "The side"])
 })
 
@@ -167,11 +162,11 @@ test("the store owner marks the point that stays in view, and the small copy is 
   // After the two numbers of the crop, which have no name for a test to find them by either.
   await page.getByRole("spinbutton").nth(2).fill("90")
   await page.getByRole("button", { name: "Apply Changes" }).click()
-  const saved = page.waitForResponse(
+  const answer = page.waitForResponse(
     (answer) => answer.url().includes(`/api/media/${id}`) && answer.request().method() === "PATCH"
   )
   await page.locator("#action-save").click()
-  expect((await saved).status()).toBe(200)
+  expect((await answer).status()).toBe(200)
   const { focalX, sizes } = await (await page.request.get(`/api/media/${id}`)).json()
   expect(focalX).toBe(90)
   const copy = await (await page.request.get(sizes.small.url)).body()

@@ -1,5 +1,4 @@
-import config from "@payload-config"
-import { getPayload, type Payload } from "payload"
+import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
@@ -7,6 +6,7 @@ import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 import { photograph } from "../stack/photograph.mjs"
 import { productCalled } from "../stack/product"
 import { call } from "./call"
+import { openStore, type Store } from "./owner"
 
 // What a product, a craft and an item type hold (step 2, CAT-1 to CAT-6 and CAT-51), saved and read by
 // Payload's own API, as the admin panel's forms save them and as anyone may read them.
@@ -18,23 +18,12 @@ const context = { disableRevalidate: true }
 let payload: Payload
 /** The store owner's session. */
 let token: string
+let save: Store["save"]
+let wrong: Store["wrong"]
 
 type Body = Record<string, unknown>
-const post = (list: string, body: Body) => call(POST, list, { body, token })
-/** Saves a document as the store owner, and gives it as it was kept. */
-async function save(list: string, body: Body) {
-  const { status, body: answer } = await post(list, body)
-  expect(answer.errors, list).toBeUndefined()
-  expect(status).toBe(201)
-  return answer.doc as Body & { id: number; slug: string }
-}
-/** What the form says beside the fields that it refuses, by the field. */
-async function refused(list: string, body: Body): Promise<Record<string, string>> {
-  const { status, body: answer } = await post(list, body)
-  expect(status).toBe(400)
-  const errors: { path: string; message: string }[] = answer.errors[0].data.errors
-  return Object.fromEntries(errors.map(({ path, message }) => [path, message]))
-}
+/** What the form of a new document says beside the fields that it refuses, by the field. */
+const refused = (list: string, body: Body) => wrong(POST, list, body)
 /** What a stranger reads at an address of the API. */
 const seen = async (route: string) => (await call(GET, route)).body
 
@@ -48,10 +37,7 @@ const KANTHA = {
 const DIARY = { title: "Diary", plural: "diaries", skuCode: "DIA" }
 
 beforeAll(async () => {
-  payload = await getPayload({ config })
-  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-  await payload.create({ collection: "users", data: owner })
-  token = (await call(POST, "users/login", { body: owner })).body.token
+  ;({ payload, token, save, wrong } = await openStore())
 })
 
 const mediaOf = async (alt: string) => {

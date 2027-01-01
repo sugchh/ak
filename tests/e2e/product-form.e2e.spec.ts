@@ -1,29 +1,18 @@
-import { randomUUID } from "node:crypto"
-
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
-import { openForm, ownCode, saved, success } from "./panel"
+import { choose, openForm, ownCode, saved, success, title, word } from "./panel"
 
 // How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
 // CAT-27, CAT-28, CAT-52 and CAT-53). Each case has products of its own.
 
 test.beforeEach(({ page, admin }) => signIn(page, admin))
 
-const word = () => randomUUID().slice(0, 8)
-const title = (page: Page) => page.locator("input#field-title")
 const sku = (page: Page) => page.locator("input#field-sku")
 const address = (page: Page) => page.locator("input#field-slug")
 const publish = (page: Page) => page.locator("#action-save").click()
 const tab = (page: Page, name: string) =>
   page.locator(".tabs-field__tab-button").filter({ hasText: name }).first().click()
 
-/** Chooses a document in a field of the form, by its name. */
-async function choose(page: Page, field: string, name: string) {
-  const select = page.locator(`#field-${field}`)
-  await select.locator("input").first().fill(name)
-  await select.locator(".rs__option").getByText(name, { exact: true }).click()
-  await expect(select).toContainText(name)
-}
 /** A craft and an item type that no other case has products of. */
 async function lists(page: Page) {
   const name = word()

@@ -1,5 +1,4 @@
-import config from "@payload-config"
-import { getPayload, type Payload } from "payload"
+import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
@@ -7,6 +6,7 @@ import type { Named, Told } from "@/lib/told"
 
 import { listsFor, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
+import { openStore } from "./owner"
 
 // What the admin panel tells the store owner of a product: the message of each save, and what the form's panel asks
 // for (CAT-10 to CAT-12 and CAT-14), by the requests that the panel sends.
@@ -20,10 +20,7 @@ let lists: Awaited<ReturnType<typeof listsFor>>
 let photographs: { image: number }[]
 
 beforeAll(async () => {
-  payload = await getPayload({ config })
-  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
-  await payload.create({ collection: "users", data: owner })
-  token = (await call(POST, "users/login", { body: owner })).body.token
+  ;({ payload, token } = await openStore())
   lists = await listsFor(payload)
   photographs = lists.photographs
 })

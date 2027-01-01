@@ -1,7 +1,5 @@
-import { randomUUID } from "node:crypto"
-
 import { expect, signIn, test, type Page } from "./fixtures"
-import { notice, openForm, saved, success } from "./panel"
+import { notice, openForm, saved, success, title, word } from "./panel"
 
 // The question before a form of the admin panel is left with something unsaved (CAT-21), by each way out of it. Each
 // case has documents of its own.
@@ -9,12 +7,10 @@ import { notice, openForm, saved, success } from "./panel"
 test.beforeEach(({ page, admin }) => signIn(page, admin))
 
 type Owner = Readonly<{ email: string; password: string }>
-const word = () => randomUUID().slice(0, 8)
 const question = (page: Page) =>
   page.getByRole("dialog").filter({ hasText: "Your changes have not been saved" })
 const stay = (page: Page) => question(page).getByRole("button", { name: "Stay on this page" })
 const leave = (page: Page) => question(page).getByRole("button", { name: "Leave anyway" })
-const title = (page: Page) => page.locator("input#field-title")
 /** Payload shows a page at Back as it was left, and reads it again, which takes what is typed in the first moment. */
 const isReadAgain = (page: Page) => page.waitForLoadState("networkidle")
 /** A step in the tab's history, as its button takes it. Playwright's own waits for a page that may not come. */

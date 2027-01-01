@@ -8,7 +8,7 @@ import { forSaleBy } from "@/lib/data/for-sale"
 
 import { lettersOf, listsFor, productCalled } from "../stack/product"
 import { call } from "./call"
-import { openStore } from "./owner"
+import { openStore, type Store } from "./owner"
 
 // The lists of crafts, item types and products, as the store owner looks after them (step 2, CAT-29 to
 // CAT-32), by Payload's own API, which the admin panel calls.
@@ -17,7 +17,7 @@ const redraw = vi.hoisted(() => vi.fn<(path: string, type?: string) => void>())
 vi.mock("next/cache", () => ({ revalidatePath: redraw }))
 
 let payload: Payload
-let owner: Awaited<ReturnType<typeof openStore>>
+let owner: Store
 /** What a shopper has to see of a product beside its own facts. */
 let lists: Awaited<ReturnType<typeof listsFor>>
 

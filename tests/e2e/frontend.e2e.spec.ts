@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto"
-
 import { login } from "../helpers/login"
 import { expect, factsOfDiary, ownSku, signIn, test, type Page } from "./fixtures"
+import { choose, word } from "./panel"
 
 // What shoppers and the store owner do. Each step of docs/spec that builds a page brings its journeys.
 
@@ -122,21 +121,13 @@ test.describe("Admins", () => {
     await expect(page).toHaveURL(/\/products\/\d+$/)
   }
 
-  /** Chooses a document in a field of the form, by its name. */
-  async function choose(page: Page, field: string, name: string) {
-    const select = page.locator(`#field-${field}`)
-    await select.locator("input").first().fill(name)
-    await select.getByText(name, { exact: true }).click()
-    await expect(select.locator(".relationship--single-value")).toContainText(name)
-  }
-
   // The whole way of ticket #7: a product is made in the admin panel, and a shopper opens its page (CAT-1, CAT-4).
   test("a product made in the admin panel opens for a shopper once it is published, at the price that was typed", async ({
     page,
     browser,
   }) => {
     test.setTimeout(120_000)
-    const title = `Indigo Runner ${randomUUID().slice(0, 8)}`
+    const title = `Indigo Runner ${word()}`
     const address = `/products/${title.toLowerCase().replaceAll(" ", "-")}`
     await page.goto("/admin/collections/products/create")
     await page.locator("input#field-title").fill(title)

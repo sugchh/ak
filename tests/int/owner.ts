@@ -9,6 +9,7 @@ import { call } from "./call"
 type Body = Record<string, unknown>
 type Refused = Readonly<{ status: number; says: string; fields: Record<string, string> }>
 
+export type Store = Awaited<ReturnType<typeof openStore>>
 /** Who runs the store, as the admin panel signs them in: their first account makes the store theirs. */
 export async function openStore(email = "owner@artisankatha.test") {
   const payload: Payload = await getPayload({ config })
@@ -43,5 +44,11 @@ export async function signUp(payload: Payload, { email, name }: { email: string;
     const fields = Object.fromEntries(errors.map(({ path, message }) => [path, message]))
     return { status, says: error.message, fields }
   }
-  return { id, token, save, refused }
+  /** What a form says beside each field that it refuses, by the field. */
+  const wrong = async (handler: typeof POST, route: string, body: Body) => {
+    const { status, fields } = await refused(handler, route, body)
+    expect(status, route).toBe(400)
+    return fields
+  }
+  return { id, token, save, refused, wrong }
 }

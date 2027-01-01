@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto"
+
+import { lettersOf } from "../stack/product"
 import { expect, test, type Page } from "./fixtures"
 
 type Kept = { id: number; slug: string; updatedAt: string } & Record<string, unknown>
@@ -22,6 +25,20 @@ export async function openForm(page: Page, address: string) {
   await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
 }
 
+/** Eight letters and digits that no other case has, for a name or an address. */
+export const word = () => randomUUID().slice(0, 8)
+
+/** The field for the title, in the form that is open. */
+export const title = (page: Page) => page.locator("input#field-title")
+
+/** Chooses a document in a field of the form, by its name. */
+export async function choose(page: Page, field: string, name: string) {
+  const select = page.locator(`#field-${field}`)
+  await select.locator("input").first().fill(name)
+  await select.locator(".rs__option").getByText(name, { exact: true }).click()
+  await expect(select).toContainText(name)
+}
+
 /** What the admin panel says in a message of its own, over the page. */
 export const notice = (page: Page, words: string | RegExp) =>
   page.locator("[data-sonner-toast]").filter({ hasText: words }).first()
@@ -38,7 +55,5 @@ export function ownCode(): string {
   const { config, parallelIndex } = test.info()
   const now = Math.floor(Date.now() / 500) * config.workers + parallelIndex
   last = now > last ? now : last + config.workers
-  return [676, 26, 1]
-    .map((place) => String.fromCharCode(65 + (Math.floor(last / place) % 26)))
-    .join("")
+  return lettersOf(last)
 }

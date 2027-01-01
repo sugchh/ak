@@ -1,13 +1,10 @@
-import { randomUUID } from "node:crypto"
-
 import { diaryOf, expect, type Page, signIn, test } from "./fixtures"
-import { notice, openForm, ownCode, saved, success } from "./panel"
+import { notice, openForm, ownCode, saved, success, title, word } from "./panel"
 
 // How the store owner looks after products, crafts, item types and pages in the admin panel, without breaking what
 // shoppers see (step 2, CAT-22 to CAT-33, CAT-49 and CAT-67). Each case has documents of its own. What changes About or a
 // setting is in admin.e2e.spec.ts.
 
-const word = () => randomUUID().slice(0, 8)
 /** A product of one's own, with all that a shopper has to see of it, unless the case says otherwise. */
 async function product(page: Page, title: string, more: object = {}) {
   const slug = title.toLowerCase().replaceAll(" ", "-")
@@ -15,7 +12,6 @@ async function product(page: Page, title: string, more: object = {}) {
   const own = { title, slug, priceInINR: 100000, inventory: 9, _status: "published" }
   return saved(page, "products", { ...diary, ...own, ...more })
 }
-const title = (page: Page) => page.locator("input#field-title")
 const publish = (page: Page) => page.locator("#action-save")
 
 test.beforeEach(async ({ page, admin }) => signIn(page, admin))
