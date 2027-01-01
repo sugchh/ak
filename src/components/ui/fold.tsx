@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { PlusIcon } from "@/components/icons/drawn"
 
 /**
- * A row that opens what stands under it (DESIGN.md, Accordion): a native disclosure, so it needs no script. Its words
+ * A row that opens what stands under it, as an accordion does: a native disclosure, so it needs no script. Its words
  * are in the page whether it is open or not, and its plus turns into a minus.
  */
 export function Fold({ title, children }: Readonly<{ title: string; children: ReactNode }>) {

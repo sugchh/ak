@@ -94,9 +94,8 @@ describe("each part of an address that a page reads", () => {
     }
   )
 
-  // The first page with one, such as a product's, makes this fail. Have it look for that page from then on, so that
-  // the cases above are known to run.
-  it("is none yet", () => {
-    expect(read.map((parts) => parts.join("/"))).toEqual([])
+  // So that the cases above are known to run.
+  it("is a product's name, among others", () => {
+    expect(read.map((parts) => parts.join("/"))).toContain("products/[slug]")
   })
 })

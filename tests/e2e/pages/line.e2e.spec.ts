@@ -101,6 +101,27 @@ for (const [when, cut] of Object.entries(CUTS)) {
   })
 }
 
+// The page pressed for has other words than the one that stays.
+test("a link from a product to another page, pressed with the line cut, leaves the product's words as they are", async ({
+  page,
+}) => {
+  await loseAhead(page)
+  await page.goto("/products/sky-blue-floral-diary")
+  await waitForStillPage(page)
+  const shown = page.getByRole("main")
+  const before = await shown.innerText()
+  await page.context().setOffline(true)
+  await page.getByRole("contentinfo").getByRole("link", { name: "About the stall" }).click()
+  await expectSaid(page, OFFLINE)
+  await expect(page).toHaveURL("/products/sky-blue-floral-diary")
+  expect(await shown.innerText()).toBe(before)
+
+  await page.context().setOffline(false)
+  await again(page).click()
+  await expect(page).toHaveURL("/about")
+  await expect(shown.getByRole("heading", { level: 1 })).toHaveText("About the stall")
+})
+
 // FRM-65. A line can go quiet too, and nothing fails then.
 test("a page that doesn't come in ten seconds is given up, and one that comes later changes nothing", async ({
   page,

@@ -1,0 +1,294 @@
+import type { Locator } from "@playwright/test"
+
+import { expect, signIn, test, type Page } from "../fixtures"
+import { KEYS } from "../../stack/settings.mjs"
+import { heard, listen, storeFaultsOf, waitForStillPage } from "./checks"
+
+// A product's page as the drawings of a saree and of the sold diary have it, with the diary of the store's own sample
+// data. The numbers are the drawings' own (SareeLaptop, SoldPieceLaptop, SareePhone and SoldPiecePhone).
+const DIARY = "/products/sky-blue-floral-diary"
+const main = (page: Page) => page.getByRole("main")
+const open = async (page: Page) => {
+  await page.goto(DIARY)
+  await waitForStillPage(page)
+  await page.evaluate(() => document.fonts.ready)
+}
+const partsOf = (page: Page) => {
+  const photos = main(page).getByRole("region", { name: "Photos" })
+  return {
+    photos,
+    title: main(page).getByRole("heading", { level: 1 }),
+    price: main(page).getByText("₹750", { exact: true }).first(),
+    about: main(page).getByRole("region", { name: "About this piece" }),
+    seller: main(page).locator("details"),
+    /** The thumbnails that show at this width. */
+    thumbnails: main(page).getByRole("button", { name: /Photo \d of 3$/ }),
+  }
+}
+const box = async (part: Locator) => (await part.boundingBox())!
+
+const DRAWN = {
+  laptop: {
+    size: { width: 1440, height: 900 },
+    // The photograph beside its thumbnails, and the sheet of its words level with its top.
+    photo: { x: 150, width: 558, corner: "24px" },
+    sheet: { x: 732, width: 644, corner: "24px", padding: "32px" },
+    title: "39.9968px",
+    price: "23.9984px",
+    term: 168,
+  },
+  phone: {
+    size: { width: 390, height: 844 },
+    photo: { x: 20, width: 350, corner: "16px" },
+    sheet: { x: 20, width: 350, corner: "16px", padding: "16px" },
+    title: "30px",
+    price: "20px",
+    term: 104,
+  },
+} as const
+
+async function expectDrawn(page: Page, drawn: (typeof DRAWN)[keyof typeof DRAWN]) {
+  await page.setViewportSize(drawn.size)
+  await open(page)
+  const { photos, title, price, about } = partsOf(page)
+  const photo = photos.getByRole("img").first()
+  const at = await box(photo)
+  expect([at.x, at.width, at.height]).toEqual([
+    drawn.photo.x,
+    drawn.photo.width,
+    drawn.photo.width * 1.25,
+  ])
+  await expect(photo).toHaveCSS("border-radius", drawn.photo.corner)
+  await expect(title).toHaveCSS("font-size", drawn.title)
+  await expect(price).toHaveCSS("font-size", drawn.price)
+
+  const sheet = await box(about)
+  expect([sheet.x, sheet.width]).toEqual([drawn.sheet.x, drawn.sheet.width])
+  await expect(about).toHaveCSS("border-radius", drawn.sheet.corner)
+  await expect(about).toHaveCSS("padding-left", drawn.sheet.padding)
+  await expect(about).toHaveCSS("background-color", "rgb(255, 251, 244)")
+  expect((await box(about.getByRole("term").first())).width).toBe(drawn.term)
+  const words = await box(about.getByRole("definition").first())
+  expect(words.x).toBe(drawn.sheet.x + parseFloat(drawn.sheet.padding) + drawn.term + 16)
+}
+
+test("stands on a laptop as its drawings have it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has drawings of its own")
+  await expectDrawn(page, DRAWN.laptop)
+  // The words' first sheet starts level with the photograph.
+  const sheet = partsOf(page).title.locator("xpath=ancestor::div[contains(@class, 'bg-cotton')]")
+  expect((await box(sheet)).y).toBeCloseTo((await box(partsOf(page).photos)).y, 0)
+})
+
+test("stands on a phone as its drawings have it", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a laptop has drawings of its own")
+  await expectDrawn(page, DRAWN.phone)
+})
+
+// CAT-1 and CAT-4
+test("says what the store holds of a product, its price in rupees", async ({ page }) => {
+  await open(page)
+  await expect(page).toHaveTitle("Sky Blue Floral Diary | ArtisanKatha")
+  const { title, price, about, seller } = partsOf(page)
+  await expect(title).toHaveText("Sky Blue Floral Diary")
+  await expect(price).toBeVisible()
+  const shown = main(page)
+  await expect(shown.getByText("Kantha from Birbhum, West Bengal.")).toBeVisible()
+  await expect(shown.getByText("incl. GST")).toBeVisible()
+  await expect(shown.getByText("3 left in this batch")).toBeVisible()
+  await expect(about.getByText("A vivid sky-blue diary cover")).toBeVisible()
+  const terms = await about.getByRole("term").allTextContents()
+  expect(terms).toEqual(["Material", "Length", "Width", "What’s included", "Care"])
+  await expect(about.getByRole("definition").first()).toHaveText("Textile and paper")
+
+  const facts = seller.getByRole("definition")
+  await expect(facts.first()).toBeHidden()
+  await seller.getByText("Seller details").click()
+  await expect(facts).toHaveText([
+    "Diary",
+    "1\u00a0piece",
+    "₹750 inclusive of all taxes",
+    "India",
+    "KANTHA-DIA-001",
+  ])
+  await expect(facts.last()).toBeVisible()
+})
+
+// CAT-1: in the order that the store owner gave them.
+test("shows each photograph in the store owner's order, by a thumbnail or by the keyboard", async ({
+  page,
+  isMobile,
+}) => {
+  await listen(page)
+  await open(page)
+  const { photos, thumbnails } = partsOf(page)
+  const alts = await photos
+    .getByRole("img")
+    .evaluateAll((all) => all.map((each) => (each as HTMLImageElement).alt))
+  expect(alts.map((alt) => /standing closed|from the back|open, showing/.exec(alt)?.[0])).toEqual([
+    "standing closed",
+    "from the back",
+    "open, showing",
+  ])
+  /** Which photograph fills the row, from 0. */
+  const inView = () =>
+    photos.evaluate((row) => Math.round((row.scrollLeft / row.clientWidth) * 100) / 100)
+  expect(await inView()).toBe(0)
+
+  if (isMobile) {
+    await expect(thumbnails).toHaveCount(0)
+  } else {
+    await expect(thumbnails).toHaveCount(3)
+    await expect(thumbnails.first()).toHaveAttribute("aria-current", "true")
+    await main(page).getByRole("button", { name: "The reverse. Photo 2 of 3" }).click()
+    await expect.poll(inView).toBe(1)
+    await expect(thumbnails.nth(1)).toHaveAttribute("aria-current", "true")
+    await expect(main(page).locator("button[aria-current]:visible")).toHaveCount(1)
+    await expect.poll(() => heard(page)).toContain("Photo 2 of 3")
+  }
+  await photos.focus()
+  const before = await inView()
+  await page.keyboard.press("ArrowRight")
+  await expect.poll(inView).toBe(before + 1)
+  await expect.poll(() => heard(page)).toContain(`Photo ${before + 2} of 3`)
+})
+
+test("an address that names no product is a page not found", async ({ page }) => {
+  expect((await page.goto("/products/no-such-product"))?.status()).toBe(404)
+})
+
+// A page holds whatever the store owner fills in, and leaves out what isn't there yet.
+test("stands with a name alone, sold, made to order, and with three times as much as usual", async ({
+  page,
+  admin,
+  browser,
+  isMobile,
+}) => {
+  test.setTimeout(120_000)
+  const owner = await (await browser.newContext()).newPage()
+  await signIn(owner, admin)
+  const found = await owner.request.get(
+    "/api/products?where[slug][equals]=sky-blue-floral-diary&depth=0"
+  )
+  // Without the numbers of its rows, which are its own.
+  const [{ photographs, ...diary }] = JSON.parse(await found.text(), (key, value: unknown) =>
+    key === "id" ? undefined : value
+  ).docs
+  const words = "Keep the paper and cover dry, and remove loose dust gently with a soft dry brush. "
+  const each = <Thing>(count: number, thing: (at: number) => Thing) =>
+    Array.from({ length: count }, (_, at) => thing(at))
+  const image = photographs[0].image
+  const made: number[] = []
+  for (const [says, data] of [
+    ["Sold out", { title: "A bowl" }],
+    ["Sold out", { ...diary, photographs: [{ image }], inventory: 0 }],
+    ["Made after you order.", { ...diary, stockNature: "made_to_order", photographs }],
+    [
+      "The piece in the photos is the one you get.",
+      {
+        ...diary,
+        title: "Multicolour Handembroidered Peacock & Lotus Kantha Bedspread with Pillowcases",
+        subtitle: words,
+        stockNature: "one_of_a_kind",
+        inventory: 1,
+        priceInINR: 99999999,
+        description: each(6, () => words.repeat(3)).join("\n\n"),
+        photographs: each(9, () => ({ image })),
+        sizes: each(6, (at) => ({ measure: "length", centimetres: at + 1, of: "each pillowcase" })),
+        otherFacts: each(6, () => ({ name: "Embroidery", value: words })),
+        included: each(9, () => ({
+          quantity: 12,
+          item: "embroidered pillowcases",
+          note: "folded",
+        })),
+        care: words.repeat(6),
+      },
+    ],
+  ] as const) {
+    const name = `state-${made.length}-${isMobile ? "phone" : "laptop"}`
+    const saved = await owner.request.post("/api/products", {
+      data: { ...data, slug: name, _status: "published" },
+    })
+    await expect(saved).toBeOK()
+    made.push((await saved.json()).doc.id)
+    for (const width of isMobile ? [360, 768] : [1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`/products/${name}`)
+      await expect(main(page).getByText(says)).toBeVisible()
+      expect(await storeFaultsOf(page), `${name} at ${width} px`).toEqual([])
+    }
+  }
+  await main(page).getByText("Seller details").click()
+  await expect(main(page).getByText("₹9,99,999.99 inclusive of all taxes")).toBeVisible()
+  for (const id of made) await expect(await owner.request.delete(`/api/products/${id}`)).toBeOK()
+})
+
+// CAT-5: what a shopper pays of a product with options is the price of the option.
+test("a product with options has the price of the first that is left, and never its own", async ({
+  page,
+  admin,
+  browser,
+}) => {
+  const owner = await (await browser.newContext()).newPage()
+  await signIn(owner, admin)
+  const save = async (list: string, data: object): Promise<number> => {
+    const saved = await owner.request.post(`/api/${list}`, { data })
+    await expect(saved).toBeOK()
+    return (await saved.json()).doc.id
+  }
+  const slug = `with-options-${test.info().project.name}`
+  const variantType = await save("variantTypes", { name: slug, label: "Blouse piece" })
+  const product = await save("products", {
+    title: "A saree with options",
+    slug,
+    stockNature: "small_batch",
+    enableVariants: true,
+    variantTypes: [variantType],
+    inventory: 9,
+    priceInINR: 500000,
+    _status: "published",
+  })
+  for (const [label, inventory, priceInINR] of [
+    ["Included", 0, 380000],
+    ["Not included", 2, 330000],
+  ] as const) {
+    const option = await save("variantOptions", { label, value: label, variantType })
+    const data = { product, options: [option], inventory, priceInINR, _status: "published" }
+    await save("variants", data)
+  }
+  await page.goto(`/products/${slug}`)
+  await expect(main(page).getByText("₹3,300", { exact: true })).toBeVisible()
+  await expect(main(page).getByText("2 left in this batch")).toBeVisible()
+  await expect(main(page).getByText("₹5,000")).toHaveCount(0)
+  await expect(await owner.request.delete(`/api/products/${product}`)).toBeOK()
+})
+
+// A shopper who has signed in reads no more than a stranger, whatever the address asks for.
+test("a draft opens for no shopper, not by the admin panel's preview either", async ({
+  page,
+  shopper,
+  admin,
+  browser,
+}) => {
+  const owner = await (await browser.newContext()).newPage()
+  await signIn(owner, admin)
+  const title = `Unseen ${test.info().project.name} ${Date.now()}`
+  const made = await owner.request.post("/api/products?draft=true", { data: { title } })
+  await expect(made).toBeOK()
+  const { id, slug } = (await made.json()).doc
+  const preview = `/next/preview?${new URLSearchParams({
+    path: `/products/${slug}`,
+    previewSecret: KEYS.PREVIEW_SECRET,
+  })}`
+
+  await signIn(page, shopper)
+  expect((await page.goto(`/products/${slug}`))?.status()).toBe(404)
+  const refused = await page.request.get(preview, { maxRedirects: 0 })
+  expect(refused.status()).toBe(403)
+  expect((await page.goto(`/products/${slug}`))?.status()).toBe(404)
+
+  // The store owner's own preview shows it.
+  await owner.goto(preview)
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText(title)
+  await expect(await owner.request.delete(`/api/products/${id}`)).toBeOK()
+})

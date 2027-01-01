@@ -29,7 +29,7 @@ const push = (page: Page, address: string) =>
     address
   )
 
-// The store has no page but About yet, and it takes one with a category in its address for another page.
+// The store takes About with a category in its address for another page.
 test.describe("a link to another page", () => {
   test("gives the focus to the page's main part, and a screen reader hears the page's own heading", async ({
     page,
@@ -43,6 +43,24 @@ test.describe("a link to another page", () => {
     await expect.poll(() => heard(page)).toEqual(["About the stall"])
     await page.keyboard.press("Tab")
     await expect(main(page).getByRole("link").first()).toBeFocused()
+  })
+
+  // Two pages, each with a heading of its own.
+  test("has a screen reader hear the new page's heading and not the old one's, and the old one's at Back", async ({
+    page,
+  }) => {
+    await listen(page)
+    await page.goto("/products/sky-blue-floral-diary")
+    await waitForStillPage(page)
+    const footer = page.getByRole("contentinfo")
+    await follow(page, footer.getByRole("link", { name: "About the stall" }))
+    await expect(page).toHaveURL("/about")
+    await expect(main(page)).toBeFocused()
+    await expect.poll(() => heard(page)).toEqual(["About the stall"])
+    await page.goBack()
+    await expect(page).toHaveURL("/products/sky-blue-floral-diary")
+    await expect.poll(() => heard(page)).toEqual(["About the stall", "Sky Blue Floral Diary"])
+    await expect(page).toHaveTitle("Sky Blue Floral Diary | ArtisanKatha")
   })
 
   test("leaves the focus alone where only the query changes, as with a sort", async ({ page }) => {
@@ -700,4 +718,11 @@ test.describe("an address with capital letters", () => {
       expect(answer.status(), address).not.toBe(308)
     }
   })
+})
+
+test("a product's page opens from an address with capital letters", async ({ page }) => {
+  const answer = await page.goto("/Products/Sky-Blue-Floral-Diary")
+  expect(answer?.status()).toBe(200)
+  await expect(page).toHaveURL("/products/sky-blue-floral-diary")
+  await expect(main(page).getByRole("heading", { level: 1 })).toHaveText("Sky Blue Floral Diary")
 })

@@ -34,6 +34,14 @@ _Avoid_: Category, technique, art form
 The Indian district a product comes from, such as Bankura or Birbhum. It belongs to the product, because one craft can be at home in several districts.
 _Avoid_: Place, origin, region
 
+**Stock nature**:
+How a product comes to be in stock: one of a kind, a small batch, an assorted design or made to order. It decides what its page says of how many are left.
+_Avoid_: Stock type, availability
+
+**Option**:
+One of the ways a product is sold, such as a saree with its blouse piece or without. Each has its own price, count and SKU. The shop plugin's code says "variant".
+_Avoid_: Variation, version
+
 **Arrival batch**:
 The products of one craft that arrived at the store on the same day, such as the Kantha unpacked on 21 December.
 _Avoid_: Collection, drop, release

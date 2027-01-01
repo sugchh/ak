@@ -44,9 +44,13 @@ export function paiseTyped(typed: string): number | null | undefined {
   return sign && paise > 0 ? -paise : paise
 }
 
-/** An amount in paise as it may be typed again, without the sign of the rupee. */
-export const rupeesTyped = (paise: number): string =>
-  Number.isSafeInteger(paise) ? formatINR(paise).replace("₹", "") : String(paise / 100)
+/** An amount in paise as it may be typed again, without the sign of the rupee. One that is refused stays whole. */
+export function rupeesTyped(paise: number): string {
+  if (Number.isSafeInteger(paise)) return formatINR(paise).replace("₹", "")
+  const [digits = "", rest = ""] = String(Math.abs(paise)).split(".")
+  const all = digits.padStart(3, "0")
+  return `${paise < 0 ? "-" : ""}${grouped(all.slice(0, -2))}.${all.slice(-2)}${rest}`
+}
 
 /** Why an amount is refused, in the words that stand beside its field, or null when it is right (CAT-51). */
 export function amountProblem(paise: unknown): string | null {

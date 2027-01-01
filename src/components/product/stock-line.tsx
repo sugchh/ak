@@ -13,7 +13,7 @@ export function StockPill({ line }: Readonly<{ line: StockLine }>) {
   if (line.mark === "made") return null
   return (
     <span
-      className={`ml-2 flex items-start gap-2 rounded-sm px-2.5 py-1 text-small ${line.mark === "none" ? "bg-khadi" : "bg-cloth"}`}
+      className={`flex items-start gap-2 rounded-sm px-2.5 py-1 text-small ${line.mark === "none" ? "bg-khadi" : "bg-cloth"}`}
     >
       <span aria-hidden="true" className={MARKS[line.mark]} />
       <span>

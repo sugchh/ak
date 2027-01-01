@@ -5,7 +5,7 @@ import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { Gallery } from "@/components/product/gallery"
 import { MadeToOrder, StockPill } from "@/components/product/stock-line"
 import { Fold } from "@/components/ui/fold"
-import { pageContainer } from "@/lib/layout"
+import { pageContainer, phoneInset4 } from "@/lib/layout"
 import { formatINR } from "@/lib/money"
 import { factsOf, netQuantity, offerOf, provenanceOf, stockLine, type Fact } from "@/lib/product"
 import type { Product } from "@/payload-types"
@@ -14,10 +14,7 @@ import type { Product } from "@/payload-types"
 // cloth. It draws what the product holds. What a shopper does with it comes with later steps, each in the place that
 // the drawings give it: the bag, the delivery check, the full-screen photograph, and similar products.
 
-const SHEET = "rounded-md bg-cotton px-4 shadow-rest md:rounded-lg md:px-8 forced-colors:border"
-
-/** What a payer reads after each price: every one of the store's includes the tax. */
-const WITH_TAX = "incl. GST"
+const SHEET = `rounded-md bg-cotton px-4 shadow-rest md:rounded-lg md:px-8 forced-colors:border ${phoneInset4}`
 
 /** The name, where it is from, its price and how many are left. */
 function Buying({ product }: Readonly<{ product: Product }>) {
@@ -51,16 +48,14 @@ function Buying({ product }: Readonly<{ product: Product }>) {
           {provenance && ` ${provenance}`}.
         </p>
       )}
-      <p className="mt-6 flex flex-wrap items-center gap-2 lg:mt-5">
+      <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 lg:mt-5">
         {price !== null && (
-          <>
-            <span
-              className={`self-baseline tabular-nums ${isSold ? "font-bold text-dust" : "text-price"}`}
-            >
+          <span>
+            <span className={`tabular-nums ${isSold ? "font-bold text-dust" : "text-price"}`}>
               {formatINR(price)}
             </span>{" "}
-            <span className="self-baseline text-small text-dust">{WITH_TAX}</span>{" "}
-          </>
+            <span className="ml-1 text-small text-dust">incl. GST</span>
+          </span>
         )}
         <StockPill line={line} />
       </p>
@@ -74,9 +69,12 @@ function Buying({ product }: Readonly<{ product: Product }>) {
   )
 }
 
-/** One fact: its term in a column of its own, and its words. */
+/**
+ * One fact: its term in a column of its own, and its words. Where the list has no room for both, as with the text
+ * enlarged, the words go under their term. The list's width counts in its own letters, so enlarged text narrows it.
+ */
 const FactRow = ({ term, words }: Fact) => (
-  <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 border-t-1 border-rule py-3 md:grid-cols-[10.5rem_minmax(0,1fr)] lg:py-2.5">
+  <div className="grid gap-x-4 gap-y-0.5 border-t-1 border-rule py-3 lg:py-2.5 @min-[19em]:grid-cols-[6.5rem_minmax(0,1fr)] @min-[27em]:grid-cols-[10.5rem_minmax(0,1fr)]">
     <dt className="text-dust">
       <WrittenWords text={term} />
     </dt>
@@ -103,7 +101,7 @@ function About({ product }: Readonly<{ product: Product }>) {
           </p>
         ))}
       </div>
-      <dl className="mt-4 text-small">
+      <dl className="@container mt-4 text-small">
         {/* A set has a length for each of its parts, so rows are told apart by their place. */}
         {facts.map((fact, index) => (
           <FactRow key={index} {...fact} />

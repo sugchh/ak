@@ -66,7 +66,8 @@ describe("an amount typed in rupees", () => {
     expect(rupeesTyped(491263)).toBe("4,912.63")
     expect(rupeesTyped(-500)).toBe("-5")
     // One that is refused stays as it was typed.
-    expect(rupeesTyped(149999.9)).toBe("1499.999")
+    expect(rupeesTyped(149999.9)).toBe("1,499.999")
+    expect(rupeesTyped(-0.5)).toBe("-0.005")
   })
 })
 

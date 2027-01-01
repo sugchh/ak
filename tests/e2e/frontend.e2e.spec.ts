@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import { login } from "../helpers/login"
 import { expect, signIn, test, type Page } from "./fixtures"
 
@@ -32,7 +34,7 @@ test.describe("Admins", () => {
     const productDetailsButton = page.getByRole("button", { name: "Product Details" })
     await productDetailsButton.click()
 
-    const priceInput = page.locator('input.formattedPriceInput[placeholder="0.00"]')
+    const priceInput = page.getByLabel("Price, ₹")
     await priceInput.fill("20.00")
 
     await saveAndConfirmSuccess(page)
@@ -46,7 +48,7 @@ test.describe("Admins", () => {
     })
     await testProductWithVariantsLink.click()
 
-    const variantPriceInput = page.locator('input.formattedPriceInput[placeholder="0.00"]').first()
+    const variantPriceInput = page.getByLabel("Price, ₹")
     await variantPriceInput.fill("25.00")
 
     await saveAndConfirmSuccess(page)
@@ -58,7 +60,7 @@ test.describe("Admins", () => {
     await titleInput.fill("New Product with Variants")
     const slugInput = page.locator("input#field-slug")
     await expect(slugInput).toHaveValue("new-product-with-variants")
-    await page.getByRole("button", { name: "Add Gallery" }).click()
+    await page.getByRole("button", { name: "Add Photograph" }).click()
     const chooseFromExistingButton = page.getByRole("button", { name: "Choose from existing" })
     await chooseFromExistingButton.click()
     const firstFileButton = page.locator("button.default-cell__first-cell").first()
@@ -67,7 +69,7 @@ test.describe("Admins", () => {
     const saved = page.waitForResponse(async (answer) => {
       if (!answer.url().includes("autosave=true")) return false
       const { doc } = await answer.json()
-      return Boolean(doc?.gallery?.[0]?.image)
+      return Boolean(doc?.photographs?.[0]?.image)
     })
     await firstFileButton.click()
     await saved
@@ -119,6 +121,95 @@ test.describe("Admins", () => {
       "/api/products?where[slug][equals]=new-product-with-variants&depth=0"
     )
     expect((await found.json()).docs).toHaveLength(1)
+  })
+
+  /** Chooses a document in a field of the form, by its name. */
+  async function choose(page: Page, field: string, name: string) {
+    const select = page.locator(`#field-${field}`)
+    await select.locator("input").first().fill(name)
+    await select.getByText(name, { exact: true }).click()
+    await expect(select.locator(".relationship--single-value")).toContainText(name)
+  }
+
+  // The whole way of ticket #7: a product is made in the admin panel, and a shopper opens its page (CAT-1, CAT-4).
+  test("a product made in the admin panel opens for a shopper once it is published, at the price that was typed", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(120_000)
+    const title = `Indigo Runner ${randomUUID().slice(0, 8)}`
+    const address = `/products/${title.toLowerCase().replaceAll(" ", "-")}`
+    await page.goto("/admin/collections/products/create")
+    await page.locator("input#field-title").fill(title)
+    await expect(page.locator("input#field-slug")).toHaveValue(address.replace("/products/", ""))
+    await choose(page, "craft", "Kantha")
+    await choose(page, "itemType", "Diary")
+    await choose(page, "category", "Home and living")
+    await page.getByRole("button", { name: "Add Photograph" }).click()
+    await page.getByRole("button", { name: "Choose from existing" }).click()
+    await page.locator("button.default-cell__first-cell").first().click()
+    await page.getByRole("button", { name: "Product Details" }).click()
+    const price = page.getByLabel("Price, ₹")
+    // As a person types it, and then as the field writes it.
+    await price.pressSequentially("1499")
+    await price.blur()
+    await expect(price).toHaveValue("1,499")
+    await page.locator("input#field-inventory").fill("2")
+
+    // The form saves its draft by itself, and no shopper sees that.
+    const draft = async () => {
+      const { id } = { id: page.url().split("/").at(-1) }
+      return (await page.request.get(`/api/products/${id}?draft=true&depth=0`)).json()
+    }
+    await expect.poll(async () => (await draft()).priceInINR).toBe(149900)
+    const shopper = await (await browser.newContext()).newPage()
+    expect((await shopper.goto(address))?.status()).toBe(404)
+    const { docs } = await (
+      await shopper.request.get(`/api/products?where[title][equals]=${title}`)
+    ).json()
+    expect(docs).toEqual([])
+
+    await page.getByRole("button", { name: "Publish changes" }).click()
+    await expect(page.locator(".status__value")).toHaveText("Published")
+    expect(await draft()).toMatchObject({ priceInINR: 149900, inventory: 2, _status: "published" })
+
+    expect((await shopper.goto(address))?.status()).toBe(200)
+    const shown = shopper.getByRole("main")
+    await expect(shown.getByRole("heading", { level: 1 })).toHaveText(title)
+    await expect(shown.getByText("₹1,499", { exact: true })).toBeVisible()
+    await expect(shown.getByText("Kantha")).toBeVisible()
+    await expect(shown.getByRole("img").first()).toBeVisible()
+
+    // And the list of products says the same.
+    await page.goto(`/admin/collections/products?search=${title}`)
+    await expect(page.locator("td.cell-priceInINR")).toHaveText("₹1,499")
+  })
+
+  // CAT-51
+  test("the form refuses a price that is negative, has three decimals or is above ₹10,00,000, and rounds none", async ({
+    page,
+  }) => {
+    await page.goto("/admin/collections/products")
+    await page.getByRole("link", { name: "Apron", exact: true }).click()
+    await page.getByRole("button", { name: "Product Details" }).click()
+    const price = page.getByLabel("Price, ₹")
+    await expect(price).toHaveValue("3,000")
+    const button = page.locator("#action-save")
+    for (const [typed, reason] of [
+      ["1,499.999", "An amount has two decimals at most, such as 1,499.50."],
+      ["-5", "An amount can’t be less than ₹0."],
+      ["10,00,000.01", "An amount can’t be more than ₹10,00,000."],
+    ] as const) {
+      await price.fill(typed)
+      await button.click()
+      await expect(page.getByText(reason), typed).toBeVisible()
+      // What was typed stays, to be mended.
+      await expect(price).toHaveValue(typed)
+    }
+    const { docs } = await (
+      await page.request.get("/api/products?where[slug][equals]=apron&depth=0")
+    ).json()
+    expect(docs).toMatchObject([{ priceInINR: 300000 }])
   })
 
   test("can view orders", async ({ page, shopper }) => {
