@@ -30,7 +30,7 @@
 - **LST-11** The heading and the browser tab name what was chosen: "Sarees", "Gifts under ₹1,000", "Unpacked 21 December". A batch's day is always "Unpacked", here and on the home. Only an unfiltered list is headed "All pieces". The header marks a link as current only when the page is that link's own. Fixes: U22.
 - **LST-12** The first cards start higher. At 360 px, Filters and Sort share a row, and the space above and below the heading is tighter. Aim for the first card within 480 px on a 360 × 740 px screen. Fixes: U11.
 - **LST-13** On a list sorted by newest, "Unpacked 21 December" stands once above each batch. A card's stock line shows only for the last one or two, as "1 left" in bold, with no dot. The dot stands once, on the product's own page. Fixes: U23. Interface gap 110.
-- **LST-43** No product card says when its product arrived, on any page: no "Unpacked 21 Dec", "Arrived 21 Dec", "New in" or other arrival tag. A product's own page doesn't say it either. The day stands only in the home's opening section (HOM-13) and in the headings of a list (LST-11, LST-13). The store owner chose this on 2 January 2027, because the tag looks unprofessional on a card. The canvas may still draw it on cards, such as those of Similar pieces in `SareeLaptop`: leave it out.
+- **LST-43** No product card says when its product arrived, on any page: no "Unpacked 21 Dec", "Arrived 21 Dec", "New in" or other arrival tag. A product's own page doesn't say it either. The day stands only in the home's opening section (HOM-13) and in the headings of a list (LST-11, LST-13). The store owner chose this on 2 January 2027, because the tag looks unprofessional on a card.
 
 ## Search
 
