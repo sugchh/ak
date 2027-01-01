@@ -37,7 +37,7 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - Two products may have the same title. The form makes the address from the title, and adds the craft, the item type or the SKU's number while another product has it, or when the title is in another script. Two crafts, item types, categories or pages can't share an address, two crafts a word for SKUs, or two item types a code.
 - "Copy from…" fills in the district, the making method, the materials, the GST class and the care from one of the last ten products of the same craft, and leaves what you have typed.
 - "Made to order" says that its count is how many orders the store takes. A small batch with a count of 1 asks "Was only one made?" and offers One of a kind.
-- A form of the admin panel asks before you leave it with something unsaved, for Back, a reload, a closed tab, Esc and a press beside a drawer too.
+- A form of the admin panel asks before you leave it with something unsaved, for Back, a reload, a closed tab, Esc and a press beside a drawer too. When you sign out in another tab, or your session runs out, it stays as it is, and you can save it once you have signed in again.
 - A product's title, its description, its SKU and a craft's summary say under the field how long they may be. Words that are too long stay as you pasted them, and the form asks you to shorten them.
 - The check on what a product claims reads its facts too: the other facts, what's included, the care and the names of its materials and its making method.
 - A photograph has a place for its licence and its credit, folded until you want it. No page shows them yet.
