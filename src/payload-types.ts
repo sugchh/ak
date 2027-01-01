@@ -453,7 +453,7 @@ export interface Product {
 export interface Media {
   id: number;
   /**
-   * What the photograph shows, for a shopper who can’t see it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden from shoppers.
+   * What the photograph shows, for a shopper who can’t see it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden on every product’s page.
    */
   alt?: string | null;
   caption?: {
