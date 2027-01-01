@@ -389,7 +389,8 @@ test.describe("Admin Panel", () => {
   })
 
   test("a product's SEO tab shows the address that a shopper opens", async ({ page, baseURL }) => {
-    const slug = "test-product"
+    // No other case opens this one's form. Payload keeps a form locked for whoever else opened it last.
+    const slug = "sky-blue-floral-diary"
     const { doc } = await addressOf(page, "products", slug)
     await page.goto(`/admin/collections/products/${doc.id}`)
     await page.getByRole("button", { name: "SEO" }).click()
