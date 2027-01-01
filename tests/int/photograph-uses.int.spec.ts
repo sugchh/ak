@@ -118,7 +118,9 @@ it.each(Object.entries(PLACES))("a photograph counts as used in %s", async (plac
   const { id } = await add(place.replaceAll(".", "-"))
   expect(await usesOf(id), "before").toEqual([])
   const href = await hold(id)
-  expect(await usesOf(id)).toEqual([expect.objectContaining({ href })])
+  const kind = { products: "Product", pages: "Page", crafts: "Craft", itemTypes: "Item type" }
+  const [list] = place.split(".") as [keyof typeof kind]
+  expect(await usesOf(id)).toEqual([expect.objectContaining({ href, kind: kind[list] })])
 })
 
 it("counts one of a draft, of what shoppers still see beside a draft without it, and of a typed address", async () => {

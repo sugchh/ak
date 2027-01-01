@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   // Dependabot proposes the updates (DEV-6 and DEV-17), so Next.js writes no reminders of them into AGENTS.md.
   experimental: { agentUpgrade: false },
   images: {
+    // The resizer fetches this store's own photographs and nothing else (CAT-57). Next.js would follow three redirects
+    // by itself, and looks at none of the addresses that they lead to.
+    maximumRedirects: 0,
     localPatterns: [
       {
         pathname: "/api/media/file/**",

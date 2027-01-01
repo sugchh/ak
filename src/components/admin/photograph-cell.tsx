@@ -29,12 +29,16 @@ export async function PhotographCell({ payload, rowData }: DefaultServerCellComp
   const address = photograph?.sizes?.small?.url ?? photograph?.url
   if (!photograph || !address) return "–"
   return (
-    <Thumbnail
-      size="small"
-      doc={{ filename: photograph.filename }}
-      fileSrc={address}
-      // A browser would show the old picture of one that was cut again.
-      imageCacheTag={photograph.updatedAt}
-    />
+    // As large as Payload draws one in the list of photographs, by its own classes.
+    <div className="file">
+      <Thumbnail
+        className="file__thumbnail"
+        size="small"
+        doc={{ filename: photograph.filename }}
+        fileSrc={address}
+        // A browser would show the old picture of one that was cut again.
+        imageCacheTag={photograph.updatedAt}
+      />
+    </div>
   )
 }
