@@ -142,7 +142,7 @@ describe("the settings of the store's frame", () => {
   it("show a link only while its page exists, whether it was chosen or typed", async () => {
     const story = await page("Our story", "draft")
     const jewellery = await category("Jewellery")
-    await productOf(jewellery)
+    const necklace = await productOf(jewellery)
     await save([
       to("Chosen", "pages", story.id),
       typed("Typed", "/our-story"),
@@ -159,6 +159,8 @@ describe("the settings of the store's frame", () => {
 
     const update = { collection: "pages" as const, id: story.id, context }
     await payload.update({ ...update, data: { _status: "published" } })
+    // No category goes while a product has it (CAT-30).
+    await payload.delete({ collection: "products", id: necklace.id, context })
     await payload.delete({ collection: "categories", id: jewellery.id, context })
     const shown = ["Chosen", "Typed", "Typed, to a part of it", "A photograph", "All pieces"]
     expect(await labels()).toEqual(shown)
@@ -216,7 +218,7 @@ describe("the settings of the store's frame", () => {
     const place = { place: "Birbhum, West Bengal", summary: "Running stitches." }
     const kantha = await payload.create({
       collection: "crafts",
-      data: { ...craft, ...place, thread: "running_stitch" },
+      data: { ...craft, ...place, thread: "running_stitch", _status: "published" },
       context,
     })
     const diary = await payload.create({
@@ -239,6 +241,12 @@ describe("the settings of the store's frame", () => {
       { label: "Kantha", href: { pathname: "/crafts/kantha" } },
       { label: "Diaries", href: { pathname: "/shop", query: { type: "diary" } } },
     ])
+    const hide = { collection: "crafts" as const, id: kantha.id, context }
+    await payload.update({ ...hide, data: { _status: "draft" } })
+    // No shopper sees the product then, so the item type has nothing for sale either.
+    expect((await readFrame()).header, "with its craft a draft").toEqual([])
+    await payload.update({ ...hide, data: { _status: "published" } })
+    expect((await readFrame()).header, "and published again").toHaveLength(2)
     const sold = { collection: "products" as const, id: product.id, data: { inventory: 0 } }
     await payload.update({ ...sold, context })
     expect((await readFrame()).header, "with that one sold").toEqual([])
@@ -376,6 +384,23 @@ describe("the settings of the store's frame", () => {
     await payload.updateGlobal({ slug: "business", data, context })
     const emptied = await readFrame()
     expect(emptied.business).toMatchObject({ blurb: null, gstin: null, legalName: "SPECTRA" })
+  })
+
+  // CAT-59
+  it("say the footer's goodbye and its last sentence as they are written, and nothing once they are emptied", async () => {
+    expect(await readFrame()).toMatchObject({
+      signOff: "Phir milenge!",
+      lastSentence: "Prices in rupees.",
+    })
+    const save = (signOff: string, lastSentence: string) =>
+      payload.updateGlobal({ slug: "footer", data: { signOff, lastSentence }, context })
+    await save("Aate rahiye!", "Prices hold till Sunday's end.")
+    expect(await readFrame()).toMatchObject({
+      signOff: "Aate rahiye!",
+      lastSentence: "Prices hold till Sunday’s end.",
+    })
+    await save("", " ")
+    expect(await readFrame()).toMatchObject({ signOff: null, lastSentence: null })
   })
 })
 

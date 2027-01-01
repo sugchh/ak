@@ -20,10 +20,10 @@ export const words: Field[] = [
   {
     name: "subtitle",
     type: "text",
-    admin: {
-      description:
-        "A short line under the title, such as: A many-coloured floral pallu on magenta. Leave it empty for none.",
-    },
+    ...shown(
+      "Shown on the product's page, under its title: a short line, such as: A many-coloured floral pallu on magenta. Leave it empty for none.",
+      120
+    ),
   },
   {
     name: "description",

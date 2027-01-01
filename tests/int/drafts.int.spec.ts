@@ -22,6 +22,8 @@ const people = new Map<string, string | undefined>([["a stranger", undefined]])
 let hidden: number
 let thrown: number
 let changed: number
+/** A craft that has a draft newer than what was published. */
+let kantha: number
 /** A published option of each of the first two, whose own title says the product's. */
 let options: number[]
 
@@ -67,6 +69,19 @@ beforeAll(async () => {
   const layout = [{ blockType: "content" as const }]
   const page = { title: `${SECRET} page`, hero: { type: "none" as const }, layout }
   await payload.create({ collection: "pages", data: page, draft: true, context })
+
+  const craft = { skuWord: "KANTHA", place: "Birbhum", summary: "Stitches." }
+  const words = { ...craft, title: "Kantha", slug: "kantha", _status: "published" as const }
+  const { id } = await payload.create({
+    collection: "crafts",
+    data: { ...words, thread: "running_stitch" },
+    context,
+  })
+  const unseen = { title: `${SECRET} name`, slug: "unseen-name" }
+  await payload.update({ collection: "crafts", id, data: unseen, draft: true, context })
+  kantha = id
+  const made = { ...craft, title: `${SECRET} craft`, slug: "unseen-craft" }
+  await payload.create({ collection: "crafts", data: made, draft: true, context })
 })
 
 describe.each(["a stranger", "a shopper"])("%s", (who) => {
@@ -99,6 +114,19 @@ describe.each(["a stranger", "a shopper"])("%s", (who) => {
       expect((await ask(`${list}/versions`)).status, list).toBe(403)
       expect((await ask(`${list}/versions/${docs[0]!.id}`)).status, list).toBe(403)
     }
+  })
+
+  // CAT-61: a craft saves itself as a draft too.
+  it("reads a craft as it was published, and none that nobody has published", async () => {
+    const { docs: read } = (await ask("crafts")).body
+    const names = read.map(({ title }: { title: string }) => title)
+    expect(names.sort()).toEqual(["Kantha", "Stall craft"])
+    // Payload answers a question for drafts with nothing, or with what was published.
+    for (const asked of ["crafts?draft=true", `crafts/${kantha}?draft=true`])
+      expect(JSON.stringify((await ask(asked)).body), asked).not.toMatch(/Unseen|unseen/)
+    const { docs } = await payload.findVersions({ collection: "crafts", depth: 0 })
+    expect((await ask("crafts/versions")).status).toBe(403)
+    expect((await ask(`crafts/versions/${docs[0]!.id}`)).status).toBe(403)
   })
 
   it("finds no option of a product that is a draft or in the trash", async () => {

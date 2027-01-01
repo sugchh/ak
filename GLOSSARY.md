@@ -46,6 +46,14 @@ _Avoid_: Variation, version
 The products of one craft that arrived at the store on the same day, such as the Kantha unpacked on 21 December.
 _Avoid_: Collection, drop, release
 
+**Old address**:
+An address that a product was published at and isn't any more. It leads to the product for good, unless a later product takes it.
+_Avoid_: Redirect, alias
+
+**Draft**:
+What the store owner has saved and not published. A page or a craft saves itself as one while they type, and a product as they press. No shopper sees it.
+_Avoid_: Revision, unpublished changes
+
 **Article**:
 One piece of writing on the blog, such as "How a Kantha is made". It has one topic, such as Crafts or Care. Shoppers read "story"; the code and the admin panel say "article".
 _Avoid_: Post, entry

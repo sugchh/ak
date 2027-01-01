@@ -35,7 +35,7 @@ export async function addCatalogue(payload: Payload): Promise<Map<string, number
     }
   }
   const craft = await numbered(CRAFTS, (data) =>
-    payload.create({ collection: "crafts", data, context })
+    payload.create({ collection: "crafts", data: { ...data, _status: "published" }, context })
   )
   const itemType = await numbered(ITEM_TYPES, (data) =>
     payload.create({ collection: "itemTypes", data, context })

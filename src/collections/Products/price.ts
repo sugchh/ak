@@ -9,7 +9,7 @@ export const PRICE = "priceInINR"
 export const price = amount({
   name: PRICE,
   label: "Price, ₹",
-  description: "What a shopper pays, GST included.",
+  description: "Shown on the product's page and its card: what a shopper pays, GST included.",
 })
 
 /** Whether a field holds the plugin's own price, with its tick for the currency and its form in dollars. */

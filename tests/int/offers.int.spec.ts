@@ -118,6 +118,14 @@ describe("an address", () => {
     })
   })
 
+  // CAT-23
+  it("is none that led to another product before, whose links lead there for good", async () => {
+    const { id } = await create("Yellow birds", { slug: "yellow-birds", sku: null })
+    await payload.update({ collection: "products", id, data: { slug: "golden-birds" }, context })
+    expect(await offered({ title: "Yellow birds" })).toMatchObject({ address: "yellow-birds-2" })
+    expect(await offered({ title: "Yellow birds", id })).toMatchObject({ address: "yellow-birds" })
+  })
+
   it("is given to each product that is saved without one, whatever others are called", async () => {
     const made: string[] = []
     for (let at = 0; at < 3; at += 1)

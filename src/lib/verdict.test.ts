@@ -91,7 +91,7 @@ describe("what a shopper has to see", () => {
       ["materials", "missing"],
       ["craft", "missing"],
     ])
-    const draft = { ...(whole.craft as Craft), _status: "draft" }
+    const draft = { ...(whole.craft as Craft), _status: "draft" as const }
     expect(needsOf({ craft: draft })).toEqual([["craft", "Kantha isn’t published"]])
   })
 })

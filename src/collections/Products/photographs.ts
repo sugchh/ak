@@ -30,7 +30,7 @@ export const photographs: Field = {
   labels: { singular: "Photograph", plural: "Photographs" },
   admin: {
     description:
-      "Shoppers see them in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.",
+      "Shown in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.",
   },
   validate: onlyOneMain,
   fields: [

@@ -15,7 +15,7 @@ const validate = (paise: unknown) => paise == null || (amountProblem(paise) ?? t
  * what was typed.
  */
 export const RupeesField: NumberFieldClientComponent = ({ field, path: ownPath, readOnly }) => {
-  const { disabled, path, setValue, showError, value } = useField<unknown>({
+  const { customComponents, disabled, path, setValue, showError, value } = useField<unknown>({
     potentiallyStalePath: ownPath,
     validate,
   })
@@ -46,6 +46,7 @@ export const RupeesField: NumberFieldClientComponent = ({ field, path: ownPath, 
           }}
         />
         {description && <FieldDescription description={description} path={path} />}
+        {customComponents?.AfterInput}
       </div>
     </div>
   )

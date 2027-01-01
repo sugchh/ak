@@ -1,11 +1,18 @@
 import type { Field } from "payload"
 
 import { numberFrom } from "@/fields/number-from"
+import { pastDay } from "@/fields/past-day"
+import { shown } from "@/fields/shown"
 import type { Product } from "@/payload-types"
 
 type Data = Partial<Product> | undefined
 /** Whether the product is sold as options, each with a price, a count and a SKU of its own. */
 export const hasOptions = (data: Data) => data?.enableVariants === true
+
+const assorted = shown(
+  "Shown under the price: what the shopper receives, since it differs from the photographs.",
+  300
+)
 
 /** How the product comes to be in stock (CAT-3), and when it came. lib/stock-nature.ts says how each behaves. */
 export const stock: Field[] = [
@@ -24,15 +31,12 @@ export const stock: Field[] = [
           { label: "Made to order", value: "made_to_order" },
         ],
       },
-      {
+      pastDay({
         name: "arrivedOn",
-        type: "date",
         label: "Arrived on",
-        admin: {
-          date: { pickerAppearance: "dayOnly", displayFormat: "d MMM yyyy" },
-          description: "The products of one craft that came on the same day are one batch.",
-        },
-      },
+        description:
+          "Shown on the home and in the shop's order, the newest first. The products of one craft that came on the same day are one batch.",
+      }),
     ],
   },
   {
@@ -40,15 +44,19 @@ export const stock: Field[] = [
     type: "textarea",
     label: "Note on the design",
     admin: {
+      ...assorted.admin,
       condition: (data: Data) => data?.stockNature === "assorted",
-      description: "What the shopper receives, since it differs from the photographs.",
     },
+    maxLength: assorted.maxLength,
   },
   {
     name: "daysToMake",
     type: "group",
     label: "Days to make it",
-    admin: { condition: (data: Data) => data?.stockNature === "made_to_order" },
+    admin: {
+      condition: (data: Data) => data?.stockNature === "made_to_order",
+      description: "Shown on the product's page, under Made after you order.",
+    },
     fields: [
       {
         type: "row",

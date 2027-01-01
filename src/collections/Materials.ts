@@ -5,6 +5,8 @@ import { publicAccess } from "@/access/publicAccess"
 import { claimsField } from "@/fields/claims"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import { MATERIAL_CLAIMS } from "@/lib/claims"
+import { shown } from "@/fields/shown"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** What products are made of. The store owner adds each material that a product needs. */
 export const Materials: CollectionConfig = {
@@ -16,7 +18,7 @@ export const Materials: CollectionConfig = {
       name: "title",
       type: "text",
       label: "Name",
-      admin: { description: "One material alone, such as Cotton." },
+      ...shown("Shown among a product's facts: one material alone, such as Cotton.", 40),
       required: true,
     },
     claimsField({
@@ -26,5 +28,9 @@ export const Materials: CollectionConfig = {
     }),
   ],
   // What a material backs decides which products shoppers see, and so which links the frame shows.
-  hooks: { afterChange: [redrawLinks], afterDelete: [redrawLinksWithout] },
+  hooks: {
+    afterChange: [redrawLinks],
+    beforeDelete: [refuseWhileUsed("materials")],
+    afterDelete: [redrawLinksWithout],
+  },
 }

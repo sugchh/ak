@@ -10,6 +10,7 @@ import { fileURLToPath } from "url"
 
 import { adminOnly } from "@/access/adminOnly"
 import { queuedUploads } from "@/endpoints/queuedUploads"
+import { shown } from "@/fields/shown"
 import { cutAgain } from "@/hooks/cutAgain"
 import { redrawPhotograph, redrawWithoutPhotograph } from "@/hooks/redrawFrame"
 import { rewriteUpload } from "@/hooks/rewriteUpload"
@@ -39,14 +40,15 @@ export const Media: CollectionConfig = {
       name: "alt",
       type: "text",
       label: "Alt text",
-      admin: {
-        description:
-          "What the photograph shows, for a shopper who can’t see it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden on every product’s page.",
-      },
+      ...shown(
+        "Shown to a shopper who can’t see the photograph: what is in it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden on every product’s page.",
+        300
+      ),
     },
     {
       name: "caption",
       type: "richText",
+      admin: { description: "Shown under the photograph where it stands across a page." },
       editor: lexicalEditor({
         features: ({ rootFeatures }) => {
           return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]

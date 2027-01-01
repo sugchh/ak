@@ -8,6 +8,7 @@ import { Fold } from "@/components/ui/fold"
 import { pageContainer, phoneInset4 } from "@/lib/layout"
 import { formatINR } from "@/lib/money"
 import { factsOf, netQuantity, offerOf, provenanceOf, stockLine, type Fact } from "@/lib/product"
+import { HEADINGS, INCLUDING_GST, SELLER } from "@/lib/product-words"
 import { JsonLd, productJsonLd } from "@/lib/seo/json-ld"
 import type { Product } from "@/payload-types"
 import { getServerSideURL } from "@/utilities/getURL"
@@ -56,7 +57,7 @@ function Buying({ product }: Readonly<{ product: Product }>) {
             <span className={`tabular-nums ${isSold ? "font-bold text-dust" : "text-price"}`}>
               {formatINR(price)}
             </span>{" "}
-            <span className="ml-1 text-small text-dust">incl. GST</span>
+            <span className="ml-1 text-small text-dust">{INCLUDING_GST}</span>
           </span>
         )}
         <StockPill line={line} />
@@ -94,7 +95,7 @@ function About({ product }: Readonly<{ product: Product }>) {
   return (
     <section aria-labelledby="about-piece" className={`${SHEET} pt-5 pb-2 md:pt-8 md:pb-5`}>
       <h2 id="about-piece" className="text-h3">
-        About this piece
+        {HEADINGS.about}
       </h2>
       <div className="mt-3 max-w-reading space-y-4">
         {paragraphs.map((words, index) => (
@@ -121,15 +122,15 @@ function SellerDetails({ product }: Readonly<{ product: Product }>) {
   const { itemType } = product
   const { price, sku } = offerOf(product)
   const rows = [
-    { term: "Generic name", words: typeof itemType === "object" ? itemType?.title : null },
-    { term: "Net quantity", words: netQuantity(product) },
-    { term: "MRP", words: price === null ? null : `${formatINR(price)} inclusive of all taxes` },
-    { term: "Country of origin", words: "India" },
-    { term: "Piece code", words: sku },
+    { term: SELLER.name, words: typeof itemType === "object" ? itemType?.title : null },
+    { term: SELLER.quantity, words: netQuantity(product) },
+    { term: SELLER.price, words: price === null ? null : `${formatINR(price)} ${SELLER.taxes}` },
+    { term: SELLER.origin, words: SELLER.country },
+    { term: SELLER.code, words: sku },
   ]
   return (
     <div className={`${SHEET} py-1 md:py-2`}>
-      <Fold title="Seller details">
+      <Fold title={HEADINGS.seller}>
         <dl className="grid gap-y-3 text-small">
           {rows.map(
             ({ term, words }) =>

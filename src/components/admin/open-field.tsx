@@ -33,19 +33,21 @@ function show(field: Element) {
   if (taker instanceof HTMLElement) taker.focus({ preventScroll: true })
 }
 
-/**
- * Opens a field of the form round it, whichever tab it is in, when a part of the admin panel asks for it, or when the
- * page's address names it (lib/field-address.ts). It stands in the form of every list and setting
- * (plugins/keepReasons.ts), and draws nothing.
- */
-export function OpenField() {
-  const { collectionSlug, globalSlug, id } = useDocumentInfo()
+/** The ids that Payload gives the rows that hold a field, from the outside in: layout-row-1 for layout.1.heading. */
+const rowsOver = (path: string) =>
+  path
+    .split(".")
+    .flatMap((part, at, parts) =>
+      /^\d+$/.test(part) ? [`${parts.slice(0, at).join("-")}-row-${part}`] : []
+    )
+
+/** Gives what opens a field of the form that it is called in, whichever tab and row hold it. */
+export function useOpenField() {
+  const { collectionSlug, globalSlug } = useDocumentInfo()
   const { getEntityConfig } = useConfig()
   const dispatchFields = useFormFields(([, dispatch]) => dispatch)
-  const isInitializing = useFormInitializing()
-  const mark = useRef<HTMLSpanElement>(null)
 
-  const open = useEffectEvent((path: string) => {
+  return (form: Element | null | undefined, path: string) => {
     const config = collectionSlug
       ? getEntityConfig({ collectionSlug })
       : getEntityConfig({ globalSlug: globalSlug ?? "" })
@@ -56,13 +58,35 @@ export function OpenField() {
     if (activeTab !== undefined) dispatchFields({ type: "UPDATE", path: `_index-${at}`, activeTab })
 
     const until = Date.now() + PATIENCE
+    // Payload draws what a closed row holds only once it is opened.
+    const closed = new Set(rowsOver(path))
     const look = () => {
-      const field = mark.current?.closest("form")?.querySelector(`[id="${fieldId(path)}"]`)
+      for (const id of closed) {
+        const fold = form?.querySelector<HTMLElement>(`[id="${id}"] .collapsible__toggle`)
+        if (!fold) break
+        closed.delete(id)
+        if (fold.matches(".collapsible__toggle--collapsed")) fold.click()
+      }
+      const field = form?.querySelector(`[id="${fieldId(path)}"]`)
       if (field) show(field)
       else if (Date.now() < until) requestAnimationFrame(look)
     }
     look()
-  })
+  }
+}
+
+/**
+ * Opens a field of the form round it, whichever tab it is in, when a part of the admin panel asks for it, or when the
+ * page's address names it (lib/field-address.ts). It stands in the form of every list and setting
+ * (plugins/keepReasons.ts), and draws nothing.
+ */
+export function OpenField() {
+  const { collectionSlug, id } = useDocumentInfo()
+  const isInitializing = useFormInitializing()
+  const mark = useRef<HTMLSpanElement>(null)
+  const openIn = useOpenField()
+
+  const open = useEffectEvent((path: string) => openIn(mark.current?.closest("form"), path))
   const take = useEffectEvent(() => {
     if (!wanted || wanted.list !== collectionSlug || wanted.id !== Number(id)) return
     const { path } = wanted

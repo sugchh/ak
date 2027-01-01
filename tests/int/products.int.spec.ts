@@ -43,6 +43,7 @@ const KANTHA = {
   skuWord: "KANTHA",
   place: "Birbhum, West Bengal",
   summary: "Embroidery in simple running stitches.",
+  _status: "published",
 }
 const DIARY = { title: "Diary", plural: "diaries", skuCode: "DIA" }
 
@@ -177,6 +178,7 @@ describe("the lists that a product is chosen from", () => {
       ],
       photographs,
       thread: "beaded_cord",
+      _status: "published",
     }
     const { id } = await save("crafts", thread)
     const read = await seen(`crafts/${id}?depth=0`)

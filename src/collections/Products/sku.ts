@@ -43,7 +43,10 @@ export const sku: TextField = inDraftsToo(
     ...length,
     admin: {
       ...length.admin,
-      components: { afterInput: ["@/components/admin/offers#SkuOffer"] },
+      components: {
+        Cell: "@/components/admin/sku-cell#SkuCell",
+        afterInput: ["@/components/admin/offers#SkuOffer"],
+      },
       disableBulkEdit: true,
     },
     hooks: {

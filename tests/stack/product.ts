@@ -62,6 +62,7 @@ export async function listsFor(payload: Payload): Promise<Chosen> {
       slug: "stall-craft",
       skuWord: "STALL",
       thread: "running_stitch",
+      _status: "published",
       ...words,
     },
     context,

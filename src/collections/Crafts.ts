@@ -1,13 +1,16 @@
 import type { CollectionConfig, FieldHook } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
-import { publicAccess } from "@/access/publicAccess"
+import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import { capitals } from "@/fields/letters"
 import { validateAddress } from "@/fields/link"
 import { shown } from "@/fields/shown"
 import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 import type { Craft } from "@/payload-types"
+
+import { savesItself } from "./versions"
 
 /** The words for a craft's pieces, as they start: "Kantha pieces". */
 const piecesOf = (title: string) => `${title.trim()} pieces`
@@ -27,14 +30,30 @@ const startFromName: FieldHook<Craft, string | null | undefined, Partial<Craft>>
 /** The craft traditions that the store sells. Each product belongs to one (CAT-2, CRF-10). */
 export const Crafts: CollectionConfig = {
   slug: "crafts",
-  access: { create: adminOnly, delete: adminOnly, read: publicAccess, update: adminOnly },
+  access: {
+    create: adminOnly,
+    delete: adminOnly,
+    read: adminOrPublishedStatus,
+    readVersions: adminOnly,
+    update: adminOnly,
+  },
   admin: {
     group: "Ecommerce",
-    defaultColumns: ["title", "place", "skuWord"],
+    defaultColumns: ["title", "place", "skuWord", "_status"],
     useAsTitle: "title",
   },
   fields: [
-    { name: "title", type: "text", label: "Name", required: true },
+    {
+      name: "title",
+      type: "text",
+      label: "Name",
+      custom: { isHeading: true },
+      ...shown(
+        "Shown on Crafts of India, as the heading of the craft's page, and on each of its products.",
+        60
+      ),
+      required: true,
+    },
     {
       name: "spellings",
       type: "text",
@@ -47,10 +66,10 @@ export const Crafts: CollectionConfig = {
       name: "pieces",
       type: "text",
       label: "Words for its pieces",
-      admin: {
-        description:
-          'They start from the name, as in "Kantha pieces". Type others where that reads badly, such as "thread and bead jewellery".',
-      },
+      ...shown(
+        'Shown where its products are counted or linked to. They start from the name, as in "Kantha pieces". Type others where that reads badly, such as "thread and bead jewellery".',
+        60
+      ),
       hooks: { beforeValidate: [startFromName] },
     },
     capitals({
@@ -65,7 +84,10 @@ export const Crafts: CollectionConfig = {
     {
       name: "place",
       type: "text",
-      admin: { description: "Where the craft is at home, such as Birbhum, West Bengal." },
+      ...shown(
+        "Shown with the craft's name: where the craft is at home, such as Birbhum, West Bengal.",
+        80
+      ),
       required: true,
     },
     {
@@ -77,14 +99,28 @@ export const Crafts: CollectionConfig = {
       ),
       required: true,
     },
-    { name: "story", type: "richText" },
+    {
+      name: "story",
+      type: "richText",
+      admin: { description: "Shown on the craft's page. Its first paragraph opens the page." },
+    },
     {
       name: "sources",
       type: "array",
-      admin: { description: "Where the story's facts come from." },
+      admin: { description: "Shown under the story, as links: where its facts come from." },
       fields: [
-        { name: "title", type: "text", required: true },
-        { name: "publisher", type: "text", required: true },
+        {
+          name: "title",
+          type: "text",
+          ...shown("Shown as the words of the link.", 120),
+          required: true,
+        },
+        {
+          name: "publisher",
+          type: "text",
+          ...shown("Shown after the link: who published it.", 80),
+          required: true,
+        },
         { name: "url", type: "text", label: "Address", required: true, validate: validateAddress },
         { name: "readOn", type: "date", label: "Read on" },
       ],
@@ -92,7 +128,10 @@ export const Crafts: CollectionConfig = {
     {
       name: "photographs",
       type: "upload",
-      admin: { description: "Up to three, the large one first." },
+      admin: {
+        description:
+          "Shown on the craft's page and on Crafts of India: up to three, the large one first.",
+      },
       hasMany: true,
       maxRows: 3,
       relationTo: "media",
@@ -112,6 +151,8 @@ export const Crafts: CollectionConfig = {
   ],
   hooks: {
     afterChange: [redrawLinks],
+    beforeDelete: [refuseWhileUsed("craft")],
     afterDelete: [redrawLinksWithout],
   },
+  versions: savesItself,
 }

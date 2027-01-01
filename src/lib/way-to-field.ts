@@ -21,6 +21,8 @@ export function wayTo(fields: readonly Held[], path: string): readonly Held[] | 
     const left = (field.type === "array" ? rest.slice(1) : rest).join(".")
     // A tab is no field that somebody fills in, whatever its name.
     if (isNamed && left === "") return rest.length === 0 && field.type ? [field] : null
+    // Which fields a block has, only its form knows. They stand where the blocks do.
+    if (isNamed && field.type === "blocks") return [field]
     const inside = wayTo(inner, isNamed ? left : path)
     if (inside) return [field, ...inside]
   }

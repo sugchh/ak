@@ -80,6 +80,8 @@ export interface Config {
     categories: Category;
     materials: Material;
     makingMethods: MakingMethod;
+    oldAddresses: OldAddress;
+    changes: Change;
     addresses: Address;
     variants: Variant;
     variantTypes: VariantType;
@@ -115,6 +117,8 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     materials: MaterialsSelect<false> | MaterialsSelect<true>;
     makingMethods: MakingMethodsSelect<false> | MakingMethodsSelect<true>;
+    oldAddresses: OldAddressesSelect<false> | OldAddressesSelect<true>;
+    changes: ChangesSelect<false> | ChangesSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     variants: VariantsSelect<false> | VariantsSelect<true>;
     variantTypes: VariantTypesSelect<false> | VariantTypesSelect<true>;
@@ -292,7 +296,7 @@ export interface Product {
    */
   slug: string;
   /**
-   * A short line under the title, such as: A many-coloured floral pallu on magenta. Leave it empty for none.
+   * Shown on the product's page, under its title: a short line, such as: A many-coloured floral pallu on magenta. Leave it empty for none. Up to 120 letters.
    */
   subtitle?: string | null;
   /**
@@ -300,7 +304,7 @@ export interface Product {
    */
   description?: string | null;
   /**
-   * Shoppers see them in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.
+   * Shown in this order on the product’s page, so moving one here moves it there too. The first is also the one on the card, unless another is marked as the main photograph.
    */
   photographs?:
     | {
@@ -323,7 +327,7 @@ export interface Product {
       }[]
     | null;
   /**
-   * Where this product is from, such as Birbhum.
+   * Shown on the product's page, after its craft's name: where it is from, such as Birbhum. Up to 80 letters.
    */
   district?: string | null;
   state?:
@@ -366,67 +370,91 @@ export interface Product {
         | 'in-wb'
       )
     | null;
+  /**
+   * Shown first among the product's facts.
+   */
   materials?: (number | Material)[] | null;
+  /**
+   * Shown among the product's facts.
+   */
   makingMethod?: (number | null) | MakingMethod;
   /**
-   * The product's own, without its parcel.
+   * Shown among the product's facts: its own sizes, without its parcel.
    */
   sizes?:
     | {
         measure: 'length' | 'width' | 'height' | 'diameter';
         centimetres?: number | null;
         /**
-         * Only where the product has several, such as: each basket.
+         * Shown with the size, only where the product has several parts, such as: each basket. Up to 40 letters.
          */
         of?: string | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * Such as Pattern, Closure or Blouse piece, each with what it is.
+   * Shown among the product's facts, such as Pattern, Closure or Blouse piece, each with what it is.
    */
   otherFacts?:
     | {
+        /**
+         * Shown at the left. Up to 40 letters.
+         */
         name: string;
+        /**
+         * Shown beside it. Up to 120 letters.
+         */
         value: string;
         id?: string | null;
       }[]
     | null;
   /**
-   * What a shopper receives, as it reads after its number: 2, earrings.
+   * Shown on the product's page: what a shopper receives, as it reads after its number: 2, earrings.
    */
   included?:
     | {
         quantity: number;
+        /**
+         * Shown after the number. Up to 120 letters.
+         */
         item: string;
+        /**
+         * Shown after the item. Up to 200 letters.
+         */
         note?: string | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * What the photographs show and the parcel doesn't hold.
+   * Shown after what's included: what the photographs show and the parcel doesn't hold. Up to 120 letters.
    */
   notIncluded?: string[] | null;
   /**
-   * How to keep it.
+   * Shown last among the product's facts: how to keep it. Up to 1000 letters.
    */
   care?: string | null;
   stockNature?: ('one_of_a_kind' | 'small_batch' | 'assorted' | 'made_to_order') | null;
   /**
-   * The products of one craft that came on the same day are one batch.
+   * Shown on the home and in the shop's order, the newest first. The products of one craft that came on the same day are one batch.
    */
   arrivedOn?: string | null;
   /**
-   * What the shopper receives, since it differs from the photographs.
+   * Shown under the price: what the shopper receives, since it differs from the photographs. Up to 300 letters.
    */
   assortedNote?: string | null;
+  /**
+   * Shown on the product's page, under Made after you order.
+   */
   daysToMake?: {
     from?: number | null;
     to?: number | null;
   };
+  /**
+   * Shown on the product's page once only a few are left, as in 3 left in this batch.
+   */
   inventory?: number | null;
   /**
-   * What a shopper pays, GST included.
+   * Shown on the product's page and its card: what a shopper pays, GST included.
    */
   priceInINR?: number | null;
   /**
@@ -469,13 +497,16 @@ export interface Product {
  */
 export interface Craft {
   id: number;
+  /**
+   * Shown on Crafts of India, as the heading of the craft's page, and on each of its products. Up to 60 letters.
+   */
   title: string;
   /**
    * Other ways to write it, such as Dhokra for Dokra. Search finds it by each.
    */
   spellings?: string[] | null;
   /**
-   * They start from the name, as in "Kantha pieces". Type others where that reads badly, such as "thread and bead jewellery".
+   * Shown where its products are counted or linked to. They start from the name, as in "Kantha pieces". Type others where that reads badly, such as "thread and bead jewellery". Up to 60 letters.
    */
   pieces?: string | null;
   /**
@@ -483,13 +514,16 @@ export interface Craft {
    */
   skuWord: string;
   /**
-   * Where the craft is at home, such as Birbhum, West Bengal.
+   * Shown with the craft's name: where the craft is at home, such as Birbhum, West Bengal. Up to 80 letters.
    */
   place: string;
   /**
    * Shown on Crafts of India, under the craft's name: what the craft is, in one sentence. Up to 160 letters.
    */
   summary: string;
+  /**
+   * Shown on the craft's page. Its first paragraph opens the page.
+   */
   story?: {
     root: {
       type: string;
@@ -506,11 +540,17 @@ export interface Craft {
     [k: string]: unknown;
   } | null;
   /**
-   * Where the story's facts come from.
+   * Shown under the story, as links: where its facts come from.
    */
   sources?:
     | {
+        /**
+         * Shown as the words of the link. Up to 120 letters.
+         */
         title: string;
+        /**
+         * Shown after the link: who published it. Up to 80 letters.
+         */
         publisher: string;
         url: string;
         readOn?: string | null;
@@ -518,7 +558,7 @@ export interface Craft {
       }[]
     | null;
   /**
-   * Up to three, the large one first.
+   * Shown on the craft's page and on Crafts of India: up to three, the large one first.
    */
   photographs?: (number | Media)[] | null;
   /**
@@ -532,6 +572,7 @@ export interface Craft {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -540,9 +581,12 @@ export interface Craft {
 export interface Media {
   id: number;
   /**
-   * What the photograph shows, for a shopper who can’t see it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden on every product’s page.
+   * Shown to a shopper who can’t see the photograph: what is in it, such as: A brass owl on a green cloth, from the front. Until it has these words, the photograph stays hidden on every product’s page. Up to 300 letters.
    */
   alt?: string | null;
+  /**
+   * Shown under the photograph where it stands across a page.
+   */
   caption?: {
     root: {
       type: string;
@@ -588,9 +632,12 @@ export interface Media {
  */
 export interface ItemType {
   id: number;
+  /**
+   * Shown in Shop by type, in the filters, and among a product's facts, such as Diary. Up to 60 letters.
+   */
   title: string;
   /**
-   * As it stands after a number: 9 diaries.
+   * Shown after a number, as in 9 diaries. Up to 60 letters.
    */
   plural: string;
   /**
@@ -619,6 +666,9 @@ export interface ItemType {
  */
 export interface Category {
   id: number;
+  /**
+   * Shown in the menu and the filters, and as the heading of the category's page. Up to 40 letters.
+   */
   title: string;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
@@ -669,7 +719,7 @@ export interface VariantType {
 export interface Material {
   id: number;
   /**
-   * One material alone, such as Cotton.
+   * Shown among a product's facts: one material alone, such as Cotton. Up to 40 letters.
    */
   title: string;
   /**
@@ -702,7 +752,7 @@ export interface Material {
 export interface MakingMethod {
   id: number;
   /**
-   * Such as Hand embroidered.
+   * Shown among a product's facts, such as Hand embroidered. Up to 40 letters.
    */
   title: string;
   /**
@@ -738,7 +788,7 @@ export interface Variant {
   options: (number | VariantOption)[];
   inventory?: number | null;
   /**
-   * What a shopper pays, GST included.
+   * Shown on the product's page and its card: what a shopper pays, GST included.
    */
   priceInINR?: number | null;
   /**
@@ -878,7 +928,7 @@ export interface Address {
 export interface Page {
   id: number;
   /**
-   * The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.
+   * Shown in the browser's tab, in the way back over the page, and as its heading where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug. Up to 80 letters.
    */
   title: string;
   publishedOn?: string | null;
@@ -888,7 +938,7 @@ export interface Page {
      */
     type: 'photographs' | 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
     /**
-     * A warm word in Hinglish over the page's heading, in green handwriting, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.
+     * Shown over the page's heading, in green handwriting: a warm word in Hinglish, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.
      */
     greeting?: string | null;
     /**
@@ -910,7 +960,7 @@ export interface Page {
       [k: string]: unknown;
     } | null;
     /**
-     * The buttons under those words, two at most. The first one is yellow.
+     * Shown under those words, as buttons: two at most. The first one is yellow.
      */
     links?:
       | {
@@ -922,6 +972,9 @@ export interface Page {
               value: number | Page;
             } | null;
             url?: string | null;
+            /**
+             * Shown on the link or the button. Up to 40 letters.
+             */
             label: string;
             /**
              * Choose how the link should be rendered.
@@ -967,7 +1020,7 @@ export interface Page {
  */
 export interface BandBlock {
   /**
-   * The heading on the band, at the left on a laptop and over the words on a phone, such as "Who runs the stall". Up to 60 letters.
+   * Shown on the band, at the left on a laptop and over the words on a phone, such as "Who runs the stall". Up to 60 letters.
    */
   heading: string;
   /**
@@ -998,7 +1051,7 @@ export interface BandBlock {
  */
 export interface StatementsBlock {
   /**
-   * The heading on the green band, at the left on a laptop and over the statements on a phone, such as "How the stall works". Up to 60 letters.
+   * Shown on the green band, at the left on a laptop and over the statements on a phone, such as "How the stall works". Up to 60 letters.
    */
   heading: string;
   /**
@@ -1011,11 +1064,11 @@ export interface StatementsBlock {
          */
         icon: 'hand' | 'camera' | 'box' | 'truck' | 'heart' | 'place';
         /**
-         * The statement's name, in bold under the icon, such as "Wrapped and boxed". Up to 40 letters.
+         * Shown in bold under the icon, such as "Wrapped and boxed". Up to 40 letters.
          */
         title: string;
         /**
-         * A sentence or two under the name. Up to 200 letters.
+         * Shown under the statement's name: a sentence or two. Up to 200 letters.
          */
         text?: string | null;
         id?: string | null;
@@ -1030,6 +1083,9 @@ export interface StatementsBlock {
  * via the `definition` "CallToActionBlock".
  */
 export interface CallToActionBlock {
+  /**
+   * Shown in a panel across the page, over its buttons.
+   */
   richText?: {
     root: {
       type: string;
@@ -1045,6 +1101,9 @@ export interface CallToActionBlock {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Shown under those words, as buttons: two at most.
+   */
   links?:
     | {
         link: {
@@ -1055,6 +1114,9 @@ export interface CallToActionBlock {
             value: number | Page;
           } | null;
           url?: string | null;
+          /**
+           * Shown on the link or the button. Up to 40 letters.
+           */
           label: string;
           /**
            * Choose how the link should be rendered.
@@ -1076,6 +1138,9 @@ export interface ContentBlock {
   columns?:
     | {
         size?: ('oneThird' | 'half' | 'twoThirds' | 'full') | null;
+        /**
+         * Shown in a column of this size on a laptop, beside the others, and across the page on a phone.
+         */
         richText?: {
           root: {
             type: string;
@@ -1100,6 +1165,9 @@ export interface ContentBlock {
             value: number | Page;
           } | null;
           url?: string | null;
+          /**
+           * Shown on the link or the button. Up to 40 letters.
+           */
           label: string;
           /**
            * Choose how the link should be rendered.
@@ -1118,6 +1186,9 @@ export interface ContentBlock {
  * via the `definition` "MediaBlock".
  */
 export interface MediaBlock {
+  /**
+   * Shown across the page, with its caption under it.
+   */
   media: number | Media;
   id?: string | null;
   blockName?: string | null;
@@ -1129,6 +1200,9 @@ export interface MediaBlock {
  */
 export interface BannerBlock {
   style: 'info' | 'warning' | 'error' | 'success';
+  /**
+   * Shown in a box across the page, beside the icon of its style.
+   */
   content: {
     root: {
       type: string;
@@ -1147,6 +1221,33 @@ export interface BannerBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'banner';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oldAddresses".
+ */
+export interface OldAddress {
+  id: number;
+  address: string;
+  leadsTo?: {
+    relationTo: 'products';
+    value: number | Product;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "changes".
+ */
+export interface Change {
+  id: number;
+  of: string;
+  document?: string | null;
+  field: string;
+  by: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1203,6 +1304,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'makingMethods';
         value: number | MakingMethod;
+      } | null)
+    | ({
+        relationTo: 'oldAddresses';
+        value: number | OldAddress;
+      } | null)
+    | ({
+        relationTo: 'changes';
+        value: number | Change;
       } | null)
     | ({
         relationTo: 'addresses';
@@ -1518,6 +1627,7 @@ export interface CraftsSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1562,6 +1672,28 @@ export interface MaterialsSelect<T extends boolean = true> {
 export interface MakingMethodsSelect<T extends boolean = true> {
   title?: T;
   claims?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oldAddresses_select".
+ */
+export interface OldAddressesSelect<T extends boolean = true> {
+  address?: T;
+  leadsTo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "changes_select".
+ */
+export interface ChangesSelect<T extends boolean = true> {
+  of?: T;
+  document?: T;
+  field?: T;
+  by?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1861,16 +1993,19 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Header {
   id: number;
   /**
-   * The sentences of the bar over the header, two at most. With none, there is no bar.
+   * Shown in the bar over the header of every page, two sentences at most. With none, there is no bar.
    */
   announcement?:
     | {
+        /**
+         * Shown over the other on a phone, and beside it on a laptop. Up to 60 letters.
+         */
         sentence: string;
         id?: string | null;
       }[]
     | null;
   /**
-   * The row under the header, on a tablet and wider. A link shows only while its page exists.
+   * Shown in the row under the header, on a tablet and wider. A link shows only while its page exists.
    */
   links?:
     | {
@@ -1895,13 +2030,16 @@ export interface Header {
                 value: number | ItemType;
               } | null);
           url?: string | null;
+          /**
+           * Shown on the link or the button. Up to 40 letters.
+           */
           label: string;
         };
         id?: string | null;
       }[]
     | null;
   /**
-   * The rows of the menu, on a phone and a tablet.
+   * Shown as the rows of the menu, on a phone and a tablet.
    */
   menuLinks?:
     | {
@@ -1926,13 +2064,16 @@ export interface Header {
                 value: number | ItemType;
               } | null);
           url?: string | null;
+          /**
+           * Shown on the link or the button. Up to 40 letters.
+           */
           label: string;
         };
         id?: string | null;
       }[]
     | null;
   /**
-   * The rows under Help, at the menu's foot.
+   * Shown as the rows under Help, at the menu's foot.
    */
   helpLinks?:
     | {
@@ -1957,6 +2098,9 @@ export interface Header {
                 value: number | ItemType;
               } | null);
           url?: string | null;
+          /**
+           * Shown on the link or the button. Up to 40 letters.
+           */
           label: string;
         };
         icon: 'help' | 'delivery' | 'cash' | 'order';
@@ -1973,10 +2117,13 @@ export interface Header {
 export interface Footer {
   id: number;
   /**
-   * The footer's columns of links. A link shows only while its page exists, and a column only while one of its links does.
+   * Shown in the footer of every page. A link shows only while its page exists, and a column only while one of its links does.
    */
   columns?:
     | {
+        /**
+         * Shown over its links. Up to 40 letters.
+         */
         heading: string;
         links?:
           | {
@@ -2001,6 +2148,9 @@ export interface Footer {
                       value: number | ItemType;
                     } | null);
                 url?: string | null;
+                /**
+                 * Shown on the link or the button. Up to 40 letters.
+                 */
                 label: string;
               };
               id?: string | null;
@@ -2010,7 +2160,7 @@ export interface Footer {
       }[]
     | null;
   /**
-   * The links of the footer's last line, beside the seller's names.
+   * Shown in the footer's last line, beside the seller's names.
    */
   legalLinks?:
     | {
@@ -2035,11 +2185,22 @@ export interface Footer {
                 value: number | ItemType;
               } | null);
           url?: string | null;
+          /**
+           * Shown on the link or the button. Up to 40 letters.
+           */
           label: string;
         };
         id?: string | null;
       }[]
     | null;
+  /**
+   * Shown in the footer of every page, in green handwriting: a warm goodbye in Hinglish. Never a fact, a name or a price. Leave it empty for none. Up to 24 letters.
+   */
+  signOff?: string | null;
+  /**
+   * Shown last in the footer's last line, after the GSTIN. Leave it empty for none. Up to 60 letters.
+   */
+  lastSentence?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2049,22 +2210,28 @@ export interface Footer {
  */
 export interface Business {
   id: number;
+  /**
+   * Shown in the footer's last line, after the year. Up to 80 letters.
+   */
   projectOf?: string | null;
   /**
-   * The body that sells the products, and the holder of the GSTIN.
+   * Shown in the footer's last line: the body that sells the products, and the holder of the GSTIN. Up to 80 letters.
    */
   legalName?: string | null;
+  /**
+   * Shown in the footer's last line, before the seller's legal name. Up to 15 letters.
+   */
   gstin?: string | null;
   /**
-   * A sentence or two for the footer of every page.
+   * Shown in the footer of every page: a sentence or two. Up to 300 letters.
    */
   blurb?: string | null;
   /**
-   * It goes on from "We answer from".
+   * Shown in the menu and on an error page, after "We answer from". Up to 60 letters.
    */
   supportHours?: string | null;
   /**
-   * With the country's code, such as +91 98765 43210.
+   * Shown in the menu and on an error page, as the link to WhatsApp. With the country's code, such as +91 98765 43210. Up to 20 letters.
    */
   whatsApp?: string | null;
   updatedAt?: string | null;
@@ -2167,6 +2334,8 @@ export interface FooterSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  signOff?: T;
+  lastSentence?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

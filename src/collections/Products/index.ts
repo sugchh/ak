@@ -10,13 +10,17 @@ import type { CollectionConfig, Field } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { adminOrShownOption, adminOrShownProduct } from "@/access/shownProducts"
+import { keepAddress } from "@/hooks/keepAddress"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { addressIn } from "@/lib/data/old-addresses"
 import type { Product } from "@/payload-types"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 
 import { savesOnPress } from "../versions"
 import { address } from "./address"
+import { saveCount, withCountInList } from "./count"
 import { facts } from "./facts"
+import { findByOptionsSku } from "./find-by-sku"
 import { lists } from "./lists"
 import { offer } from "./offer"
 import { photographs } from "./photographs"
@@ -42,6 +46,15 @@ const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionCo
   ...hooks,
   afterChange: [...(hooks?.afterChange ?? []), redrawLinks],
   afterDelete: [...(hooks?.afterDelete ?? []), redrawLinksWithout],
+})
+
+/** What a product has besides: each address that it was published at leads to it, and an option's SKU finds it. */
+const withProductsOwn = (
+  hooks: NonNullable<CollectionConfig["hooks"]>
+): NonNullable<CollectionConfig["hooks"]> => ({
+  ...hooks,
+  beforeOperation: [...(hooks.beforeOperation ?? []), findByOptionsSku],
+  afterChange: [...(hooks.afterChange ?? []), keepAddress("products")],
 })
 
 /** The options of a product, each with a price, a count and a SKU of its own. */
@@ -74,7 +87,9 @@ const ofNoOption = <Own extends Field>(field: Own): Own => ({
 
 /** What it costs, how many there are, and what the invoice and the courier need. Its options come last: each is a form. */
 function sold(fields: Field[]): Field[] {
-  const { options, others } = withoutOptions(withOnePrice(fields, ofNoOption(price)))
+  const { options, others } = withoutOptions(
+    withCountInList(withOnePrice(fields, ofNoOption(price)))
+  )
   return [...stock, { type: "row", fields: others }, ...selling, ...options]
 }
 
@@ -82,12 +97,32 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   ...defaultCollection,
   // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
   access: { ...defaultCollection.access, read: adminOrShownProduct, readVersions: adminOnly },
-  hooks: withRedrawnLinks(defaultCollection),
-  endpoints: [...(defaultCollection.endpoints || []), ...productEndpoints, offer],
+  endpoints: [...(defaultCollection.endpoints || []), ...productEndpoints, saveCount, offer],
+  hooks: withProductsOwn(withRedrawnLinks(defaultCollection)),
+  defaultSort: "-createdAt",
   admin: {
     ...defaultCollection.admin,
-    components: withHiddenProducts(defaultCollection.admin?.components),
-    defaultColumns: ["title", "thumbnail", PRICE, "inventory", "verdict", "_status"],
+    components: {
+      ...withHiddenProducts(defaultCollection.admin?.components),
+      edit: {
+        ...defaultCollection.admin?.components?.edit,
+        PublishButton: {
+          path: "@/components/admin/publish-asking#PublishAsking",
+          clientProps: { folder: addressIn("products", "").slice(0, -1) },
+        },
+      },
+    },
+    defaultColumns: [
+      "title",
+      "thumbnail",
+      "sku",
+      "itemType",
+      PRICE,
+      "inventory",
+      "verdict",
+      "_status",
+    ],
+    listSearchableFields: ["title", "sku"],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({

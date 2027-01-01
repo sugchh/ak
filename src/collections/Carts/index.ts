@@ -1,4 +1,3 @@
-import { sql, type PostgresAdapter } from "@payloadcms/db-postgres"
 import type { CollectionOverride } from "@payloadcms/plugin-ecommerce/types"
 import {
   NotFound,
@@ -10,6 +9,7 @@ import {
 } from "payload"
 
 import { checkRole } from "@/access/utilities"
+import { waitForDocument } from "@/lib/data/one-at-a-time"
 import type { Cart, Product, User, Variant } from "@/payload-types"
 
 const idOf = (thing: number | User | Product | Variant | null | undefined) =>
@@ -35,20 +35,10 @@ const ofOwnAccount =
  * Has a change to a cart wait until the one before it is saved. Payload reads a cart, and then writes the whole
  * of it back. So a product that was added just as the cart went to an account was lost, or took the cart from
  * the account again. Payload opens the transaction before this, and its end frees the cart.
- *
- * A change that waits keeps one of the store's ten connections to the database. So it is refused after a while,
- * which ends its transaction, or changes sent one upon the other could keep them all.
  */
 const oneAtATime: CollectionBeforeOperationHook = async ({ args, req }) => {
   // A change to one cart names it, and what to save.
-  if (!("id" in args && "data" in args)) return
-  // Postgres counts its carts with such a number. What any other address names is for Payload to answer.
-  if (!/^\d{1,9}$/.test(String(args.id))) return
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- payload.config.ts gives Postgres
-  const { sessions } = req.payload.db as unknown as PostgresAdapter
-  const transaction = sessions[String(await req.transactionID)]?.db
-  await transaction?.execute(sql`set local lock_timeout = '3s'`)
-  await transaction?.execute(sql`select id from carts where id = ${args.id} for update`)
+  if ("id" in args && "data" in args) await waitForDocument(req, "carts", args.id)
 }
 
 /** The same thing, but for what it gives of its own. The thing itself stays as it is. */

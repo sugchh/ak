@@ -1,0 +1,22 @@
+# The admin panel says what a form was opened on, and keeps every rule by reading the config
+
+Payload writes the whole of a document back at each save. So a tab that was opened before another tab's save would undo that save, and could open a paused store again (CAT-22, CAT-50). Its own check covers the form at the first letter with a dialog that can only reload, which loses what was typed. Its forms also show the browser's own error when the line is cut, and wait for ever after some failures (CAT-33).
+
+- **Every save of a form names the state that the form was opened on**, in a header. The store compares it with the newest state while it holds the document's row, so of two saves at one moment one is refused. A request without the header opened no form, and isn't refused: the store's own code, or a press of Payload's that sends no form.
+- **The header is added where the panel's requests leave it**, in one part that stands between Payload's screens and the browser's fetch. The same part turns a lost line and an ended session into plain words. It knows the form's own last save, which a form that saves itself may not have heard of as the next one leaves.
+- **A rule that holds for many lists is a plugin over the config.** It finds what it is about by itself: each list and setting, each amount and count, each page that saves itself as a draft. What a later step brings has the rule without asking for it, and `src/editing-rules.test.ts` fails where a decision is needed.
+- **What is recorded of a price, a count or a Business detail is a row for each change**, with the name of who made it. So it says nothing of a later save that left the value alone, and stays when an account goes.
+- **Each address that a product was published at is a row that leads to the product**, and not to another address. So a third move needs no chain, and a product that takes an old address has it from then on.
+
+## Considered options
+
+- **Payload's `updatedAt` in what the form sends.** It is there, but a form that saves itself sends an old one when two saves follow each other closely, a setting that nobody has saved has none, and "Revert to published" sends an old document on purpose.
+- **Payload's lock on a document.** It is between two people, and not between two tabs of one. Whoever takes the document over saves over the other.
+- **The time and the name of the last save, as Payload keeps them in its versions.** They are those of the document. A price that Asha changed would read as Bela's once Bela mends a word.
+- **A redirect from one address to the next.** Each move would add a step to the chain, and an address that came back would lead round in a ring.
+
+## Consequences
+
+- A screen that saves by a request of its own sends the header by itself, as the count in the list of products does.
+- The part that reads the panel's requests knows Payload's addresses and the shape of its answers. An update of Payload is tried against `tests/e2e/editing.e2e.spec.ts`, which presses each kind of form and list with the line cut and with the session gone.
+- An order takes stock off with no save, so an open form of the product doesn't know of it, and would write its own count back. Step 10 has to say what a sale does to an open form.

@@ -16,11 +16,13 @@ import { buildConfig } from "payload"
 import { fileURLToPath } from "url"
 
 import { Categories } from "@/collections/Categories"
+import { Changes } from "@/collections/Changes"
 import { Crafts } from "@/collections/Crafts"
 import { ItemTypes } from "@/collections/ItemTypes"
 import { MakingMethods } from "@/collections/MakingMethods"
 import { Materials } from "@/collections/Materials"
 import { Media } from "@/collections/Media"
+import { OldAddresses } from "@/collections/OldAddresses"
 import { Pages } from "@/collections/Pages"
 import { Users } from "@/collections/Users"
 import { validateAddress } from "@/fields/link"
@@ -38,13 +40,32 @@ export default buildConfig({
   admin: {
     components: {
       providers: [
+        "@/components/admin/panel-guard#PanelGuard",
         "@/components/admin/upload-limits#UploadLimits",
         "@/components/admin/leave-guard#LeaveGuard",
       ],
     },
+    // The widths at which the real page stands beside its form (CAT-61): a phone's, as it is drawn, and a laptop's.
+    livePreview: {
+      breakpoints: [
+        { label: "Phone", name: "phone", width: 390, height: 844 },
+        { label: "Laptop", name: "laptop", width: 1280, height: 800 },
+      ],
+    },
     user: Users.slug,
   },
-  collections: [Users, Pages, Media, Crafts, ItemTypes, Categories, Materials, MakingMethods],
+  collections: [
+    Users,
+    Pages,
+    Media,
+    Crafts,
+    ItemTypes,
+    Categories,
+    Materials,
+    MakingMethods,
+    OldAddresses,
+    Changes,
+  ],
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || "",
@@ -75,7 +96,8 @@ export default buildConfig({
                 name: "url",
                 type: "text",
                 admin: {
-                  condition: ({ linkType }) => linkType !== "internal",
+                  // What stands beside it, since the first is the whole page's.
+                  condition: (_, { linkType } = {}) => linkType !== "internal",
                 },
                 label: ({ t }) => t("fields:enterURL"),
                 required: true,

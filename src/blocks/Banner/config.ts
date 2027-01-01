@@ -24,6 +24,7 @@ export const Banner: Block = {
     {
       name: "content",
       type: "richText",
+      admin: { description: "Shown in a box across the page, beside the icon of its style." },
       editor: lexicalEditor({
         features: ({ rootFeatures }) => {
           return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]

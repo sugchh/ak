@@ -47,7 +47,7 @@ export default defineConfig({
     { name: "journeys", testMatch: "frontend.e2e.spec.ts", use: LAPTOP },
     {
       name: "admin",
-      testMatch: ["admin*", "verdict", "product-form", "leave"].map(
+      testMatch: ["admin*", "editing", "verdict", "product-form", "leave"].map(
         (name) => `${name}.e2e.spec.ts`
       ),
       use: LAPTOP,

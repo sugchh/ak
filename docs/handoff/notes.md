@@ -44,7 +44,7 @@ Take these before you draw a part of your own. Each file says at its top what it
 - **There is no `loading.tsx` in `(store)` yet**, though a product's page is the store's second. #13 or #18 adds it, whichever comes first. With one, an address that names nothing answers 200 when its page is drawn at each request (FRM-31), and a page's words wait behind the loader for a browser without JavaScript. Try then what no page of the frame could show: two waits at once, Back from a loader, and a lost Back.
 - `(store)` has no `not-found.tsx` (FRM-10, issue 13), so an unpublished page is a real 404 with Next.js's own words. That page names no language, which `errors.e2e.spec.ts` holds as its one known fault.
 - At Back a browser takes whatever answer it kept, unless the answer says `no-store`. Payload's API says nothing, so `next.config.ts` says it for `/api/users/me`. An answer about the shopper that a later page reads in the browser wants the same.
-- A new list or setting takes the hooks of `hooks/redrawFrame.ts`, or shoppers see its old words for up to a day. `redrawFrame.test.ts` fails until it has them, or a reason to need none.
+- A new list or setting takes the hooks of `hooks/redrawFrame.ts`, or shoppers see its old words for up to an hour: the frame names that time for every page, so what changes with time alone is worked out again every hour (CAT-64). `redrawFrame.test.ts` fails until it has them, or a reason to need none.
 - A new list that a link may lead to needs its address in `lib/link-address.ts`, and what is for sale in it in `lib/data/frame.ts`. TypeScript names both. Once its pages are there, `pagesAmong` in the same file has to know them too, which nothing names: until then it leaves the link out. So it does with the crafts now: step 6 adds them, as it knows the products.
 - A hook that calls `revalidatePath` throws outside Next.js. A script or a test that saves the Header, the Footer, Business details, a page, a product or a list that one is chosen from, or changes or deletes a photograph, passes `context: { disableRevalidate: true }`.
 - Every script of the frame counts on every page. `/about` loads 154.4 KB of its 155: `node tests/lhci/first-load.mjs` says so after a build. Keep looks in CSS and on the server, and hand icons to an island as props. An error page of a route and `global-error.tsx` are in every page's first load too.
@@ -78,6 +78,22 @@ Take these before you draw a part of your own. Each file says at its top what it
 - Payload asks by itself before a link is followed, but for a form that saves itself. It asks nothing at Back, at Esc and at a press beside a drawer. Next.js's router hears Back once the browser has gone, so `leave-guard.tsx` listens before it does, goes back to the form, and then asks.
 - Payload's `setModified(false)` comes with a refused save too, so whether a form is unsaved is that, or that its last save was refused (`useFormSubmitted`).
 - `custom` fields that only draw something are of the type `ui`, with `disableBulkEdit` and `disableListColumn`, or the list offers them as a column.
+
+## The admin panel's rules for every list
+
+[ADR 11](../adr/0011-the-panel-says-what-a-form-was-opened-on.md) says why they are as they are. `src/editing-rules.test.ts` reads the config, and fails for a new list, setting or field until it has each rule or a reason not to.
+
+- **`collections/versions.ts` has the two ways to save.** A page of the store takes `savesItself`, and a product and its options `savesOnPress`. Whatever saves itself is held to CAT-67 by `plugins/wholeToPublish.ts`: it needs `custom: { isHeading: true }` on the field that is its heading, and its links come from `link()`, which marks them.
+- **A craft has drafts now.** So one that is made in code, in a seed or in a test, needs `_status: "published"`, or no shopper sees it and no link to it shows. Its page, its preview and the draft beside its form are ticket #17's. That ticket gives `Crafts` its `livePreview` and `preview`, and `utilities/generatePreviewPath.ts` its folder. The widths of the preview are there for every list.
+- **A page that reads a draft asks `isDraftShown()`** (`lib/data/draft-shown.ts`), and never Next.js's own draft mode alone: the browser keeps that one's cookie after the store owner has signed out.
+- **A field that shoppers see takes `shown(where, letters)`** (`fields/shown.ts`), which says under it where it shows and how long it may be.
+- **Each amount that somebody types, each `inventory` and all of Business details are recorded** (`plugins/recordChanges.ts`), with who changed it under the field. Another setting that holds such a thing, as the one for order alerts will, goes on `WHOLE` there. A field that draws itself, as an amount's does, has to draw `customComponents.AfterInput`.
+- **What products are chosen from takes `refuseWhileUsed(field)`** before it is deleted.
+- **A list whose pages may move takes `keepAddress`**, and its page asks `addressNow` before it says that there is none (SEO-11 wants it for every page). Its name goes into `FOLDERS` of `lib/data/old-addresses.ts`.
+- The count in the list of products is saved by an address of its own, `/api/products/:id/count`. A plain `PATCH` of a product with a newer draft writes that draft over what shoppers see, and hides the product. So does one of a page or a craft.
+- Payload hands an error's words to its message as they are, and waits for ever for the form's own preferences once they fail. `lib/panel-line.ts` stands before both. Throw an `APIError` with `isPublic` true for words that the store owner should read.
+- `components/admin/refused-list.tsx` names each refused field over the form, and opens one at a press by `useOpenField()` of `open-field.tsx`.
+- After a refused publish a form that saves itself forgets Payload's own marks at the next pause. The list over the form keeps a reason until its field is changed.
 
 ## Photographs
 
@@ -115,7 +131,7 @@ No page uses the plugin's part for the browser yet. Ticket #28 brings it back, w
 - It takes each answer whenever it comes, also after `onLogout`. One lost read of the stored cart at a page load, and it forgets a guest's cart.
 - What the store asks of a cart besides the plugin is in `collections/Carts`, and is here. Nobody but an admin names another's account as its owner. A product or an option that is deleted or in the trash goes out of it before the plugin looks up its price, or the whole cart would be refused. `secret` can't be written over the API, so it is cleared there at a handover. `user.cart.docs[0]`, the newest cart, is the one that the plugin takes for the account's.
 - The plugin looks each price up without `req`, and `byOneConnection` in `collections/Carts` hands it the change's own. Without that, most of 20 changes at one moment were refused, and the store stood still for 5 s.
-- Payload reads a document, and then writes the whole of it back, so of two changes at one moment the first is lost. A cart takes one at a time (`oneAtATime` there), by a lock on its row for as long as the change runs, and one that waits for three seconds is refused. Two presses that add, or a press while the plugin's merge runs, can still lose a product, since the plugin reads the cart before that: BAG-1 to BAG-4, step 10.
+- Payload reads a document, and then writes the whole of it back, so of two changes at one moment the first is lost. A cart takes one at a time (`oneAtATime` there), by a lock on its row for as long as the change runs (`lib/data/one-at-a-time.ts`), and one that waits for three seconds is refused. So does every other document and setting. Two presses that add, or a press while the plugin's merge runs, can still lose a product, since the plugin reads the cart before that: BAG-1 to BAG-4, step 10.
 - A refusal to give a guest's cart to an account says nothing of the cart. `useShopOf.ts` asks whether it is still a guest's before it lets go of it, and tries again in ten seconds while it is.
 - Step 10 (BAG-13) has rules of its own for two carts. Without them an account with a cart takes the guest's products into it, as the plugin does.
 - The plugin has no way to pay, since Stripe stayed behind: `plugins/index.ts` names none. Step 11 adds Razorpay there.
@@ -132,7 +148,7 @@ No page uses the plugin's part for the browser yet. Ticket #28 brings it back, w
 - A change keeps one of the ten connections to the database until it is saved. A hook that asks Payload for something without its own `req` takes a second one meanwhile, and ten such changes at one moment wait for each other. So pass `req`. A question that gets no connection in five seconds fails (`payload.config.ts`).
 - In the live preview Payload gives each page that a link leads to by its newest draft. `readPage` puts the published one's address and state back, so judge a link by what it gives.
 - `plugins/keepReasons.ts` puts `refused-reasons.tsx` into the form of every collection and setting, so a refused field keeps its reason, and `open-field.tsx` beside it. In such a part read the fields from `useWatchForm()`, since `useAllFormFields()` gives them a render late. After a new admin component, run `pnpm generate:importmap`, and after a new field, `pnpm generate:types`: `payload.config.test.ts` fails until both files are what Payload writes.
-- After a refused save Payload greys Save until something on the form changes.
+- After a refused save Payload greys Save until something on the form changes. `refused-reasons.tsx` keeps it pressable where no field was the reason.
 - Every collection with a name in its address uses `nameInAddress()` in place of Payload's `slugField()`. A folder of `src/app` in square brackets that isn't `[slug]` fails `proxy.test.ts` until it is a name there, or an id.
 - Payload reads the email of `forgot-password` before its `beforeOperation` hook, so a NUL there is refused and not taken out.
 
@@ -158,7 +174,7 @@ No page uses the plugin's part for the browser yet. Ticket #28 brings it back, w
 - To make a page fail: `failOnTheWay` in `errors.e2e.spec.ts` sends what Next.js sends when a page throws on the server.
 - Playwright switches off the browser's memory of whole pages, which Back restores as they were left. `account-link.test.tsx` sends the `pageshow` of one by hand. A route switches off what the browser keeps of answers too. A case about Back and what was kept opens a context of its own, by `browser.newContext()`, and routes nothing in it.
 - `tests/int/call.ts` asks Payload's own API for something, as a browser does, with no store running.
-- The admin panel's cases run one after the other, since they share the settings. A new case that saves a setting joins that file.
+- The admin panel's cases run one after the other, since they share the settings. A new case that saves a setting or About joins that file, and one with documents of its own `editing.e2e.spec.ts`. `panel.ts` beside it opens a form once its scripts run.
 - A case that reads the redirect of `/` or the page not found names the ticket that changes it, #18 or #13.
 
 ## What may surprise you

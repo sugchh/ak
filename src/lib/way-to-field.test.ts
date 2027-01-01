@@ -42,6 +42,7 @@ const fields = [
           },
         ],
       },
+      { label: "Layout", fields: [{ type: "blocks", name: "layout", label: "Parts" }] },
       { name: "meta", label: "SEO", fields: [{ type: "text", name: "title", label: "Title" }] },
     ],
   },
@@ -55,6 +56,7 @@ it("names what holds a field, from the outside in, and the field itself last", (
   expect(labels("sizes.1.centimetres")).toEqual(["Content", "Sizes", "In cm"])
   expect(labels("parcel.grams")).toEqual(["Details", "Courier", "Parcel", "Weight in grams"])
   expect(labels("meta.title")).toEqual(["SEO", "Title"])
+  expect(labels("layout.1.heading")).toEqual(["Layout", "Parts"])
 })
 
 it("finds no field that the form doesn't have", () => {

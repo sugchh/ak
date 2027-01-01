@@ -3,8 +3,10 @@ import type { CollectionConfig } from "payload"
 import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
 import { capitals } from "@/fields/letters"
+import { shown } from "@/fields/shown"
 import { nameInAddress } from "@/fields/slug"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** What a product can be as an object, such as a saree or a diary. Each product is one (CAT-2). */
 export const ItemTypes: CollectionConfig = {
@@ -17,11 +19,20 @@ export const ItemTypes: CollectionConfig = {
     useAsTitle: "title",
   },
   fields: [
-    { name: "title", type: "text", label: "Name", required: true },
+    {
+      name: "title",
+      type: "text",
+      label: "Name",
+      ...shown(
+        "Shown in Shop by type, in the filters, and among a product's facts, such as Diary.",
+        60
+      ),
+      required: true,
+    },
     {
       name: "plural",
       type: "text",
-      admin: { description: "As it stands after a number: 9 diaries." },
+      ...shown("Shown after a number, as in 9 diaries.", 60),
       required: true,
     },
     capitals({
@@ -55,6 +66,7 @@ export const ItemTypes: CollectionConfig = {
   ],
   hooks: {
     afterChange: [redrawLinks],
+    beforeDelete: [refuseWhileUsed("itemType")],
     afterDelete: [redrawLinksWithout],
   },
 }

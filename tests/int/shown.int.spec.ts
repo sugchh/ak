@@ -48,8 +48,12 @@ async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
   const words = { place: "Birbhum, West Bengal", summary: "Trays." }
   const save = async (collection: "crafts" | "itemTypes" | "categories", data: object) =>
     (await payload.create({ collection, data: { ...own, ...data } as never, context })).id
-  const skuWord = `STALL${letters}`
-  const craft = await save("crafts", { skuWord, thread: "running_stitch", ...words })
+  const craft = await save("crafts", {
+    skuWord: `STALL${letters}`,
+    thread: "running_stitch",
+    _status: "published",
+    ...words,
+  })
   const itemType = await save("itemTypes", { plural: "trays", skuCode: letters })
   const category = await save("categories", {})
   const { id: material } = await payload.create({
@@ -130,6 +134,9 @@ const change =
 type Listed =
   "crafts" | "itemTypes" | "categories" | "materials" | "media" | "variantOptions" | "variants"
 const remove = (collection: Listed, id: number) => payload.delete({ collection, id, context })
+/** Takes it out of the database itself, since Payload's own ways refuse that while a product has it (CAT-30). */
+const lose = (collection: Listed, id: number) =>
+  payload.db.deleteOne({ collection, where: { id: { equals: id } } })
 /** As the shop plugin takes what an order bought out of the stock: under Payload's hooks, and its dates. */
 const take = (collection: "products" | "variants", id: number, count: number) =>
   payload.db.updateOne({ collection, id, data: { inventory: { $inc: -count } } })
@@ -170,10 +177,10 @@ describe("a product that is whole", () => {
         ({ image }) => change("media")(image, { alt: "An antique tray, seen whole" }),
       ],
       ["its photograph, deleted", {}, ({ image }) => remove("media", image)],
-      ["its craft, deleted", {}, ({ craft }) => remove("crafts", craft)],
-      ["its item type, deleted", {}, ({ itemType }) => remove("itemTypes", itemType)],
-      ["its category, deleted", {}, ({ category }) => remove("categories", category)],
-      ["its material, deleted", {}, ({ material }) => remove("materials", material)],
+      ["its craft, deleted", {}, ({ craft }) => lose("crafts", craft)],
+      ["its item type, deleted", {}, ({ itemType }) => lose("itemTypes", itemType)],
+      ["its category, deleted", {}, ({ category }) => lose("categories", category)],
+      ["its material, deleted", {}, ({ material }) => lose("materials", material)],
       [
         "what its material backs",
         says("A cotton tray."),
@@ -192,6 +199,21 @@ describe("a product that is whole", () => {
       await happens(own)
       expect(await isShown(own), name).toBe(false)
     }
+  })
+
+  // A craft saves itself as a draft while its words are written (CAT-61), and that says nothing to shoppers.
+  it("is hidden while its craft is a draft, and not by a newer draft over a published one", async () => {
+    const own = await ownProduct()
+    const craft = { collection: "crafts", id: own.craft, context } as const
+    await payload.update({ ...craft, data: { summary: "Words on the way" }, draft: true })
+    expect(await isShown(own), "under a newer draft").toBe(true)
+    await payload.update({ ...craft, data: { _status: "draft" } })
+    expect(await isShown(own), "once the craft is taken out of the store").toBe(false)
+    expect((await call(GET, `products/${own.id}/verdict`, { token })).body.needs).toMatchObject([
+      { label: "Craft", says: `Tray ${made} isn’t published` },
+    ])
+    await payload.update({ ...craft, data: { _status: "published" } })
+    expect(await isShown(own), "once it is published").toBe(true)
   })
 
   // An order takes stock off in the database itself, with no hook of Payload's and no new date on the product.

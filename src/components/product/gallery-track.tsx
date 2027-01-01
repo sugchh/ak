@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 
+import { PHOTOS } from "@/lib/product-words"
 import { photoName } from "@/lib/slide-track"
 import { useSlideTrack } from "@/lib/use-slide-track"
 
@@ -58,7 +59,7 @@ export function GalleryTrack({
           <section
             {...row}
             aria-roledescription="carousel"
-            aria-label="Photos"
+            aria-label={PHOTOS}
             // The row takes the focus, so the arrow keys can scroll it.
             tabIndex={0}
             className={ROW}

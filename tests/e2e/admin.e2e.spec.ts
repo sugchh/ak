@@ -3,10 +3,12 @@ import { randomUUID } from "node:crypto"
 import type { Request } from "@playwright/test"
 import sharp from "sharp"
 
-import { expect, type Page, test } from "./fixtures"
+import { expect, type Page, signIn, test } from "./fixtures"
 import { login } from "../helpers/login"
+import { openForm, saved } from "./panel"
 import { storeFaultsOf } from "./pages/checks"
 import { photograph } from "../stack/photograph.mjs"
+import { productCalled } from "../stack/product"
 import { heading, line, linkWith, richText, say } from "../stack/rich-text"
 import { KEYS } from "../stack/settings.mjs"
 
@@ -64,13 +66,31 @@ test.describe("Admin Panel", () => {
 
   // Payload saves the first draft of these two while it draws the form, and Next.js refuses to have a page
   // drawn again from there (hooks/redrawFrame.ts).
-  for (const collection of ["pages", "products"]) {
+  for (const collection of ["pages", "crafts"]) {
     test(`the form of a new document opens, in ${collection}`, async ({ page }) => {
       await page.goto(`/admin/collections/${collection}/create`)
       await expect(page).toHaveURL(new RegExp(`/admin/collections/${collection}/\\d+$`))
       await expect(page.locator("input#field-title")).toBeVisible()
     })
   }
+
+  // CAT-61: after each save the form of a product says what shoppers see, and it asks before unsaved work is lost.
+  test("a product is saved on a press alone", async ({ page }) => {
+    const { id } = await saved(page, "products", productCalled(`Pressed ${randomUUID()}`))
+    await openForm(page, `collections/products/${id}`)
+    await page.locator("input#field-title").fill("Typed and not pressed")
+    await page.waitForTimeout(3_000)
+    const newest = async () =>
+      (await (await page.request.get(`/api/products/${id}?draft=true`)).json()).title
+    expect(await newest()).toMatch(/^Pressed/)
+    await page.locator("#action-save-draft").click()
+    await expect.poll(newest).toBe("Typed and not pressed")
+
+    await page.goto("/admin/collections/products/create")
+    await expect(page.locator("input#field-title")).toBeVisible()
+    await page.waitForTimeout(1_000)
+    await expect(page).toHaveURL(/\/products\/create$/)
+  })
 
   test("a page takes its address from its title, and the form says so", async ({ page }) => {
     await page.goto("/admin/collections/pages/create")
@@ -104,6 +124,88 @@ test.describe("Admin Panel", () => {
     await expect(preview.getByRole("heading", { name: "A draft about the stall" })).toBeVisible()
     await page.locator('input[name="hero.greeting"]').fill("Aaiye!")
     await expect(preview.getByText("Aaiye!")).toBeVisible()
+  })
+
+  // CAT-61 and CAT-64, all the way on the one real page that there is. No other case reads About's notice, whose words
+  // this one changes for shoppers and then brings back.
+  test("About is typed as a draft beside the real page, published, and brought back as it was", async ({
+    page,
+    admin,
+    browser,
+  }) => {
+    test.setTimeout(120_000)
+    const visitor = await (await browser.newContext()).newPage()
+    const old = "We answer every message ourselves, in the order they come."
+    const added = ` Also on Sundays, ${randomUUID().slice(0, 8)}.`
+    /** What a shopper reads in the notice at the next visit. */
+    const shown = async () => {
+      await visitor.goto("/about")
+      return visitor.getByRole("main").getByRole("note").innerText()
+    }
+    expect(await shown()).toBe(old)
+    // Another case may have left a draft over About, which would be published with this one.
+    const { doc, address } = await addressOf(page, "pages", "about")
+    const published = await (await page.request.get(`${address}?depth=0`)).json()
+    await expect(await page.request.patch(`${address}?depth=0`, { data: published })).toBeOK()
+
+    const { preview } = await openPreview(page, "about")
+    const notice = preview.getByRole("main").getByRole("note")
+    const frame = page.locator("iframe#live-preview-iframe")
+    await page
+      .locator(".tabs-field__tab-button")
+      .filter({ hasText: /^Content/ })
+      .click()
+    const words = page.locator("#layout-row-3 .rich-text-lexical p").last()
+    await words.click()
+    await page.keyboard.press("End")
+    await page.keyboard.type(added)
+    const typedAt = Date.now()
+    await expect(notice).toContainText(added.trim())
+    expect(Date.now() - typedAt, "how long the page took to follow").toBeLessThan(2_000)
+
+    for (const [device, width] of [
+      ["Phone", 390],
+      ["Laptop", 1280],
+    ] as const) {
+      await page.locator(".live-preview-toolbar-controls__breakpoint").click()
+      await page.getByRole("button", { name: device, exact: true }).click()
+      await expect
+        .poll(() => frame.evaluate((own: HTMLIFrameElement) => own.contentWindow!.innerWidth))
+        .toBe(width)
+      await expect(notice).toContainText(added.trim())
+    }
+
+    // Nobody but who is signed in to the panel sees it: no visitor, and not this browser once its session is gone.
+    expect(await shown()).toBe(old)
+    await page.context().clearCookies({ name: "payload-token" })
+    const same = await page.context().newPage()
+    await same.goto("/about")
+    await expect(same.getByRole("main").getByRole("note")).toHaveText(old)
+    await signIn(page, admin)
+    await same.reload()
+    await expect(same.getByRole("main").getByRole("note")).toContainText(added.trim())
+    await same.close()
+
+    await page.locator("#action-save").click()
+    await expect(page.getByText("successfully").first()).toBeVisible()
+    try {
+      expect(await shown()).toBe(`${old}${added}`)
+    } finally {
+      const { docs } = await (
+        await page.request.get(
+          `/api/pages/versions?where[parent][equals]=${doc.id}&sort=-updatedAt&depth=0&limit=10`
+        )
+      ).json()
+      const before = docs.find(
+        ({ version }: { version: object & { _status: string } }) =>
+          version._status === "published" && !JSON.stringify(version).includes("Also on Sundays")
+      )
+      await page.goto(`/admin/collections/pages/${doc.id}/versions/${before.id}`)
+      await page.getByRole("button", { name: /Restore this version/i }).click()
+      await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click()
+      await expect(page).toHaveURL(new RegExp(`/pages/${doc.id}$`))
+      expect(await shown()).toBe(old)
+    }
   })
 
   test("the live preview shows what is typed in a page's rich text", async ({ page }) => {
@@ -355,6 +457,24 @@ test.describe("Admin Panel", () => {
     expect(await save(old, "/about?category=7")).toBe(200)
     await visitor.goto("/about")
     await expect(stall).toHaveText(["About the stall", old])
+  })
+
+  // CAT-22: a form that was opened before the first save says so, and isn't taken for an old one. Its words stay as
+  // the store has them, since other cases read them.
+  test("a setting that nobody had saved is saved from its form, and saved again", async ({
+    page,
+  }) => {
+    await openForm(page, "globals/business")
+    const field = page.locator("input#field-legalName")
+    for (let press = 0; press < 2; press += 1) {
+      const words = await field.inputValue()
+      await field.fill(`${words} and more`)
+      await field.fill(words)
+      const answer = page.waitForResponse(/\/api\/globals\/business\?/)
+      await page.locator("#action-save").click()
+      expect((await answer).status()).toBe(200)
+      await expect(page.locator("#action-save")).toBeDisabled()
+    }
   })
 
   // FRM-9. Every page's name is in small letters, and a file keeps the name that it was uploaded with. This case

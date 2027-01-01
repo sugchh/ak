@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
-import { openForm, saved } from "./panel"
+import { openForm, ownCode, saved } from "./panel"
 
 // How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
 // CAT-27, CAT-28, CAT-52 and CAT-53). Each case has products of its own.
@@ -10,9 +10,6 @@ import { openForm, saved } from "./panel"
 test.beforeEach(({ page, admin }) => signIn(page, admin))
 
 const word = () => randomUUID().slice(0, 8)
-/** Three capitals of its own, made of a word's digits, for a code that no other case has. */
-const capitals = (from: string) =>
-  from.slice(0, 3).replace(/./g, (digit) => "ABCDEFGHIJKLMNOP".charAt(parseInt(digit, 16)))
 const title = (page: Page) => page.locator("input#field-title")
 const sku = (page: Page) => page.locator("input#field-sku")
 const address = (page: Page) => page.locator("input#field-slug")
@@ -30,7 +27,7 @@ async function choose(page: Page, field: string, name: string) {
 /** A craft and an item type that no other case has products of. */
 async function lists(page: Page) {
   const name = word()
-  const code = capitals(name)
+  const code = ownCode()
   const craft = { title: `Craft ${name}`, skuWord: `C${code}`, place: "Birbhum", summary: "One." }
   const itemType = { title: `Type ${name}`, plural: "types", skuCode: code }
   const made = { ...craft, slug: `craft-${name}`, thread: "running_stitch", _status: "published" }

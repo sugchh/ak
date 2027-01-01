@@ -5,6 +5,8 @@ import { publicAccess } from "@/access/publicAccess"
 import { claimsField } from "@/fields/claims"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
 import { METHOD_CLAIMS } from "@/lib/claims"
+import { shown } from "@/fields/shown"
+import { refuseWhileUsed } from "@/hooks/refuseWhileUsed"
 
 /** How products are made. The store owner adds each method that a product needs. */
 export const MakingMethods: CollectionConfig = {
@@ -17,7 +19,7 @@ export const MakingMethods: CollectionConfig = {
       name: "title",
       type: "text",
       label: "Name",
-      admin: { description: "Such as Hand embroidered." },
+      ...shown("Shown among a product's facts, such as Hand embroidered.", 40),
       required: true,
     },
     claimsField({
@@ -27,5 +29,9 @@ export const MakingMethods: CollectionConfig = {
     }),
   ],
   // What a method backs decides which products shoppers see, and so which links the frame shows.
-  hooks: { afterChange: [redrawLinks], afterDelete: [redrawLinksWithout] },
+  hooks: {
+    afterChange: [redrawLinks],
+    beforeDelete: [refuseWhileUsed("makingMethod")],
+    afterDelete: [redrawLinksWithout],
+  },
 }

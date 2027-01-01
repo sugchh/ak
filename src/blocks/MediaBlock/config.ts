@@ -7,6 +7,7 @@ export const MediaBlock: Block = {
     {
       name: "media",
       type: "upload",
+      admin: { description: "Shown across the page, with its caption under it." },
       relationTo: "media",
       required: true,
     },
