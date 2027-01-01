@@ -4,11 +4,11 @@ The store of [ArtisanKatha](https://artisankatha.com), which sells craft pieces 
 
 It will take the place of the store that runs today. It is built one ticket at a time, and most of its pages don't open yet.
 
-| What works                                                                                                           | What comes                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| About and a product's page, in the store's own design, with the header, the phone menu and the footer                | The home, the shop, the cart, the checkout, sign-in, the account and the orders                                         |
-| The admin panel, with pages, photographs, products, crafts, item types, prices in rupees, carts, orders and accounts | Razorpay, delivery, invoices, emails, the blog and reviews                                                              |
-| A page that stays, and says so, when the line drops or the store fails                                               | [The spec](docs/spec/README.md) has every step, and the [issues](https://github.com/sugchh/ak/issues) a ticket for each |
+| What works                                                                                                                                                                    | What comes                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| About and a product's page, in the store's own design, with the header, the phone menu and the footer                                                                         | The home, the shop, the cart, the checkout, sign-in, the account and the orders                                         |
+| The admin panel, with pages, photographs, products, crafts, item types, prices in rupees, carts, orders and accounts. It says whether shoppers can see a product, and why not | Razorpay, delivery, invoices, emails, the blog and reviews                                                              |
+| A page that stays, and says so, when the line drops or the store fails                                                                                                        | [The spec](docs/spec/README.md) has every step, and the [issues](https://github.com/sugchh/ak/issues) a ticket for each |
 
 ## Run it on your Mac
 

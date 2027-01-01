@@ -52,6 +52,9 @@ export function rupeesTyped(paise: number): string {
   return `${paise < 0 ? "-" : ""}${grouped(all.slice(0, -2))}.${all.slice(-2)}${rest}`
 }
 
+/** An amount in rupees as a search engine takes one: 1499, and 1499.50 only when there are paise. */
+export const priceForMachines = (paise: number): string => formatINR(paise).replace(/[₹,]/g, "")
+
 /** Why an amount is refused, in the words that stand beside its field, or null when it is right (CAT-51). */
 export function amountProblem(paise: unknown): string | null {
   if (typeof paise !== "number" || !Number.isFinite(paise))

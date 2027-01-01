@@ -23,8 +23,13 @@ async function mainPhotograph(payload: Payload, photographs: unknown) {
   return payload.findByID({ collection: "media", id, depth: 0, disableErrors: true, select })
 }
 
+type Props = Pick<DefaultServerCellComponentProps, "payload"> &
+  Partial<Pick<DefaultServerCellComponentProps, "rowData">>
+
 /** The small copy of a product's main photograph, in the admin panel's list of products (CAT-26). */
-export async function PhotographCell({ payload, rowData }: DefaultServerCellComponentProps) {
+export async function PhotographCell({ payload, rowData }: Props) {
+  // Payload draws each part of such a field in the form too, where there is no row.
+  if (!rowData) return null
   const photograph = await mainPhotograph(payload, rowData["photographs"])
   const address = photograph?.sizes?.small?.url ?? photograph?.url
   if (!photograph || !address) return "–"

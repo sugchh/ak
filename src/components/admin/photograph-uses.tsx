@@ -12,8 +12,13 @@ import { readPhotographUses } from "@/lib/data/photograph-uses"
 
 const NOT_USED = "Not used"
 
+type CellProps = Pick<DefaultServerCellComponentProps, "payload"> &
+  Partial<Pick<DefaultServerCellComponentProps, "rowData">>
+
 /** The places that use it, or the mark of one that nothing uses. */
-export async function UsesCell({ payload, rowData }: DefaultServerCellComponentProps) {
+export async function UsesCell({ payload, rowData }: CellProps) {
+  // Payload draws each part of such a field in the form too, where there is no row.
+  if (!rowData) return null
   const id: unknown = rowData["id"]
   const uses = typeof id === "number" ? (await readPhotographUses(payload)).get(id) : undefined
   const [first, ...others] = uses ?? []

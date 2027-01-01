@@ -4,7 +4,7 @@ import sharp from "sharp"
 
 import { login } from "../helpers/login"
 import { discAt, picture } from "../stack/uploads"
-import { expect, test, type Page } from "./fixtures"
+import { diaryOf, expect, test, type Page } from "./fixtures"
 
 // How the store owner looks after photographs in the admin panel (step 2, CAT-25, CAT-26, CAT-36, CAT-56 and CAT-58).
 // Each case has photographs and products of its own, so that none changes what another reads.
@@ -23,7 +23,8 @@ async function add(page: Page, name: string, buffer: Buffer, alt = name) {
   return (await added.json()).doc as { id: number; filename: string }
 }
 async function product(page: Page, title: string, photographs: object[]) {
-  const data = { title, slug: title.toLowerCase(), photographs, _status: "published" }
+  const diary = await diaryOf(page.request)
+  const data = { ...diary, title, slug: title.toLowerCase(), photographs }
   const made = await page.request.post("/api/products", { data })
   await expect(made).toBeOK()
   return (await made.json()).doc as { id: number; slug: string }

@@ -1,0 +1,277 @@
+import { addressProblem } from "@/lib/product-address"
+import { lintClaims, type Backing } from "@/lib/claims"
+import { amountProblem } from "@/lib/money"
+import { isRead, offerOf, shownPhotographs } from "@/lib/product"
+import { skuProblem } from "@/lib/sku"
+import type { MakingMethod, Material, Product, Variant } from "@/payload-types"
+
+// Whether shoppers can see a product, and why not: the one set of rules, which everything asks (CAT-7). It is the old
+// store's publish gate, without what belonged to Medusa, and with the store owner's changes of CAT-8 and CAT-9. It
+// reads a product with all that it is chosen from, as lib/data/verdicts.ts gives one, and no database. Nothing here
+// refuses a save: a reason says what to fill in, and where.
+
+/** A field of the admin panel: the list that its form belongs to, the number of the document, and the field's path. */
+export type Place = Readonly<{
+  list: "products" | "variants" | "media"
+  id: number
+  path: string
+}>
+
+/** One thing that keeps a product from shoppers, or that would be better otherwise. */
+export type Reason = Readonly<{
+  /** What the field is of, when that isn't the product itself: "Option Red", "Photograph 2 (saree.webp)". */
+  of?: string
+  at: Place
+  /** What is wrong, as it stands after the field's label: "missing". */
+  says: string
+}>
+
+export type Verdict = Readonly<{
+  /** What shoppers see of it. A hidden one is published all the same. */
+  state: "shown" | "hidden" | "draft" | "trash"
+  /** Whether nothing of it is left. Its page stays, and says that it has sold. */
+  isSold: boolean
+  /** What keeps it from shoppers, or would once it is published, each thing by itself. */
+  needs: readonly Reason[]
+  /** What hides nothing, and is worth a look. */
+  notes: readonly Reason[]
+}>
+
+const MISSING = "missing"
+const ZERO = "0, which counts as missing"
+
+/** A weight below this was probably typed in kilograms (CAT-14). */
+const LIGHT = 20
+export const VERY_LIGHT = "This is very light. Is the weight in grams?"
+export const isVeryLight = (grams: unknown) =>
+  typeof grams === "number" && grams > 0 && grams < LIGHT
+
+type Finding = Reason & Readonly<{ hides: boolean }>
+/** What is wrong with a field, or nothing. */
+type Says = string | null | undefined | false
+
+/** Makes what is found in the fields of one document: `needs` hides the product, and `notes` doesn't. */
+function formOf(list: Place["list"], id: number, of?: string) {
+  const found =
+    (hides: boolean) =>
+    (path: string, ...all: Says[]): Finding[] =>
+      all.flatMap((says) =>
+        says ? [{ hides, ...(of !== undefined && { of }), at: { list, id, path }, says }] : []
+      )
+  return { needs: found(true), notes: found(false) }
+}
+
+const wordsProblem = (words: string | null | undefined) => (words?.trim() ? null : MISSING)
+/** What is wrong with a number that has to be there, and that has to be more than 0 (CAT-8). */
+const numberProblem = (value: number | null | undefined) =>
+  value === 0 ? ZERO : value == null || value < 0 ? MISSING : null
+const priceProblem = (price: number | null | undefined) =>
+  numberProblem(price) ?? amountProblem(price)
+
+/** What is wrong with one of the things that the product is chosen from, such as its craft. */
+function choiceProblem(choice: { title: string } | number | null | undefined): string | null {
+  // One that was deleted is gone from the product, or is a bare number.
+  if (!isRead(choice)) return MISSING
+  return "_status" in choice && choice._status === "draft"
+    ? `${choice.title} isn’t published`
+    : null
+}
+
+const factNames = ({ otherFacts }: Product) =>
+  new Set((otherFacts ?? []).map(({ name }) => name.trim().toLowerCase()))
+
+/** What the words of a product may claim, by its facts. */
+function backingOf(product: Product): Backing {
+  const { materials, makingMethod } = product
+  const sources = [...(materials ?? []), makingMethod].filter(isRead<Material | MakingMethod>)
+  const names = factNames(product)
+  return {
+    claims: new Set(sources.flatMap(({ claims }) => claims ?? [])),
+    hasLoom: names.has("loom"),
+    hasDyes: names.has("dye") || names.has("dyes"),
+  }
+}
+
+/** The claims of a text that nothing backs. */
+const claimsIn = (text: string | null | undefined, by: Backing) =>
+  lintClaims(text ?? "", by).map(({ word, reason }) => `says “${word}”, which ${reason}`)
+
+/** Its photographs. One that shoppers can't see is left out by itself, until it was the last of them (CAT-9). */
+function judgePhotographs(product: Product, by: Backing): Finding[] {
+  const { needs, notes } = formOf("products", product.id)
+  const rows = product.photographs ?? []
+  if (rows.length === 0) return needs("photographs", MISSING)
+  const shown = shownPhotographs(product)
+  const isSeen = shown.length > 0
+  const each = rows.flatMap(({ image }, at) => {
+    const name = `Photograph ${at + 1}`
+    const row = formOf("products", product.id, name)
+    const inRow = isSeen ? row.notes : row.needs
+    if (!isRead(image)) return inRow(`photographs.${at}.image`, MISSING)
+    const own = formOf("media", image.id, image.filename ? `${name} (${image.filename})` : name)
+    const why = isSeen ? "so shoppers don’t see this photograph" : "and no photograph has its words"
+    return [
+      inRow(`photographs.${at}.image`, !(image.width && image.height) && "no picture"),
+      own.needs("alt", ...claimsIn(image.alt, by)),
+      (isSeen ? own.notes : own.needs)("alt", !image.alt?.trim() && `missing, ${why}`),
+    ].flat()
+  })
+  if (!isSeen) return each
+  const isClose = shown.some(({ shows }) => shows === "detail" || shows === "scale")
+  return [
+    ...each,
+    ...notes(
+      "photographs",
+      shown.length < 3 && "fewer than three",
+      !isClose && "none is up close or for scale"
+    ),
+  ]
+}
+
+/** The size of the product's own. Without one it is on sale all the same, by the store owner's word (CAT-8). */
+function judgeSizes({ id, sizes }: Product): Finding[] {
+  if (!sizes?.length) return formOf("products", id).notes("sizes", MISSING)
+  return sizes.flatMap(({ centimetres }, at) =>
+    formOf("products", id, `Size ${at + 1}`).notes(
+      `sizes.${at}.centimetres`,
+      numberProblem(centimetres)
+    )
+  )
+}
+
+/** What a product's stock nature asks for besides (CAT-3). */
+function judgeNature({ id, stockNature, assortedNote, daysToMake }: Product): Finding[] {
+  const { needs } = formOf("products", id)
+  switch (stockNature ?? null) {
+    case "small_batch":
+    case "one_of_a_kind":
+      return []
+    case "assorted":
+      return needs("assortedNote", wordsProblem(assortedNote))
+    case "made_to_order":
+      return [
+        ...needs("daysToMake.from", daysToMake?.from == null && MISSING),
+        ...needs("daysToMake.to", daysToMake?.to == null && MISSING),
+      ]
+    case null:
+      return needs("stockNature", MISSING)
+  }
+}
+
+const SINGLE = "and one of a kind is a single piece"
+
+/** What an option is called in its product's form, by its values as they are now. */
+const nameOf = ({ options, title, id }: Variant) => {
+  const values = options.filter(isRead).map(({ label }) => label)
+  return `Option ${values.join(", ") || title?.trim() || id}`
+}
+
+/** What a shopper buys: the product itself, or each of its options that is published, with its price, count and SKU. */
+function judgeSold(product: Product): Finding[] {
+  const { craft, itemType, enableVariants, stockNature } = product
+  const isSingle = stockNature === "one_of_a_kind"
+  const start = isRead(craft) && isRead(itemType) ? `${craft.skuWord}-${itemType.skuCode}` : null
+  const judge = (
+    { needs }: ReturnType<typeof formOf>,
+    { inventory, priceInINR, sku }: Pick<Partial<Product>, "inventory" | "priceInINR" | "sku">
+  ) => [
+    ...needs("inventory", isSingle && (inventory ?? 0) > 1 && `${inventory}, ${SINGLE}`),
+    ...needs("priceInINR", priceProblem(priceInINR)),
+    ...needs("sku", skuWords(sku, start)),
+  ]
+  const own = formOf("products", product.id)
+  if (!enableVariants) return judge(own, product)
+
+  const all = (product.variants?.docs ?? []).filter(isRead)
+  const published = all.filter(({ _status }) => _status === "published")
+  if (published.length === 0)
+    return own.needs("variants", all.length === 0 ? MISSING : "none is published")
+  const each = all.flatMap((option) => {
+    const form = formOf("variants", option.id, nameOf(option))
+    if (!published.includes(option))
+      return form.notes("options", "a draft, so shoppers don’t see it")
+    // A value that was deleted leaves the option without the words that a shopper chooses it by.
+    return [
+      ...form.needs("options", !option.options.some(isRead) && MISSING),
+      ...judge(form, option),
+    ]
+  })
+  const many = published.length > 1 && `${published.length} are published, ${SINGLE}`
+  return [...own.needs("variants", isSingle && many), ...each]
+}
+
+/** What is wrong with a SKU, in words (sku.ts). */
+function skuWords(sku: string | null | undefined, start: string | null): string | null {
+  const problem = skuProblem(sku, start)
+  switch (problem) {
+    case null:
+      return null
+    case "missing":
+      return MISSING
+    case "malformed":
+      return `“${sku}” isn’t of the shape of KANTHA-SAR-001`
+    case "misplaced":
+      return `“${sku}” doesn’t start with ${start}, for its craft and its item type`
+  }
+}
+
+/** What the invoice and the courier need of it. */
+function judgeSelling({ id, gstClass, hsCode, parcel }: Product): Finding[] {
+  const { needs, notes } = formOf("products", id)
+  return [
+    needs("gstClass", !gstClass && MISSING),
+    needs("hsCode", wordsProblem(hsCode)),
+    needs("parcel.grams", numberProblem(parcel?.grams)),
+    notes("parcel.grams", isVeryLight(parcel?.grams) && VERY_LIGHT),
+    needs("parcel.length", numberProblem(parcel?.length)),
+    needs("parcel.width", numberProblem(parcel?.width)),
+    needs("parcel.height", numberProblem(parcel?.height)),
+  ].flat()
+}
+
+/** Every finding, in the order of the form. */
+function judge(product: Product): Finding[] {
+  const { needs, notes } = formOf("products", product.id)
+  const by = backingOf(product)
+  const lacksLoom = by.claims.has("handwoven") && !by.hasLoom
+  return [
+    needs("title", wordsProblem(product.title), ...claimsIn(product.title, by)),
+    needs("subtitle", ...claimsIn(product.subtitle, by)),
+    notes("subtitle", !product.subtitle?.trim() && "none yet"),
+    needs("description", ...claimsIn(product.description, by)),
+    judgePhotographs(product, by),
+    needs("district", wordsProblem(product.district)),
+    needs("state", !product.state && MISSING),
+    needs("materials", !product.materials?.some(isRead) && MISSING),
+    judgeSizes(product),
+    needs(
+      "otherFacts",
+      lacksLoom && "no loom, which a handwoven product has to name, such as Loom: Pit loom"
+    ),
+    needs("included", !product.included?.length && MISSING),
+    judgeNature(product),
+    notes("arrivedOn", !product.arrivedOn && "missing, so the product is in no arrival batch"),
+    judgeSold(product),
+    judgeSelling(product),
+    needs("craft", choiceProblem(product.craft)),
+    needs("itemType", choiceProblem(product.itemType)),
+    needs("category", choiceProblem(product.category)),
+    needs("slug", addressProblem(product.slug)),
+  ].flat()
+}
+
+/** Whether shoppers can see a product as it is now, and why not. */
+export function verdictOf(product: Product): Verdict {
+  const findings = judge(product)
+  const those = (hides: boolean) =>
+    findings.filter((each) => each.hides === hides).map(({ hides: _, ...reason }) => reason)
+  const needs = those(true)
+  const state = product.deletedAt
+    ? "trash"
+    : product._status !== "published"
+      ? "draft"
+      : needs.length > 0
+        ? "hidden"
+        : "shown"
+  return { state, isSold: offerOf(product).left <= 0, needs, notes: those(false) }
+}

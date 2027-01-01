@@ -8,7 +8,7 @@ import { getPayload } from "payload"
 import { addCatalogue } from "@/seed/add-catalogue"
 
 import { photograph } from "./photograph.mjs"
-import { productCalled } from "./product"
+import { listsFor, optionOf, productCalled } from "./product"
 import { heading, line, linkTo, list, richText, say } from "./rich-text"
 import { adminOf, shopperOf, SLOTS } from "./users.mjs"
 
@@ -23,7 +23,8 @@ async function savePhotograph(hue: number, alt: string) {
 }
 
 const image = await savePhotograph(28, "Test Image")
-const photographs = [{ image: image.id }]
+// All that a shopper has to see of a product, so that each one here is on sale.
+const lists = { ...(await listsFor(payload)), photographs: [{ image: image.id }] }
 
 const categories = new Map<string, number>()
 for (const title of ["Textiles", "Jewellery"]) {
@@ -35,12 +36,12 @@ const of = (title: string) => categories.get(title)!
 
 const apron = await payload.create({
   collection: "products",
-  data: productCalled("Apron", { photographs, priceInINR: 300000, category: of("Textiles") }),
+  data: productCalled("Apron", { ...lists, priceInINR: 300000, category: of("Textiles") }),
   context,
 })
 await payload.create({
   collection: "products",
-  data: productCalled("Test Product", { photographs, category: of("Jewellery") }),
+  data: productCalled("Test Product", { ...lists, category: of("Jewellery") }),
   context,
 })
 // A product as a shopper meets one, from the store's own sample data: the page of a product shows it.
@@ -214,14 +215,14 @@ const colour = await payload.create({
 const colours = new Map<string, number>()
 for (const label of ["Red", "Blue"]) {
   const data = { label, value: label.toLowerCase(), variantType: colour.id }
-  colours.set(label, (await payload.create({ collection: "variantOptions", data })).id)
+  colours.set(label, (await payload.create({ collection: "variantOptions", data, context })).id)
 }
 const withOptions = await payload.create({
   collection: "products",
   // What is left of it is counted for each option, and not here.
   data: productCalled("Test Product With Variants", {
+    ...lists,
     category: of("Jewellery"),
-    photographs,
     inventory: 0,
     enableVariants: true,
     variantTypes: [colour.id],
@@ -231,13 +232,7 @@ const withOptions = await payload.create({
 for (const option of colours.values()) {
   await payload.create({
     collection: "variants",
-    data: {
-      product: withOptions.id,
-      options: [option],
-      inventory: 50,
-      priceInINR: 100000,
-      _status: "published",
-    },
+    data: optionOf(withOptions.id, [option], { inventory: 50 }),
     context,
   })
 }

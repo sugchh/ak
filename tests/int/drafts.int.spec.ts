@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { GET, POST } from "@/app/(payload)/api/[...slug]/route"
 import { POST as GRAPHQL } from "@/app/(payload)/api/graphql/route"
 
-import { productCalled } from "../stack/product"
+import { listsFor, optionOf, productCalled } from "../stack/product"
 import { STORE } from "../stack/settings.mjs"
 import { call } from "./call"
 
@@ -41,9 +41,14 @@ beforeAll(async () => {
   const large = await payload.create({
     collection: "variantOptions",
     data: { label: "Large", value: "large", variantType: size.id },
+    context,
   })
-  const create = async (title: string, more: Parameters<typeof productCalled>[1]) =>
-    (await payload.create({ collection: "products", data: productCalled(title, more), context })).id
+  // Whole, so that nothing but their state keeps them from shoppers.
+  const lists = await listsFor(payload)
+  const create = async (title: string, more: Parameters<typeof productCalled>[1]) => {
+    const data = productCalled(title, { ...lists, ...more })
+    return (await payload.create({ collection: "products", data, context })).id
+  }
   const withSizes = { enableVariants: true, variantTypes: [size.id] }
   hidden = await create(`${SECRET} tray`, { ...withSizes, _status: "draft" })
   thrown = await create(`${SECRET} mat`, withSizes)
@@ -52,12 +57,11 @@ beforeAll(async () => {
   const draft = { title: `${SECRET} bowl`, priceInINR: 77700 }
   await payload.update({ ...change, id: changed, data: draft, draft: true })
 
-  const optionOf = async (product: number) => {
-    const sold = { priceInINR: 55500, _status: "published" } as const
-    const data = { product, options: [large.id], ...sold }
+  const sell = async (product: number) => {
+    const data = optionOf(product, [large.id])
     return (await payload.create({ collection: "variants", data, context })).id
   }
-  options = [await optionOf(hidden), await optionOf(thrown)]
+  options = [await sell(hidden), await sell(thrown)]
   await payload.update({ ...change, id: thrown, data: { deletedAt: new Date().toISOString() } })
 
   const layout = [{ blockType: "content" as const }]

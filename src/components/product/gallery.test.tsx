@@ -2,7 +2,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { expect, it } from "vitest"
 
-import type { Media } from "@/payload-types"
+import type { Media, Product } from "@/payload-types"
 
 import { Gallery } from "./gallery"
 
@@ -19,9 +19,9 @@ const photograph = (id: number, more: Partial<Media> = {}): Media => ({
   ...more,
 })
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-async function draw(photographs: Parameters<typeof Gallery>[0]["photographs"]) {
+async function draw(photographs: Product["photographs"]) {
   const page = document.createElement("div")
-  await act(async () => createRoot(page).render(<Gallery photographs={photographs} />))
+  await act(async () => createRoot(page).render(<Gallery product={{ photographs } as Product} />))
   const row = page.querySelector("section")!
   return {
     photographs: [...row.querySelectorAll("img")],

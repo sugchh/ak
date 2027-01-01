@@ -1,7 +1,7 @@
 import type { Request } from "@playwright/test"
 import sharp from "sharp"
 
-import { expect, signIn, test, type Page } from "../fixtures"
+import { diaryOf, expect, signIn, test, type Page } from "../fixtures"
 import { discAt } from "../../stack/uploads"
 import { waitForStillPage } from "./checks"
 
@@ -89,7 +89,12 @@ test("the point that the store owner marked stays in view where a page cuts the 
   await expect(added).toBeOK()
   const { id: image } = (await added.json()).doc
   const made = await owner.request.post("/api/products", {
-    data: { title: name, slug: name, photographs: [{ image }], _status: "published" },
+    data: {
+      ...(await diaryOf(owner.request)),
+      title: name,
+      slug: name,
+      photographs: [{ image }],
+    },
   })
   await expect(made).toBeOK()
 

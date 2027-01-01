@@ -33,7 +33,12 @@ export const selling: Field[] = [
       {
         type: "row",
         fields: [
-          numberFrom(0, { name: "grams", label: "Weight in grams" }),
+          {
+            ...numberFrom(0, { name: "grams", label: "Weight in grams" }),
+            admin: {
+              components: { afterInput: ["@/components/admin/light-weight#LightWeight"] },
+            },
+          },
           numberFrom(0, { name: "length", label: "Length in cm" }),
           numberFrom(0, { name: "width", label: "Width in cm" }),
           numberFrom(0, { name: "height", label: "Height in cm" }),

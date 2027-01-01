@@ -1,7 +1,7 @@
 import { capitalise, countInWords, fullStop, listInWords, pieces } from "@/lib/copy"
 import { nameOfState } from "@/lib/india"
 import { amountProblem } from "@/lib/money"
-import type { Product, Variant } from "@/payload-types"
+import type { Media, Product, Variant } from "@/payload-types"
 
 // What a product's page says of its product: pure functions over the product as Payload gives it, so the page reads and
 // draws, and each rule is tried without a database. A field that nobody has filled in yet says nothing.
@@ -42,8 +42,9 @@ export function stockLine(nature: StockNature, left: number): StockLine {
 export type Offer = Readonly<{ price: number | null; left: number; sku: string | null }>
 
 /** Payload gives a bare number for what it didn't read, or what the reader may not see. */
-const isRead = <Thing extends object>(thing: Thing | number | null | undefined): thing is Thing =>
-  typeof thing === "object" && thing !== null
+export const isRead = <Thing extends object>(
+  thing: Thing | number | null | undefined
+): thing is Thing => typeof thing === "object" && thing !== null
 
 type Sold = Pick<Partial<Product>, "priceInINR" | "inventory" | "sku">
 const asOffer = ({ priceInINR: price, inventory, sku }: Sold): Offer => ({
@@ -66,6 +67,15 @@ export function offerOf(
     .map(asOffer)
   return options.find(({ left }) => left > 0) ?? options[0] ?? asOffer({})
 }
+
+type Photographed = NonNullable<Product["photographs"]>[number]
+
+/** The photographs that shoppers see: each picture that has its words. One without them is left out (CAT-9). */
+export const shownPhotographs = ({ photographs }: Pick<Partial<Product>, "photographs">) =>
+  (photographs ?? []).filter((each): each is Photographed & { image: Media } => {
+    const { image } = each
+    return isRead(image) && Boolean(image.width && image.height && image.alt?.trim())
+  })
 
 /** Where a product is from, after its craft's name: "from Birbhum, West Bengal" (PRD-35). */
 export function provenanceOf({ district, state }: Pick<Partial<Product>, "district" | "state">) {

@@ -2,6 +2,9 @@ import type { CollectionConfig } from "payload"
 
 import { adminOnly } from "@/access/adminOnly"
 import { publicAccess } from "@/access/publicAccess"
+import { claimsField } from "@/fields/claims"
+import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { METHOD_CLAIMS } from "@/lib/claims"
 
 /** How products are made. The store owner adds each method that a product needs. */
 export const MakingMethods: CollectionConfig = {
@@ -17,5 +20,12 @@ export const MakingMethods: CollectionConfig = {
       admin: { description: "Such as Hand embroidered." },
       required: true,
     },
+    claimsField({
+      claims: METHOD_CLAIMS,
+      description:
+        "A product may say that it is hand painted, say, only while its making method backs the words. Each of these backs “handmade” too. Leave it empty for a method that isn’t by hand.",
+    }),
   ],
+  // What a method backs decides which products shoppers see, and so which links the frame shows.
+  hooks: { afterChange: [redrawLinks], afterDelete: [redrawLinksWithout] },
 }

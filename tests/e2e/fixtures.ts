@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 
-import { expect, test as base, type Page } from "@playwright/test"
+import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test"
 
 import { adminOf, shopperOf } from "../stack/users.mjs"
 
@@ -33,6 +33,27 @@ export const signIn = async (
   page: Page,
   { email, password }: { email: string; password: string }
 ) => expect(await page.request.post("/api/users/login", { data: { email, password } })).toBeOK()
+
+/** The sample diary as a product of one's own, asked for as the store owner: all of it but for the numbers of its rows. */
+export async function diaryOf(owner: APIRequestContext) {
+  const found = await owner.get("/api/products?where[slug][equals]=sky-blue-floral-diary&depth=0")
+  const { docs } = JSON.parse(await found.text(), (key, value: unknown) =>
+    key === "id" ? undefined : value
+  )
+  const { createdAt: _, updatedAt: __, variants: ___, ...diary } = docs[0]
+  return diary
+}
+
+/**
+ * What a product still needs once it has its name, its lists, a price and a count (CAT-7). Its photographs are the
+ * diary's too, since the first in the list of them may be one that another case left without its words.
+ */
+export async function factsOfDiary(owner: APIRequestContext) {
+  const diary = await diaryOf(owner)
+  const names = ["photographs", "district", "state", "materials", "included", "stockNature", "sku"]
+  const selling = ["gstClass", "hsCode", "parcel"]
+  return Object.fromEntries([...names, ...selling].map((name) => [name, diary[name]]))
+}
 
 /**
  * The two ways in which a phone's Back closes what is open (lib/close-on-back.ts), and what makes the browser
