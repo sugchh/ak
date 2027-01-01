@@ -231,6 +231,62 @@ test("stands with a name alone, sold, made to order, and with three times as muc
   for (const id of made) await expect(await owner.request.delete(`/api/products/${id}`)).toBeOK()
 })
 
+// PRD-38: the day is a badge of cards alone. Those of Similar pieces may say it on this page too, once #16 brings them.
+test("never says when a product arrived, on sale, made to order or sold", async ({
+  page,
+  admin,
+  browser,
+}) => {
+  const owner = await (await browser.newContext()).newPage()
+  await signIn(owner, admin)
+  const diary = await diaryOf(owner.request)
+  /** All that the page says, to whoever reads it and to a screen reader, but for the cards. */
+  const said = () =>
+    page.locator("main, [role=dialog], dialog").evaluateAll((parts) =>
+      parts
+        .map((part) => {
+          const own = part.cloneNode(true) as Element
+          for (const heading of own.querySelectorAll("h2, h3"))
+            if (/^Similar /.test(heading.textContent)) heading.closest("section")?.remove()
+          for (const unread of own.querySelectorAll("script, style, noscript")) unread.remove()
+          const names = [...own.querySelectorAll("[aria-label], [alt], [title], [datetime]")]
+          const read = ["aria-label", "alt", "title", "datetime"]
+          return [
+            own.textContent,
+            ...names.flatMap((each) => read.map((name) => each.getAttribute(name) ?? "")),
+          ].join(" ")
+        })
+        .join(" ")
+    )
+  for (const [state, data] of Object.entries({
+    "on sale": { inventory: 3 },
+    "made to order": { stockNature: "made_to_order", daysToMake: { from: 21, to: 28 } },
+    sold: { inventory: 0 },
+  })) {
+    const name = state.replaceAll(" ", "-")
+    const slug = `arrived-${name}-${test.info().project.name}`
+    const made = await owner.request.post("/api/products", {
+      data: {
+        ...diary,
+        ...data,
+        slug,
+        sku: await ownSku(owner.request),
+        arrivedOn: "2026-11-17T00:00:00.000Z",
+        _status: "published",
+      },
+    })
+    await expect(made).toBeOK()
+    await page.goto(`/products/${slug}`)
+    await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible()
+    const words = await said()
+    expect(words, state).toContain(diary.title)
+    expect(words, state).not.toMatch(/unpacked|arriv|\bnew in\b|\bjust in\b/i)
+    expect(words, state).not.toMatch(/\b17(th)?\s+nov|\bnov\w*\s+17\b|2026-11-17|\b17[/.]11\b/i)
+    const { doc } = await made.json()
+    await expect(await owner.request.delete(`/api/products/${doc.id}`)).toBeOK()
+  }
+})
+
 // CAT-5: what a shopper pays of a product with options is the price of the option.
 test("a product with options has the price of the first that is left, and never its own", async ({
   page,
