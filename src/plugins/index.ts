@@ -19,17 +19,14 @@ const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
   return doc?.title ? `${doc.title} | ArtisanKatha` : "ArtisanKatha"
 }
 
-const generateURL: GenerateURL<Product | Page> = ({ doc }) => {
+const generateURL: GenerateURL<Product | Page> = ({ collectionConfig, doc }) => {
   const url = getServerSideURL()
+  const folder = collectionConfig?.slug === "products" ? "/products" : ""
 
-  return doc?.slug ? `${url}/${doc.slug}` : url
+  return doc?.slug ? `${url}${folder}/${doc.slug}` : url
 }
 
 export const plugins: Plugin[] = [
-  seoPlugin({
-    generateTitle,
-    generateURL,
-  }),
   ecommercePlugin({
     access: {
       adminOnlyFieldAccess,
@@ -72,6 +69,11 @@ export const plugins: Plugin[] = [
       productsCollectionOverride: ProductsCollection,
       variants: { variantsCollectionOverride: VariantsCollection },
     },
+  }),
+  // After the shop plugin, which brings the products: this one answers the SEO tab only of a list that is there.
+  seoPlugin({
+    generateTitle,
+    generateURL,
   }),
   keepReasonsPlugin,
   withoutNulPlugin,

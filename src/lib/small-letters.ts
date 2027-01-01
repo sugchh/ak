@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-// The parts of an address that aren't names: what follows is an order's id, or a token in a link, where a
-// capital letter counts. proxy.test.ts fails for a page that reads another until it is told which it is.
-const BEFORE_AN_ID = /^\/orders\//i
+// The parts of an address that aren't a page's name: what follows is an order's id, a token in a link, or a file
+// with the name that it was uploaded with, where a capital letter counts. proxy.test.ts fails for a page that
+// reads another until it is told which it is.
+const BEFORE_AN_ID = /^\/(?:orders|api\/media\/file)\//i
 
 /**
- * A path of the store in small letters. An order's id stays as it was typed, and so does "%E0", which spells
- * a letter of another script.
+ * A path of the store in small letters. An order's id and a file's name stay as they were typed, and so does
+ * "%E0", which spells a letter of another script.
  */
 export function inSmallLetters(path: string): string {
   const named = BEFORE_AN_ID.exec(path)?.[0] ?? path

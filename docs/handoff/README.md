@@ -4,7 +4,7 @@ Where the work stands, for a session that knows nothing of the earlier ones. **D
 
 ## Where the work stands
 
-This repo began on 1 January 2027 with the store's own files from `sugchh/ak-labs`, without Payload's e-commerce template ([ADR 7](../adr/0007-the-store-starts-again-without-the-template.md)). It holds what tickets #4, #5 and #6 built: the store's design, its header, phone menu and footer, About, moving between pages, and what keeps a page when the line drops. No other ticket is started, and #7 comes next. The move itself is finished: every check ran here, and two reviewers who didn't do it compared this tree with the old one.
+This repo began on 1 January 2027 with the store's own files from `sugchh/ak-labs`, without Payload's e-commerce template ([ADR 7](../adr/0007-the-store-starts-again-without-the-template.md)). It holds what tickets #4, #5 and #6 built: the store's design, its header, phone menu and footer, About, moving between pages, and what keeps a page when the line drops. Those three are closed. No other ticket is started, and #7 comes next. The store owner works in this repo alone now: nothing is mended in `sugchh/ak-labs` any more, and a fault of what waits there is mended as a ticket fetches it. The move itself is finished: every check ran here, and two reviewers who didn't do it compared this tree with the old one.
 
 - [notes.md](notes.md) says which parts and classes are there to build with, and what trips people up. Read it before the next ticket.
 - [From ak-labs](../from-ak-labs.md) lists the store's own code and test cases that wait in the old repo until their page is built.
@@ -12,13 +12,9 @@ This repo began on 1 January 2027 with the store's own files from `sugchh/ak-lab
 
 ## What is open
 
-1. **Closing #4, #5 and #6.** They are open on GitHub, as they were in the old repo. Closing #4 unblocks #7 and others, which build on this code.
-2. **Two tickets that the move overtook.** #29 says to start from the branch `claude/cart-at-sign-in`, which this repo doesn't have: that work is in `e65d706` of `sugchh/ak-labs`, and [from-ak-labs.md](../from-ak-labs.md) lists it. #46 asks to take out the last of the template, and the move did that.
-3. **The choices below**, which the store owner hasn't answered yet.
+The choices below, which the store owner hasn't answered yet.
 
 Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a category it links to was deleted meanwhile.
-
-Two faults came over from the old repo, found by reading and never run. They wait for the store owner's word. A link that the store owner types to a file with capital letters in its name leads to a 404 (`src/lib/data/frame.ts`). And the address of a product in the admin panel's SEO tab lacks `/products` (`src/plugins/index.ts`).
 
 Waiting for its step: each sign-up takes two connections to the database. `src/collections/Users/hooks/ensureFirstUserIsAdmin.ts` asks Payload for the users without the change's own `req`, while the change keeps its first connection. Of 20 sign-ups at one moment, all were refused after 5 s, and another page waited 4.7 s meanwhile. Pass `req`, with `limit: 1`, and add a case of 20 sign-ups beside the one of 20 carts in `carts.int.spec.ts` (ticket #21).
 
