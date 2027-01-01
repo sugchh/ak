@@ -105,8 +105,21 @@ it("a product holds everything that its page, its parcel and its invoice need", 
     _status: "published",
   })
 
-  const read = await seen(`products/${saved.id}?depth=1`)
+  const { body: read } = await call(GET, `products/${saved.id}?depth=1`, { token })
   expect(read).toMatchObject(facts)
+  // What the invoice and the courier need, no shopper reads, nor learns by asking for it.
+  const shopper = { email: "shopper@example.test", password: "not-for-production" }
+  await payload.create({ collection: "users", data: shopper })
+  const signedIn = (await call(POST, "users/login", { body: shopper })).body.token
+  for (const who of [undefined, signedIn]) {
+    const { body } = await call(GET, `products/${saved.id}?depth=1`, { token: who })
+    expect(body).toMatchObject({ title: facts.title, priceInINR: facts.priceInINR })
+    for (const unread of ["gstClass", "hsCode", "parcel"]) expect(body).not.toHaveProperty(unread)
+    for (const asked of ["gstClass", "hsCode", "parcel.grams"])
+      expect(
+        (await call(GET, `products?where[${asked}][exists]=true`, { token: who })).status
+      ).toBe(400)
+  }
   expect(read.slug).toBe("sky-blue-floral-diary")
   // In the order that the store owner gave them.
   expect(read.photographs).toMatchObject([

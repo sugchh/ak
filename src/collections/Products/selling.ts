@@ -1,6 +1,10 @@
 import type { Field } from "payload"
 
+import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
 import { numberFrom } from "@/fields/number-from"
+
+/** No page shows them, and Payload's own API gives them to nobody but who runs the store. */
+const access = { read: adminOnlyFieldAccess }
 
 /** What the invoice and the courier need of the product, and no shopper reads. */
 export const selling: Field[] = [
@@ -10,6 +14,7 @@ export const selling: Field[] = [
       {
         name: "gstClass",
         type: "select",
+        access,
         label: "GST class",
         admin: {
           description:
@@ -23,12 +28,13 @@ export const selling: Field[] = [
           { label: "18%", value: "flat_18" },
         ],
       },
-      { name: "hsCode", type: "text", label: "HS code", admin: { width: "50%" } },
+      { name: "hsCode", type: "text", access, label: "HS code", admin: { width: "50%" } },
     ],
   },
   {
     name: "parcel",
     type: "group",
+    access,
     admin: { description: "The product as it is packed." },
     fields: [
       {
