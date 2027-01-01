@@ -80,9 +80,15 @@ test("the verdict stands over the form wherever it has no room beside it", async
   await expect(panelOf(page)).toBeInViewport()
 
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.getByRole("button", { name: "Live Preview" }).click()
+  const preview = page.getByRole("button", { name: /Live Preview/ })
+  await preview.click()
   await expect(page.locator("iframe#live-preview-iframe")).toBeVisible()
   await expect.poll(async () => (await top(panelOf(page))) < (await top(title))).toBe(true)
+  // Payload remembers of each user whether it was open, and this one signs in to other cases too.
+  const kept = page.waitForResponse(/\/payload-preferences\//)
+  await preview.click()
+  await expect(page.locator("iframe#live-preview-iframe")).toHaveCount(0)
+  await kept
 })
 
 // CAT-10 and CAT-11

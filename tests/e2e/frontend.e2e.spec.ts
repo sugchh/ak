@@ -181,7 +181,7 @@ test.describe("Admins", () => {
     const shown = shopper.getByRole("main")
     await expect(shown.getByRole("heading", { level: 1 })).toHaveText(title)
     await expect(shown.getByText("₹1,499", { exact: true })).toBeVisible()
-    await expect(shown.getByText("Kantha")).toBeVisible()
+    await expect(shown.getByText("Kantha", { exact: true })).toBeVisible()
     await expect(shown.getByRole("img").first()).toBeVisible()
 
     // And the list of products says the same.

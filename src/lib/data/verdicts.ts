@@ -89,17 +89,17 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
     return new Map(docs.map((doc) => [doc.id, doc]))
   }
   const used = products.flatMap(({ photographs }) => (photographs ?? []).map(({ image }) => image))
-  const [options, values, photographs, crafts, itemTypes, categories, materials, methods] =
-    await Promise.all([
-      read("variants", { product: { in: products.map(({ id }) => id) } }),
-      read("variantOptions"),
-      read("media", { id: { in: used.filter((image) => typeof image === "number") } }),
-      read("crafts"),
-      read("itemTypes"),
-      read("categories"),
-      read("materials"),
-      read("makingMethods"),
-    ])
+  // One after the other: they share the connection of a transaction, which takes one question at a time.
+  const options = await read("variants", { product: { in: products.map(({ id }) => id) } })
+  const values = await read("variantOptions")
+  const photographs = await read("media", {
+    id: { in: used.filter((image) => typeof image === "number") },
+  })
+  const crafts = await read("crafts")
+  const itemTypes = await read("itemTypes")
+  const categories = await read("categories")
+  const materials = await read("materials")
+  const methods = await read("makingMethods")
   const optionsOf = new Map<unknown, Variant[]>()
   for (const option of options.values()) {
     const whole = { ...option, options: option.options.map((value) => filled(values, value)) }
