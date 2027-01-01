@@ -233,6 +233,26 @@ it("a bulk edit and a save of one of them at the same moment are both kept", asy
   }
 })
 
+// The list of products saves it by an address of its own, which takes the same turn.
+it("a count that waits for a save which doesn't end is refused in plain words", async () => {
+  const address = await made("products", (letters) =>
+    productCalled("Saucer", { sku: `SAUCER-${letters}-001` })
+  )()
+  const transactionID = (await payload.db.beginTransaction())!
+  const id = Number(address.split("/")[1])
+  const req = { transactionID, context }
+  await payload.update({ collection: "products", id, data: { hsCode: "6911" }, req })
+  try {
+    const { status, body } = await call(PATCH, `${address}/count`, { body: { count: 2 }, token })
+    expect([status, body.errors[0].message]).toEqual([
+      409,
+      "Another save of this is still at work. Wait a moment, then try again.",
+    ])
+  } finally {
+    await payload.db.rollbackTransaction(transactionID)
+  }
+})
+
 // Each refused request would keep one of the store's ten connections to the database for as long as it waits.
 it("a stranger's change is refused at once, while a save of the store owner's is still at work", async () => {
   const address = await made("products", (letters) =>
