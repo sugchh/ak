@@ -415,7 +415,7 @@ describe("CAT-62: a field that says it shows on a product's page shows there", (
     ],
     notIncluded: [{ notIncluded: ["vase"] }, "Vase not included"],
     care: [{ care: "Dust it." }, "Dust it."],
-    stockNature: [{ stockNature: "one_of_a_kind", inventory: 1 }, "One of a kind."],
+    stockNature: [{ stockNature: "one_of_a_kind", inventory: 1 }, "One of a kind"],
     assortedNote: [{ stockNature: "assorted", assortedNote: "We choose." }, "We choose."],
     priceInINR: [{ priceInINR: 149900 }, "₹1,499"],
     inventory: [{ stockNature: "small_batch", inventory: 3 }, "3 left in this batch"],

@@ -6,7 +6,7 @@ import type { Crumb } from "@/components/layout/navigation"
 import { addressIn } from "@/lib/folders"
 import { priceForMachines } from "@/lib/money"
 import { photographAddress } from "@/lib/photograph-address"
-import { offerOf, shownPhotographs, stockLine, type StockMark } from "@/lib/product"
+import { offerOf, shownPhotographs, stockLine, type StockLine } from "@/lib/product"
 import type { Product } from "@/payload-types"
 
 export type JsonLdValue =
@@ -43,11 +43,12 @@ export function breadcrumbJsonLd(trail: readonly Crumb[], origin: string) {
 const NEW_CONDITION = "https://schema.org/NewCondition"
 
 /** What the page's stock line says, as an Offer says it: made to order is a pre-order. No count goes with it (CAT-55). */
-const AVAILABILITY: Readonly<Record<StockMark, string>> = {
-  plenty: "https://schema.org/InStock",
-  few: "https://schema.org/InStock",
+const AVAILABILITY: Readonly<Record<StockLine["state"], string>> = {
+  one: "https://schema.org/InStock",
+  assorted: "https://schema.org/InStock",
+  counted: "https://schema.org/InStock",
   made: "https://schema.org/PreOrder",
-  none: "https://schema.org/OutOfStock",
+  sold: "https://schema.org/OutOfStock",
 }
 
 /**
@@ -58,7 +59,7 @@ const AVAILABILITY: Readonly<Record<StockMark, string>> = {
 export function productJsonLd(product: Product, origin: string) {
   const { price, left, sku } = offerOf(product)
   const named = sku === null ? {} : { sku }
-  const { mark } = stockLine(product.stockNature, left)
+  const { state } = stockLine(product.stockNature, left)
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -78,7 +79,7 @@ export function productJsonLd(product: Product, origin: string) {
         url: new URL(addressIn("products", product.slug), origin).href,
         price: priceForMachines(price),
         priceCurrency: "INR",
-        availability: AVAILABILITY[mark],
+        availability: AVAILABILITY[state],
         itemCondition: NEW_CONDITION,
       },
     }),

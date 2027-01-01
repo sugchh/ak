@@ -3,7 +3,7 @@ import { WrittenHeading, WrittenWords } from "@/components/editorial/written-wor
 import { HOME_CRUMB } from "@/components/layout/navigation"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { Gallery } from "@/components/product/gallery"
-import { MadeToOrder, StockPill } from "@/components/product/stock-line"
+import { StockBesidePrice, StockUnderPrice } from "@/components/product/stock-line"
 import { Fold } from "@/components/ui/fold"
 import { pageContainer, phoneInset4 } from "@/lib/layout"
 import { formatINR } from "@/lib/money"
@@ -32,7 +32,7 @@ function Buying({ product }: Readonly<{ product: Product }>) {
   const { title, subtitle, craft, stockNature, assortedNote } = product
   const { price, left } = offerOf(product)
   const line = stockLine(stockNature, left)
-  const isSold = line.mark === "none"
+  const isSold = line.state === "sold"
   const provenance = provenanceOf(product)
   return (
     <div className={`${SHEET} py-5 md:py-8 lg:pt-6`}>
@@ -68,11 +68,11 @@ function Buying({ product }: Readonly<{ product: Product }>) {
             <span className="ml-1 text-small text-dust">{INCLUDING_GST}</span>
           </span>
         )}
-        <StockPill line={line} />
+        <StockBesidePrice line={line} />
       </p>
-      <MadeToOrder line={line} />
+      <StockUnderPrice line={line} />
       {stockNature === "assorted" && assortedNote?.trim() && (
-        <p className="mt-3">
+        <p className="mt-3 text-balance lg:mt-2">
           <WrittenWords text={assortedNote} />
         </p>
       )}

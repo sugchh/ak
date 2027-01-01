@@ -3,7 +3,7 @@ import type { Locator } from "@playwright/test"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "../fixtures"
 import { photograph } from "../../stack/photograph.mjs"
 import { KEYS } from "../../stack/settings.mjs"
-import { heard, listen, storeFaultsOf, waitForStillPage } from "./checks"
+import { faultsOf, heard, listen, storeFaultsOf, waitForStillPage } from "./checks"
 
 // A product's page as the drawings of a saree and of the sold diary have it, with the diary of the store's own sample
 // data. The numbers are the drawings' own (SareeLaptop, SoldPieceLaptop, SareePhone and SoldPiecePhone).
@@ -119,6 +119,99 @@ test("says what the store holds of a product, its price in rupees", async ({ pag
     "KANTHA-DIA-001",
   ])
   await expect(facts.last()).toBeVisible()
+})
+
+// CAT-3, as the drawings of a saree, a made-to-order piece, an assorted one, one with options and a sold one have it:
+// a tag beside the price, and a small batch's count there instead.
+const [COTTON, KAJAL] = ["rgb(255, 251, 244)", "rgb(34, 28, 22)"]
+const [RANI, CLEAR] = ["rgb(199, 51, 106)", "rgba(0, 0, 0, 0)"]
+const [NEEM, NEEM_SOFT] = ["rgb(47, 93, 58)", "rgb(227, 236, 223)"]
+const NOTE = "Each set is a little different. We’ll pick one for you."
+const TAGS = {
+  "One of a kind": {
+    data: { stockNature: "one_of_a_kind", inventory: 1 },
+    look: { color: RANI, "background-color": COTTON, "border-top-color": RANI },
+    under: ["The piece in the photos is the one you get."],
+  },
+  "Made to order": {
+    data: { stockNature: "made_to_order", daysToMake: { from: 21, to: 28 } },
+    look: { color: COTTON, "background-color": RANI, "border-top-color": RANI },
+    under: ["Made after you order."],
+  },
+  "Assorted design": {
+    data: { stockNature: "assorted", assortedNote: NOTE, inventory: 3 },
+    look: { color: NEEM, "background-color": NEEM_SOFT, "border-top-color": CLEAR },
+    under: ["3 left in this batch", NOTE],
+  },
+  "Sold out": {
+    data: { inventory: 0 },
+    look: { color: KAJAL, "background-color": COTTON, "border-top-color": KAJAL },
+    under: [],
+  },
+} as const
+
+for (const [words, { data, look, under }] of Object.entries(TAGS))
+  test(`says "${words}" in a tag beside the price, as its drawings have it`, async ({
+    page,
+    admin,
+    browser,
+    isMobile,
+  }) => {
+    const owner = await (await browser.newContext()).newPage()
+    await signIn(owner, admin)
+    const slug = `tag-${words.replaceAll(" ", "-").toLowerCase()}-${test.info().project.name}`
+    const sku = await ownSku(owner.request)
+    const whole = { ...(await diaryOf(owner.request)), ...data, slug, sku, _status: "published" }
+    const made = await owner.request.post("/api/products", { data: whole })
+    await expect(made).toBeOK()
+    await page.setViewportSize(DRAWN[isMobile ? "phone" : "laptop"].size)
+    await page.goto(`/products/${slug}`)
+    await page.evaluate(() => document.fonts.ready)
+
+    const tag = main(page).getByText(words, { exact: true })
+    const drawn = { "border-radius": "8px", "font-size": "12px", "text-transform": "uppercase" }
+    for (const [name, value] of Object.entries({ ...look, ...drawn }))
+      await expect(tag).toHaveCSS(name, value)
+    const lineOf = (part: Locator) => part.locator("xpath=ancestor-or-self::p")
+    const row = lineOf(tag)
+    await expect(row).toContainText("₹750 incl. GST")
+    const [at, tax] = [await box(tag), await box(row.getByText("incl. GST"))]
+    expect(at.height).toBe(24)
+    expect(at.x - (tax.x + tax.width)).toBeCloseTo(16, 0)
+    expect(Math.abs(at.y + at.height / 2 - (tax.y + tax.height / 2))).toBeLessThan(3)
+
+    // What the tag means, and how many are left, each on a line of its own under it.
+    let above = await box(row)
+    for (const line of under) {
+      const next = await box(lineOf(main(page).getByText(line, { exact: true })))
+      expect(next.y - (above.y + above.height), line).toBeCloseTo(isMobile ? 12 : 8, 0)
+      expect(next.x, line).toBe(above.x)
+      above = next
+    }
+    await expect(main(page).getByText(/ left in this batch|^In stock$/)).toHaveCount(
+      words === "Assorted design" ? 1 : 0
+    )
+    expect(await faultsOf(page)).toEqual([])
+
+    // Forced colours take the fill away, and leave the edge.
+    await page.emulateMedia({ forcedColors: "active" })
+    await expect(tag).toHaveCSS("border-top-style", "solid")
+    await expect(tag).toHaveCSS("border-top-width", /^1(\.5)?px$/)
+    const edge = await tag.evaluate((each) => {
+      const { borderTopColor, backgroundColor } = getComputedStyle(each)
+      return { colour: borderTopColor, ground: backgroundColor }
+    })
+    expect(edge.colour).toMatch(/^rgb\(/)
+    expect(edge.colour).not.toBe(edge.ground)
+    await expect(await owner.request.delete(`/api/products/${(await made.json()).doc.id}`)).toBeOK()
+  })
+
+test("says how many of a small batch are left beside the price, with no tag", async ({ page }) => {
+  await open(page)
+  const count = main(page).getByText("3 left in this batch")
+  const row = count.locator("xpath=ancestor::p")
+  await expect(row).toHaveText("₹750 incl. GST3 left in this batch")
+  await expect(count.locator("..")).toHaveCSS("background-color", "rgb(249, 242, 229)")
 })
 
 // CAT-1: in the order that the store owner gave them.

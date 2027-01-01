@@ -9,33 +9,37 @@ import type { Media, Product, Variant } from "@/payload-types"
 
 type StockNature = Product["stockNature"]
 
-/** What stands before the words: a dot for plenty and another for the last few, a ring for none, and a clock. */
-export type StockMark = "plenty" | "few" | "none" | "made"
-export type StockLine = Readonly<{ mark: StockMark; words: string; rest?: string }>
+/** How many are left, in a small panel whose dot is one colour for plenty and another for the last few. */
+export type StockCount = Readonly<{ mark: "plenty" | "few"; words: string }>
+/** What the page says of a product's stock: a tag beside its price and what goes with it, or its count alone there. */
+export type StockLine = Readonly<
+  | { state: "sold"; tag: string }
+  | { state: "one" | "made"; tag: string; means: string }
+  | { state: "assorted"; tag: string; count: StockCount }
+  | { state: "counted"; count: StockCount }
+>
 
-const SOLD_OUT: StockLine = { mark: "none", words: STOCK.none }
-const IN_STOCK: StockLine = { mark: "plenty", words: STOCK.plenty }
+const IN_STOCK: StockCount = { mark: "plenty", words: STOCK.plenty }
 /** A batch states its count while no more than this are left, and never more. */
 const FEW = 5
+const countOf = (left: number): StockCount =>
+  left <= FEW ? { mark: "few", words: STOCK.few(left) } : IN_STOCK
 
-/** What the page says of how many are left, by how the product's stock nature behaves (CAT-3). */
+/** What the page says of a product's stock, by how its stock nature behaves (CAT-3). */
 export function stockLine(nature: StockNature, left: number): StockLine {
-  if (left <= 0) return SOLD_OUT
+  if (left <= 0) return { state: "sold", tag: STOCK.sold }
   switch (nature) {
     case "one_of_a_kind":
-      return {
-        mark: "plenty",
-        words: STOCK.one,
-        rest: STOCK.oneMeans,
-      }
+      return { state: "one", tag: STOCK.one, means: STOCK.oneMeans }
     case "small_batch":
+      return { state: "counted", count: countOf(left) }
     case "assorted":
-      return left <= FEW ? { mark: "few", words: STOCK.few(left) } : IN_STOCK
+      return { state: "assorted", tag: STOCK.assorted, count: countOf(left) }
     case "made_to_order":
-      return { mark: "made", words: STOCK.made }
+      return { state: "made", tag: STOCK.made, means: STOCK.madeMeans }
     case null:
     case undefined:
-      return IN_STOCK
+      return { state: "counted", count: IN_STOCK }
   }
 }
 

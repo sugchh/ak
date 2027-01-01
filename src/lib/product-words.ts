@@ -35,13 +35,15 @@ export const SELLER = {
   code: "Piece code",
 } as const
 
-/** How many are left, by what the product's stock nature lets the page say (CAT-3). */
+/** A product's stock, by what its stock nature lets the page say (CAT-3): a tag, what it means, and a count. */
 export const STOCK = {
-  none: "Sold out",
-  plenty: "In stock",
-  one: "One of a kind.",
+  sold: "Sold out",
+  one: "One of a kind",
   oneMeans: "The piece in the photos is the one you get.",
-  made: "Made after you order.",
+  assorted: "Assorted design",
+  made: "Made to order",
+  madeMeans: "Made after you order.",
+  plenty: "In stock",
   few: (left: number) => `${left} left in this batch`,
 } as const
 

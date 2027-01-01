@@ -101,34 +101,52 @@ it("the net quantity is how many pieces a shopper receives", () => {
   expect(netQuantity({})).toBeNull()
 })
 
-// CAT-3: what each stock nature says of how many are left.
+// CAT-3: what each stock nature says of a product, by the tag and the count that the canvas gives it.
 describe("the stock line", () => {
+  const sold = { state: "sold", tag: "Sold out" }
+
   it("counts the last five of a small batch, and says no number of more", () => {
-    for (const nature of ["small_batch", "assorted"] as const) {
-      expect(stockLine(nature, 1)).toEqual({ mark: "few", words: "1 left in this batch" })
-      expect(stockLine(nature, 5)).toEqual({ mark: "few", words: "5 left in this batch" })
-      expect(stockLine(nature, 6)).toEqual({ mark: "plenty", words: "In stock" })
-      expect(stockLine(nature, 0)).toEqual({ mark: "none", words: "Sold out" })
-    }
+    const counted = (mark: string, words: string) => ({ state: "counted", count: { mark, words } })
+    expect(stockLine("small_batch", 1)).toEqual(counted("few", "1 left in this batch"))
+    expect(stockLine("small_batch", 5)).toEqual(counted("few", "5 left in this batch"))
+    expect(stockLine("small_batch", 6)).toEqual(counted("plenty", "In stock"))
+    expect(stockLine("small_batch", 0)).toEqual(sold)
+  })
+
+  it("names an assorted design, and counts its last five too", () => {
+    const assorted = (mark: string, words: string) => ({
+      state: "assorted",
+      tag: "Assorted design",
+      count: { mark, words },
+    })
+    expect(stockLine("assorted", 1)).toEqual(assorted("few", "1 left in this batch"))
+    expect(stockLine("assorted", 5)).toEqual(assorted("few", "5 left in this batch"))
+    expect(stockLine("assorted", 6)).toEqual(assorted("plenty", "In stock"))
+    expect(stockLine("assorted", 0)).toEqual(sold)
   })
 
   it("says that a product is the only one, and never a count of it", () => {
     expect(stockLine("one_of_a_kind", 1)).toEqual({
-      mark: "plenty",
-      words: "One of a kind.",
-      rest: "The piece in the photos is the one you get.",
+      state: "one",
+      tag: "One of a kind",
+      means: "The piece in the photos is the one you get.",
     })
-    expect(stockLine("one_of_a_kind", 0)).toEqual({ mark: "none", words: "Sold out" })
+    expect(stockLine("one_of_a_kind", 0)).toEqual(sold)
   })
 
   it("says that a product is made once it is ordered, until the store takes no more orders", () => {
-    expect(stockLine("made_to_order", 3)).toEqual({ mark: "made", words: "Made after you order." })
-    expect(stockLine("made_to_order", 0)).toEqual({ mark: "none", words: "Sold out" })
+    expect(stockLine("made_to_order", 3)).toEqual({
+      state: "made",
+      tag: "Made to order",
+      means: "Made after you order.",
+    })
+    expect(stockLine("made_to_order", 0)).toEqual(sold)
   })
 
   it("says no more than in stock or sold out of one that nobody has given a nature", () => {
-    expect(stockLine(null, 2)).toEqual({ mark: "plenty", words: "In stock" })
-    expect(stockLine(undefined, 0)).toEqual({ mark: "none", words: "Sold out" })
+    const inStock = { mark: "plenty", words: "In stock" }
+    expect(stockLine(null, 2)).toEqual({ state: "counted", count: inStock })
+    expect(stockLine(undefined, 0)).toEqual(sold)
   })
 })
 
