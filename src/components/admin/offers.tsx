@@ -6,6 +6,7 @@ import {
   useDocumentInfo,
   useField,
   useFormFields,
+  useFormProcessing,
   useModal,
 } from "@payloadcms/ui"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
@@ -32,11 +33,13 @@ const PAUSE = 300
 /**
  * What the store offers for a product of which this is known. It is asked again a moment after any of that changes, and
  * the last answer stands until then. So it is once a drawer over the form has closed, where a craft may have got its
- * word. A store that isn't reached offers nothing, and the field takes what is typed.
+ * word, and after each save: one that was refused says that somebody else has the last offer now. A store that isn't
+ * reached offers nothing, and the field takes what is typed.
  */
 function useOffer(known: Readonly<Record<string, unknown>>): Offer {
   const { config } = useConfig()
   const { modalState } = useModal()
+  const isSaving = useFormProcessing()
   const open = Object.values(modalState).filter((modal) => modal?.isOpen).length
   const [offer, setOffer] = useState(NOTHING)
   const asked = new URLSearchParams(
@@ -47,6 +50,7 @@ function useOffer(known: Readonly<Record<string, unknown>>): Offer {
   const address = `${config.serverURL}${config.routes.api}/products/offer?${asked}`
 
   useEffect(() => {
+    if (isSaving) return
     const controller = new AbortController()
     const ask = async () => {
       const answer = await fetch(address, { credentials: "include", signal: controller.signal })
@@ -58,7 +62,7 @@ function useOffer(known: Readonly<Record<string, unknown>>): Offer {
       clearTimeout(pause)
       controller.abort()
     }
-  }, [address, open])
+  }, [address, isSaving, open])
   return offer
 }
 
@@ -81,8 +85,9 @@ function useFilled(path: string, offer: string | null, isFilled: boolean) {
   const fill = useEffectEvent(() => {
     if (!offer || !isFilled || (value && value !== last.current)) return
     last.current = offer
-    // Nobody has typed it, so a form that holds nothing else is left without a question.
-    setValue(offer, true)
+    // Nobody has typed it, so a form that holds nothing else is left without a question. One that was refused holds all
+    // that it was to save, and can be saved with this one.
+    setValue(offer, !isRefused)
   })
   useEffect(() => fill(), [offer])
   const take = () => {

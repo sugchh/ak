@@ -188,6 +188,48 @@ test("a craft that is made over the product's form gives the product its SKU, on
   await expect(page.getByText(/^Saved, but shoppers can’t see/)).toBeVisible()
 })
 
+// CAT-19 and CAT-24: both were offered the same number and the same address.
+test("the second of two forms with the same offer is refused, and is given the next one", async ({
+  page,
+  context,
+}) => {
+  const made = await lists(page)
+  const name = `Twin ${word()}`
+  const slug = name.toLowerCase().replace(" ", "-")
+  const other = await context.newPage()
+  for (const form of [page, other]) {
+    await openForm(form, "collections/products/create")
+    await title(form).fill(name)
+    await choose(form, "craft", made.names.craft)
+    await choose(form, "itemType", made.names.itemType)
+    await expect(sku(form)).toHaveValue(`${made.start}-001`)
+    await expect(address(form)).toHaveValue(slug)
+  }
+  // What somebody typed stays, and the next one waits under it.
+  const typed = await context.newPage()
+  await openForm(typed, "collections/products/create")
+  await title(typed).fill(`Third ${name}`)
+  await choose(typed, "craft", made.names.craft)
+  await choose(typed, "itemType", made.names.itemType)
+  await expect(sku(typed)).toHaveValue(`${made.start}-001`)
+  await sku(typed).fill(`${made.start}-002`)
+
+  await publish(page)
+  await expect(success(page)).toBeVisible()
+  await publish(other)
+  await expect(sku(other)).toHaveValue(`${made.start}-002`)
+  await expect(address(other)).toHaveValue(new RegExp(`^${slug}-craft-`))
+  await publish(other)
+  await expect(success(other)).toBeVisible()
+  await publish(typed)
+  const field = typed.locator(".field-type.text").filter({ has: sku(typed) })
+  await expect(field.getByText(`“${name}” has this SKU already. Type another.`)).toBeVisible()
+  await expect(sku(typed)).toHaveValue(`${made.start}-002`)
+  await field.getByRole("button", { name: `Use ${made.start}-003` }).click()
+  await publish(typed)
+  await expect(success(typed)).toBeVisible()
+})
+
 // CAT-52
 test("a SKU that another product has is refused under its field, which names the product and offers the next", async ({
   page,
