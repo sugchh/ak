@@ -166,6 +166,38 @@ describe("the day that a product arrived", () => {
 })
 
 // CAT-29
+// A filter that is left out narrows nothing, and the whole catalogue would be changed, or deleted.
+it("a filter by SKU that is no filter is refused as Payload refuses any other, and nothing is changed by it", async () => {
+  await owner.save("products", productCalled("Kept as it is", { sku: "KEPT-CUP-001" }))
+  const count = async () => (await payload.count({ collection: "products" })).totalDocs
+  const before = await count()
+  for (const shape of [
+    "[FIELD][]=NONE",
+    "[FIELD]=NONE",
+    "[and][0][FIELD][]=NONE",
+    "[or][0][FIELD]=NONE",
+  ]) {
+    const asked = (field: string) => `products?where${shape.replace("FIELD", field)}`
+    for (const [handler, body] of [
+      [DELETE, undefined],
+      [PATCH, { title: "Changed by mistake" }],
+    ] as const) {
+      const given = { token: owner.token, ...(body && { body }) }
+      const answers = [
+        await call(handler, asked("title"), given),
+        await call(handler, asked("sku"), given),
+      ]
+      expect(
+        answers.map(({ status }) => status),
+        shape
+      ).toEqual([400, 400])
+    }
+  }
+  expect(await count()).toBe(before)
+  const changed = { title: { equals: "Changed by mistake" } }
+  expect((await payload.count({ collection: "products", where: changed })).totalDocs).toBe(0)
+})
+
 it("the list of products finds one by a part of its title, its SKU or an option's SKU, the newest first", async () => {
   const kind = await owner.save("variantTypes", { name: "size", label: "Size" })
   const large = await owner.save("variantOptions", {
