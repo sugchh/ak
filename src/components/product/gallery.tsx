@@ -1,11 +1,12 @@
 import { PagePhotograph } from "@/components/information/page-photograph"
 import { GalleryTrack } from "@/components/product/gallery-track"
+import { mainOf } from "@/lib/photographs/main"
 import { shownPhotographs } from "@/lib/product"
 import type { Product } from "@/payload-types"
 
 type Shows = NonNullable<NonNullable<Product["photographs"]>[number]["shows"]>
 
-/** What each photograph is called, beside its place: "The reverse. Photo 2 of 3". The first is the main one. */
+/** What each photograph is called, beside its place, but for the main one: "The reverse. Photo 2 of 3". */
 const NAMES: Readonly<Record<Shows, string>> = {
   full: "The piece in full.",
   detail: "Up close.",
@@ -29,9 +30,10 @@ const SIZES =
 export function Gallery({ product }: Readonly<{ product: Product }>) {
   const shown = shownPhotographs(product)
   if (shown.length === 0) return <div className="aspect-piece rounded-md bg-khadi lg:rounded-lg" />
+  const main = mainOf(shown)
   return (
     <GalleryTrack
-      names={shown.map(({ shows }, index) => (index === 0 ? MAIN : NAMES[shows ?? "full"]))}
+      names={shown.map((each) => (each === main ? MAIN : NAMES[each.shows ?? "full"]))}
       slides={shown.map(({ id, image }, index) => (
         <PagePhotograph
           key={id}
@@ -41,11 +43,12 @@ export function Gallery({ product }: Readonly<{ product: Product }>) {
           className="size-full rounded-md bg-khadi object-cover hairline sm:max-lg:rounded-thumb lg:rounded-lg"
         />
       ))}
-      thumbnails={shown.map(({ id, image }) => (
+      thumbnails={shown.map(({ id, image }, index) => (
         <PagePhotograph
           key={id}
           media={image}
-          sizes="64px"
+          // The first one's is the file that the page has already, so that it is downloaded once (PRD-26).
+          sizes={index === 0 ? SIZES : "64px"}
           // Its button says what it shows.
           isNamed={false}
           className="block h-20 w-16 rounded-thumb bg-khadi object-cover hairline"

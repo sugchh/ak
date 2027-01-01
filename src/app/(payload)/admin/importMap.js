@@ -21,11 +21,15 @@ import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { UsesCell as UsesCell_a30bcc74519e166d4c5bb29d17bf44d3 } from '@/components/admin/photograph-uses'
+import { UsesField as UsesField_a30bcc74519e166d4c5bb29d17bf44d3 } from '@/components/admin/photograph-uses'
+import { UnusedPhotographs as UnusedPhotographs_a30bcc74519e166d4c5bb29d17bf44d3 } from '@/components/admin/photograph-uses'
 import { VerdictPanel as VerdictPanel_8649481239424c4d3f654ce3266ecf3a } from '@/components/admin/verdict-panel'
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { RupeesCell as RupeesCell_1764411f123c014394f95bc639900af6 } from '@/components/admin/rupees-cell'
 import { RupeesField as RupeesField_7a9af4f41181129889e192b25a69b22c } from '@/components/admin/rupees-field'
 import { SkuOffer as SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
+import { PhotographCell as PhotographCell_fd7054b06e2ae39a6b029364cc201378 } from '@/components/admin/photograph-cell'
 import { VerdictCell as VerdictCell_c17ee8d8f986d380f44562c7d32528c1 } from '@/components/admin/verdict-cell'
 import { CopyFrom as CopyFrom_47c5d2e98b1b1d06f54ed66e34da1544 } from '@/components/admin/copy-from'
 import { AddressOffer as AddressOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
@@ -33,8 +37,10 @@ import { StockHints as StockHints_3e5b90dcdf8044801cd6131dc5c4f224 } from '@/com
 import { LightWeight as LightWeight_8b599de9ad7f90b807249d9f093b7acd } from '@/components/admin/light-weight'
 import { ListWays as ListWays_9a7821b5b80d541f080689b16e24da1c } from '@/components/admin/list-ways'
 import { HiddenProducts as HiddenProducts_7040841add778d8580c6d0e74f76a42c } from '@/components/admin/hidden-products'
+import { UploadLimits as UploadLimits_64776360e844b453289bb0763070837c } from '@/components/admin/upload-limits'
 import { LeaveGuard as LeaveGuard_702b557c9acdce3d106362780ba2f87f } from '@/components/admin/leave-guard'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -61,11 +67,15 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
+  "@/components/admin/photograph-uses#UsesCell": UsesCell_a30bcc74519e166d4c5bb29d17bf44d3,
+  "@/components/admin/photograph-uses#UsesField": UsesField_a30bcc74519e166d4c5bb29d17bf44d3,
+  "@/components/admin/photograph-uses#UnusedPhotographs": UnusedPhotographs_a30bcc74519e166d4c5bb29d17bf44d3,
   "@/components/admin/verdict-panel#VerdictPanel": VerdictPanel_8649481239424c4d3f654ce3266ecf3a,
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
   "@/components/admin/rupees-cell#RupeesCell": RupeesCell_1764411f123c014394f95bc639900af6,
   "@/components/admin/rupees-field#RupeesField": RupeesField_7a9af4f41181129889e192b25a69b22c,
   "@/components/admin/offers#SkuOffer": SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
+  "@/components/admin/photograph-cell#PhotographCell": PhotographCell_fd7054b06e2ae39a6b029364cc201378,
   "@/components/admin/verdict-cell#VerdictCell": VerdictCell_c17ee8d8f986d380f44562c7d32528c1,
   "@/components/admin/copy-from#CopyFrom": CopyFrom_47c5d2e98b1b1d06f54ed66e34da1544,
   "@/components/admin/offers#AddressOffer": AddressOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
@@ -73,6 +83,8 @@ export const importMap = {
   "@/components/admin/light-weight#LightWeight": LightWeight_8b599de9ad7f90b807249d9f093b7acd,
   "@/components/admin/list-ways#ListWays": ListWays_9a7821b5b80d541f080689b16e24da1c,
   "@/components/admin/hidden-products#HiddenProducts": HiddenProducts_7040841add778d8580c6d0e74f76a42c,
+  "@/components/admin/upload-limits#UploadLimits": UploadLimits_64776360e844b453289bb0763070837c,
   "@/components/admin/leave-guard#LeaveGuard": LeaveGuard_702b557c9acdce3d106362780ba2f87f,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

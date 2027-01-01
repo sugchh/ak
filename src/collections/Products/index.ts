@@ -24,6 +24,7 @@ import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { sku } from "./sku"
 import { hasOptions, stock, withoutOptions } from "./stock"
+import { thumbnail } from "./thumbnail"
 import {
   optionEndpoints,
   productEndpoints,
@@ -86,7 +87,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   admin: {
     ...defaultCollection.admin,
     components: withHiddenProducts(defaultCollection.admin?.components),
-    defaultColumns: ["title", PRICE, "inventory", "verdict", "_status"],
+    defaultColumns: ["title", "thumbnail", PRICE, "inventory", "verdict", "_status"],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
@@ -119,6 +120,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   // stands under the photographs, which grow (CAT-16).
   fields: [
     title,
+    thumbnail,
     verdict,
     ...lists,
     beside(ofNoOption(sku)),

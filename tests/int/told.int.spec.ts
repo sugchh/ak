@@ -137,7 +137,7 @@ describe("the form's panel", () => {
     expect(needs).toEqual([
       {
         of: "Photograph 1 (tray.webp)",
-        label: "Alt",
+        label: "Alt text",
         where: "The photograph’s own form",
         at: { list: "media", id: image, path: "alt" },
         says: "missing, and no photograph has its words",

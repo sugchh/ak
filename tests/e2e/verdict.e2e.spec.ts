@@ -191,14 +191,16 @@ test("a photograph without its words is named by its number and its file, and hi
   const { photographs } = await diaryOf(page.request)
   const name = `wordless-${randomUUID().slice(0, 8)}.webp`
   const file = { name, mimeType: "image/webp", buffer: await photograph(60) }
-  const multipart = { file, _payload: JSON.stringify({ alt: " " }) }
+  const multipart = { file, _payload: "{}" }
   const { doc } = await (await page.request.post("/api/media", { multipart })).json()
   const { form } = await product(page, { photographs: [photographs[0], { image: doc.id }] })
   await page.goto(form)
   const panel = panelOf(page)
   await expect(panel.getByText("This product is on sale")).toBeVisible()
   await panel
-    .getByRole("button", { name: `Photograph 2 (${name}), Alt: missing, so shoppers don’t see` })
+    .getByRole("button", {
+      name: `Photograph 2 (${name}), Alt text: missing, so shoppers don’t see`,
+    })
     .click()
   await expect.poll(() => focused(page)).toBe("field-alt")
   await page.keyboard.type("The diary's spine")

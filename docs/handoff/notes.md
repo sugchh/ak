@@ -1,4 +1,4 @@
-# What tickets 4 to 9 left to build with, and what bites
+# What tickets 4 to 9 and 11 left to build with, and what bites
 
 For whoever builds the next steps. "FRM-9" and the like are rules of [step 1](../spec/01-store-frame.md). Everything here was run, unless it says otherwise.
 
@@ -79,6 +79,21 @@ Take these before you draw a part of your own. Each file says at its top what it
 - Payload's `setModified(false)` comes with a refused save too, so whether a form is unsaved is that, or that its last save was refused (`useFormSubmitted`).
 - `custom` fields that only draw something are of the type `ui`, with `disableBulkEdit` and `disableListColumn`, or the list offers them as a column.
 
+## Photographs
+
+[ADR 10](../adr/0010-photographs-are-opened-in-a-process-of-their-own.md) has the reasons.
+
+- **Every way to add one goes through `hooks/rewriteUpload.ts`**, which writes it again: upright, without its place and its camera, in its own kind by its bytes. So a file that a test sends comes back in other bytes, and its name ends as its kind does. The rules and their words are in `lib/photographs/limits.ts`, for the browser too. Another list that takes files wants the same hook, such as the reviews of step 20.
+- **`sizes.small` is the small copy**, a JPEG of 320 by 400 pixels for emails and lists, which every photograph has. Nothing else needs to ask for the file itself at a small size.
+- **The marked point is `focalX` and `focalY`**, in percent. `PagePhotograph` cuts round it wherever its box is of another shape than the photograph, and so does Payload for the small copy. A part that cuts a photograph without `PagePhotograph` sets `object-position` by itself.
+- **`mainOf` in `lib/photographs/main.ts` gives the one photograph that stands for a product**, on a card or in a shared link: the marked one, or else the first. The gallery keeps the store owner's order all the same.
+- Payload is given `lib/photographs/payload-sharp.ts` in place of sharp. Without it, a WebP is written again each time that its marked point moves, and loses a little of its detail each time.
+- A file is handed out only while its photograph is on the list (`access.read` of `Media`), so an old address answers 403, and never 404.
+- **Where one shows is found by the fields** (`lib/photographs/uses.ts`). A new field that takes a photograph is counted by itself, and `photograph-uses.int.spec.ts` fails until it has a case there.
+- The bucket has a fake, `tests/fakes/s3.mjs`. `tests/int/bucket.int.spec.ts` is the one file that runs with it, since the store reads its settings as its config is read. `pnpm check:bucket` tries the real one, with the keys of your `.env`.
+- Payload's `uploadEdits`, which cut a photograph, stand in the address of the request and not in its body. They reach Payload as text.
+- Next.js turns `new URL("./file", import.meta.url)` into an address for the browser, also in code of the server. Make a path from `fileURLToPath(import.meta.url)` instead. The quick build doesn't notice, and the whole one fails.
+
 ## Moving between pages, and the line
 
 - `lib/offline.ts` stands between Next.js's router and `window.fetch`. It gives a wait ten seconds, goes back over the loaders of pages that never came, and says what didn't come. A form or a button that changes the page by itself calls `ifLost` first, to give back what its press took and to press it again, and `refuse` in place of the change while the browser is offline. It takes each page change for a new step in the history, so a `router.replace` to a page with a loader would go back too far.
@@ -149,4 +164,4 @@ No page uses the plugin's part for the browser yet. Ticket #28 brings it back, w
 ## What may surprise you
 
 - `offline.ts` listens for `beforeunload` only while a page is awaited, since Firefox keeps no page for Back that listens for it all the time. Nobody has tried Firefox or Safari: unit tests stand in for the first.
-- A cropped photograph keeps its file name, and Next.js keeps its resized pictures by their address for four hours. So `src/lib/photograph-address.ts` puts the time of the last save in the address.
+- A cropped photograph keeps its file name, and Next.js keeps its resized pictures by their address for four hours. So `src/lib/photograph-address.ts` puts the time of the last save in the address. The small copy needs the same where a browser may keep it.

@@ -45,3 +45,10 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - Until there is a home page, the store's first address leads to About.
 - A change reaches `main` only through a pull request whose check is green, for you too, and becomes one commit there. Each is tested on a real database, in a browser at a phone's and a laptop's width, and for speed on a slow phone. One that changes only docs skips these.
 - GitHub emails you when a package on `main` gets a serious security advisory. Dependabot proposes package updates every Monday at 09:00, and leaves a new major version to you.
+- A photograph that you add is turned upright and keeps nothing of where it was taken or by which camera. The admin panel takes JPEG, PNG and WebP, up to 10 MB each and 12 at a time, and says in plain words why it refuses a file.
+- You mark the point of a photograph that must stay in view, with "Edit Image", and every page that cuts the photograph keeps it. Each photograph has a small copy for emails and lists, cut round the same point.
+- A product's photographs stand in the shop in the order of its form. The first is also the one on the card, unless you mark another as the main photograph. The list of products shows it beside each name.
+- The list of photographs says where each one shows, and marks those that nothing uses. Deleting one removes its file and its small copy.
+- A photograph can be saved before it has its alt text, and stays hidden on a product's page until then.
+- A photograph that doesn't load shows its words in its place, and a product's first photograph is downloaded once.
+- Photographs can be kept in the development bucket at Cloudflare, by four settings. The store stops at a bucket whose name doesn't say that it is for development.

@@ -24,6 +24,8 @@ import { Media } from "@/collections/Media"
 import { Pages } from "@/collections/Pages"
 import { Users } from "@/collections/Users"
 import { validateAddress } from "@/fields/link"
+import { LIMITS, WORDS } from "@/lib/photographs/limits"
+import { sharpForPayload } from "@/lib/photographs/payload-sharp"
 import { Business } from "@/globals/Business"
 import { Footer } from "@/globals/Footer"
 import { Header } from "@/globals/Header"
@@ -34,7 +36,12 @@ const dirname = path.dirname(filename)
 
 export default buildConfig({
   admin: {
-    components: { providers: ["@/components/admin/leave-guard#LeaveGuard"] },
+    components: {
+      providers: [
+        "@/components/admin/upload-limits#UploadLimits",
+        "@/components/admin/leave-guard#LeaveGuard",
+      ],
+    },
     user: Users.slug,
   },
   collections: [Users, Pages, Media, Crafts, ItemTypes, Categories, Materials, MakingMethods],
@@ -85,14 +92,14 @@ export default buildConfig({
   endpoints: [],
   globals: [Header, Footer, Business],
   plugins,
+  sharp: sharpForPayload,
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {
     // The tests write none of the repo's files: Payload would write this one after their run.
     autoGenerate: process.env.NODE_ENV !== "test",
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
-  // Sharp is now an optional dependency -
-  // if you want to resize images, crop, set focal point, etc.
-  // make sure to install it and pass it to the config.
-  // sharp,
+  // No more than this is read of a file, whoever sends it and wherever to. The reader stops as it reaches its limit,
+  // so a file that is just as large as it may be needs one byte more.
+  upload: { limits: { fileSize: LIMITS.bytes + 1 }, responseOnLimit: WORDS.tooLarge },
 })

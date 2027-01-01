@@ -1,4 +1,4 @@
-import { GET, PATCH, type POST } from "@/app/(payload)/api/[...slug]/route"
+import { DELETE, GET, PATCH, type POST } from "@/app/(payload)/api/[...slug]/route"
 
 import { STORE } from "../stack/settings.mjs"
 
@@ -10,7 +10,14 @@ export const call = async (
 ) => {
   const url = new URL(`${STORE}/api/${route}`)
   const request = new Request(url, {
-    method: handler === GET ? "GET" : handler === PATCH ? "PATCH" : "POST",
+    method:
+      handler === GET
+        ? "GET"
+        : handler === PATCH
+          ? "PATCH"
+          : handler === DELETE
+            ? "DELETE"
+            : "POST",
     headers: {
       "content-type": "application/json",
       ...(token && { authorization: `JWT ${token}` }),
