@@ -180,3 +180,22 @@ export async function verdictsNow({ payload, transactionID }: Asker): Promise<Ve
 export async function shownProducts(asker: Asker): Promise<number[]> {
   return [...(await verdictsNow(asker))].flatMap(([id, { state }]) => (state === "shown" ? id : []))
 }
+
+/**
+ * The verdict on a product as its form holds it: on its newest version, which is a draft until it is published. It is
+ * null when the store holds no product of that number.
+ */
+export async function newestVerdict(req: PayloadRequest, id: number): Promise<Verdict | null> {
+  const newest = await req.payload.findByID({
+    collection: "products",
+    id,
+    depth: 0,
+    disableErrors: true,
+    draft: true,
+    req,
+    trash: true,
+  })
+  if (!newest) return null
+  const [whole] = await filledIn(req.payload, [newest], (await req.transactionID) ?? undefined)
+  return whole ? verdictOf(whole) : null
+}

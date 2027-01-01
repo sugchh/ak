@@ -1,0 +1,179 @@
+import config from "@payload-config"
+import { getPayload, type Payload } from "payload"
+import { beforeAll, describe, expect, it, vi } from "vitest"
+
+import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
+import type { Named, Told } from "@/lib/told"
+
+import { listsFor, optionOf, productCalled } from "../stack/product"
+import { call } from "./call"
+
+// What the admin panel tells the store owner of a product: the message of each save, and what the form's panel asks
+// for (CAT-10 to CAT-12 and CAT-14), by the requests that the panel sends.
+
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
+
+const context = { disableRevalidate: true }
+let payload: Payload
+let token: string
+let lists: Awaited<ReturnType<typeof listsFor>>
+let photographs: { image: number }[]
+
+beforeAll(async () => {
+  payload = await getPayload({ config })
+  const owner = { email: "owner@artisankatha.test", password: "not-for-production" }
+  await payload.create({ collection: "users", data: owner })
+  token = (await call(POST, "users/login", { body: owner })).body.token
+  lists = await listsFor(payload)
+  photographs = lists.photographs as { image: number }[]
+})
+
+const save = async (handler: typeof POST, route: string, body: object) => {
+  const { status, body: answer } = await call(handler, route, { body, token })
+  expect(answer.errors, route).toBeUndefined()
+  expect([200, 201]).toContain(status)
+  return answer as { doc: { id: number }; message: string }
+}
+const create = (title: string, more: object = {}) =>
+  save(POST, "products", productCalled(title, { ...lists, ...more }))
+const ask = async (id: number): Promise<Told> =>
+  (await call(GET, `products/${id}/verdict`, { token })).body
+/** A reason as the panel shows it: where it is, what it is of, its label, and what is wrong. */
+const shown = ({ where, of, label, says }: Named) => [where, of, label, says]
+
+// CAT-10
+describe("the message of a save", () => {
+  it("is that the product is on sale, or that shoppers can't see it and why", async () => {
+    const { doc, message } = await create("Tray for sale")
+    expect(message).toBe("Saved. This product is on sale")
+    const route = `products/${doc.id}`
+    expect((await save(PATCH, route, { priceInINR: 0, hsCode: "" })).message).toBe(
+      "Saved, but shoppers can’t see this product: “Price, ₹”: 0, which counts as missing; “HS code”: missing"
+    )
+    const mended = { priceInINR: 50000, hsCode: "4419", inventory: 0 }
+    expect((await save(PATCH, route, mended)).message).toBe(
+      "Saved. Shoppers can see this product, and it has sold out"
+    )
+    expect((await save(PATCH, `${route}?draft=true`, { title: "Another" })).message).toBe(
+      "Saved as a draft. Shoppers see the product as it was published, until you publish this"
+    )
+  })
+
+  it("is the product's own after an option of it is saved too, and names the option", async () => {
+    const colour = await save(POST, "variantTypes", { name: "colour", label: "Colour" })
+    const value = { label: "Red", value: "red", variantType: colour.doc.id }
+    const red = (await save(POST, "variantOptions", value)).doc.id
+    const product = await create("Tray in colours", {
+      enableVariants: true,
+      variantTypes: [colour.doc.id],
+    })
+    expect(product.message).toBe(
+      "Saved, but shoppers can’t see this product: “Available variants”: missing"
+    )
+    const option = await save(POST, "variants", optionOf(product.doc.id, [red]))
+    expect(option.message).toBe("Saved. This product is on sale")
+    const route = `variants/${option.doc.id}`
+    expect((await save(PATCH, route, { priceInINR: 0 })).message).toBe(
+      "Saved, but shoppers can’t see this product: Option Red, “Price, ₹”: 0, which counts as missing"
+    )
+    expect((await save(PATCH, `${route}?draft=true`, { priceInINR: 50000 })).message).toBe(
+      "Saved as a draft. Shoppers don’t see this option until you publish it"
+    )
+  })
+
+  it("is Payload's own for anything else, and for a save that is refused", async () => {
+    expect((await save(POST, "materials", { title: "Clay" })).message).toBe(
+      "Material successfully created."
+    )
+    const { doc } = await create("Tray to refuse")
+    const body = { priceInINR: -100 }
+    const refused = await call(PATCH, `products/${doc.id}`, { body, token })
+    expect(refused.status).toBe(400)
+    expect(refused.body.errors[0].data.errors).toMatchObject([{ path: "priceInINR" }])
+  })
+})
+
+// CAT-12
+describe("the form's panel", () => {
+  it("names each field by the label of its form, and where it stands", async () => {
+    const { doc } = await save(POST, "products", { title: "A bowl", _status: "published" })
+    const { isShown, needs, notes } = await ask(doc.id)
+    expect(isShown).toBe(false)
+    expect(needs.map(({ label }) => label)).toEqual([
+      "Photographs",
+      "District",
+      "State",
+      "Materials",
+      "What's included",
+      "Stock nature",
+      "Price, ₹",
+      "SKU",
+      "GST class",
+      "HS code",
+      "Weight in grams",
+      "Length in cm",
+      "Width in cm",
+      "Height in cm",
+      "Craft",
+      "Item type",
+      "Category",
+    ])
+    expect(needs.map(shown)).toEqual(
+      expect.arrayContaining([
+        ["Content", null, "Photographs", "missing"],
+        ["Product Details › Parcel", null, "Weight in grams", "missing"],
+        ["", null, "Craft", "missing"],
+      ])
+    )
+    expect(needs[0]?.at).toEqual({ list: "products", id: doc.id, path: "photographs" })
+    expect(notes.map(shown)).toContainEqual(["Content", null, "Sizes", "missing"])
+  })
+
+  it("names a photograph by its number and its file, and leads to its own form", async () => {
+    const [{ image }] = photographs as [{ image: number }]
+    const { doc } = await create("Tray without words")
+    await payload.update({ collection: "media", id: image, data: { alt: " " }, context })
+    const { needs } = await ask(doc.id)
+    expect(needs).toEqual([
+      {
+        of: "Photograph 1 (tray.webp)",
+        label: "Alt",
+        where: "The photograph’s own form",
+        at: { list: "media", id: image, path: "alt" },
+        says: "missing, and no photograph has its words",
+      },
+    ])
+    await payload.update({ collection: "media", id: image, data: { alt: "A tray" }, context })
+    expect((await ask(doc.id)).needs).toEqual([])
+  })
+
+  it("asks of the newest draft what it lacks, and says what shoppers see of the one before it", async () => {
+    const { doc } = await create("Tray with a draft")
+    await save(PATCH, `products/${doc.id}?draft=true&autosave=true`, { hsCode: "" })
+    expect(await ask(doc.id)).toMatchObject({
+      isShown: true,
+      heading: "This product is on sale",
+      needs: [{ label: "HS code", says: "missing" }],
+    })
+    const first = await save(POST, "products?draft=true", { title: "A first draft" })
+    const told = await ask(first.doc.id)
+    expect([told.isShown, told.more]).toEqual([
+      false,
+      "It’s a draft. Before it can go on sale, it needs:",
+    ])
+    await payload.update({
+      collection: "products",
+      id: doc.id,
+      data: { deletedAt: new Date().toISOString() },
+      context,
+    })
+    expect(await ask(doc.id)).toMatchObject({ isShown: false, more: "It’s in the trash." })
+  })
+
+  it("answers nobody but the store owner, and for no product that isn't there", async () => {
+    const { doc } = await create("Tray of ours")
+    expect((await call(GET, `products/${doc.id}/verdict`)).status).toBe(403)
+    for (const id of ["999999", "none"])
+      expect((await call(GET, `products/${id}/verdict`, { token })).status, id).toBe(404)
+  })
+})

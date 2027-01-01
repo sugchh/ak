@@ -21,6 +21,7 @@ import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { hasOptions, sku, stock } from "./stock"
+import { optionEndpoints, productEndpoints } from "./verdict"
 import { title, words } from "./words"
 
 // A product and its options: the shop plugin's stock and options, and the store's own fields around them (CAT-1). Each
@@ -38,6 +39,7 @@ export const VariantsCollection: CollectionOverride = ({ defaultCollection }) =>
   ...defaultCollection,
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
+  endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
   fields: [...withOnePrice(defaultCollection.fields), sku],
 })
 
@@ -58,6 +60,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
   access: { ...defaultCollection.access, read: adminOrShownProduct, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
+  endpoints: [...(defaultCollection.endpoints || []), ...productEndpoints],
   admin: {
     ...defaultCollection.admin,
     defaultColumns: ["title", PRICE, "inventory", "_status"],
