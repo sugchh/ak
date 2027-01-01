@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload"
 
+import { ledTo } from "./old-addresses"
 import { waitForNames } from "./one-at-a-time"
 import { whoHas } from "./who-has"
 
@@ -21,7 +22,7 @@ type Asked = Readonly<{
 /**
  * Why a document can't have this value in this field, as its form says it, or null (CAT-52). Another's counts as it was
  * published, as a newer draft has it, and in the trash, since what lies there can come back. Whoever is published with
- * it keeps it, whatever a draft asks for.
+ * it keeps it, whatever a draft asks for. An address that led to another document leads there for good (CAT-23).
  */
 export async function whyTaken(req: PayloadRequest, { list, id, field, value, what }: Asked) {
   if (!isList(list)) throw new Error(`${list} has no rule yet for what only one of it can have`)
@@ -30,5 +31,9 @@ export async function whyTaken(req: PayloadRequest, { list, id, field, value, wh
   if (all.some((each) => each.id === id && each.isPublished)) return null
   const other = all.find((each) => each.id !== id)
   // A draft may have no title yet, and has the value all the same.
-  return other ? `“${other.doc.title || "Untitled"}” has this ${what} already. Type another.` : null
+  if (other) return `“${other.doc.title || "Untitled"}” has this ${what} already. Type another.`
+  const first = field === "slug" ? await ledTo(req, list, value) : null
+  return first && first.id !== id
+    ? `“${first.title}” had this ${what} before, and its links still lead there. Type another.`
+    : null
 }

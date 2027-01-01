@@ -2,8 +2,10 @@ import configPromise from "@payload-config"
 import { getPayload } from "payload"
 import { cache } from "react"
 
+import { addressIn } from "@/lib/folders"
+
 import { isDraftShown } from "./draft-shown"
-import { addressIn, addressNow } from "./old-addresses"
+import { addressNow } from "./old-addresses"
 
 /**
  * The product with this name in its address, with its photographs, its options and what it is chosen from, or null. A

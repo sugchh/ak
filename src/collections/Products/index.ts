@@ -12,7 +12,7 @@ import { adminOnly } from "@/access/adminOnly"
 import { adminOrShownOption, adminOrShownProduct } from "@/access/shownProducts"
 import { keepAddress } from "@/hooks/keepAddress"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
-import { addressIn } from "@/lib/data/old-addresses"
+import { addressIn } from "@/lib/folders"
 import type { Product } from "@/payload-types"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 

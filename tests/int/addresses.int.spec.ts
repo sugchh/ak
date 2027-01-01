@@ -38,18 +38,37 @@ describe("an old address of a product", () => {
     expect(await at("ocean-mat")).toBe("/products/blue-mat")
   })
 
-  it("is the product's who takes it later, and leads to that one once it moves too", async () => {
+  it("leads there for good, and is refused to any other product, which reads whose it is", async () => {
     const first = await owner.save("products", whole("Red tray"))
-    await owner.save(`products/${first.id}`, { slug: "crimson-tray" })
-    // A draft takes nothing from shoppers.
-    const second = await owner.save("products?draft=true", {
-      ...whole("Red tray"),
-      _status: "draft",
-    })
+    await owner.save(`products/${first.id}`, { title: "Crimson tray", slug: "crimson-tray" })
+    const says = {
+      slug: "“Crimson tray” had this address before, and its links still lead there. Type another.",
+    }
+    const draft = { ...whole("Red tray"), _status: "draft" }
+    expect((await owner.refused(POST, "products?draft=true", draft)).fields).toEqual(says)
+    expect((await owner.refused(POST, "products", whole("Red tray"))).fields).toEqual(says)
+    // Without one typed, the store makes another.
+    const second = await owner.save("products", { ...whole("Red tray"), slug: "" })
+    expect(second.slug).toBe("red-tray-stall-craft")
+    expect(
+      (await owner.refused(PATCH, `products/${second.id}`, { slug: "red-tray" })).fields
+    ).toEqual(says)
     expect(await at("red-tray")).toBe("/products/crimson-tray")
-    await owner.save(`products/${second.id}`, { _status: "published" })
-    await owner.save(`products/${second.id}`, { slug: "rust-tray" })
-    expect(await at("red-tray")).toBe("/products/rust-tray")
+    // In the trash it can still come back, and its links with it.
+    await owner.save(`products/${first.id}`, { deletedAt: new Date().toISOString() })
+    expect(
+      (await owner.refused(PATCH, `products/${second.id}`, { slug: "red-tray" })).fields
+    ).toEqual(says)
+  })
+
+  it("is the first product's own again, and anybody's once that product is deleted for good", async () => {
+    const first = await owner.save("products", whole("Plain lamp"))
+    for (const slug of ["tall-plain-lamp", "plain-lamp", "tall-plain-lamp"])
+      await owner.save(`products/${first.id}`, { slug })
+    await payload.delete({ collection: "products", id: first.id })
+    const second = await owner.save("products", whole("Plain lamp"))
+    await owner.save(`products/${second.id}`, { slug: "round-plain-lamp" })
+    expect(await at("plain-lamp")).toBe("/products/round-plain-lamp")
   })
 
   it("moves with a published change alone, also over a time when it was hidden", async () => {

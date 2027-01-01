@@ -47,7 +47,7 @@ The products of one craft that arrived at the store on the same day, such as the
 _Avoid_: Collection, drop, release
 
 **Old address**:
-An address that a product was published at and isn't any more. It leads to the product for good, unless a later product takes it.
+An address that a product was published at and isn't any more. It leads to the product for good, and no other product is given it until that one is deleted for good.
 _Avoid_: Redirect, alias
 
 **Draft**:

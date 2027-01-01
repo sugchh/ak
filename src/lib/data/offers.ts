@@ -2,9 +2,7 @@ import type { PayloadRequest } from "payload"
 
 import { addressesFor } from "@/lib/product-address"
 import { skuStart } from "@/lib/sku"
-import { numberOf } from "@/utilities/number-of"
 
-import { addressIn } from "./old-addresses"
 import { nextFreeSku } from "./skus"
 import { whyTaken } from "./taken"
 
@@ -37,20 +35,6 @@ const listsOf = async (req: PayloadRequest, { craft, itemType }: Known) => ({
 })
 type Lists = Awaited<ReturnType<typeof listsOf>>
 
-/** Whether an address led to another product once, and leads there for good (CAT-23). */
-async function leadsElsewhere(req: PayloadRequest, id: number | undefined, name: string) {
-  const { docs } = await req.payload.find({
-    collection: "oldAddresses",
-    depth: 0,
-    limit: 1,
-    pagination: false,
-    req,
-    where: { address: { equals: addressIn("products", name) } },
-  })
-  const to = docs[0]?.leadsTo
-  return to ? to.relationTo !== "products" || numberOf(to.value) !== id : false
-}
-
 async function freeAddress(
   req: PayloadRequest,
   { id, title, sku }: Known,
@@ -58,10 +42,8 @@ async function freeAddress(
 ) {
   const about = { title, sku, craft: craft?.title ?? null, itemType: itemType?.title ?? null }
   const asked = { list: "products", id, field: "slug", what: "address" }
-  for (const value of addressesFor(about)) {
-    const isTaken = (await whyTaken(req, { ...asked, value })) !== null
-    if (!isTaken && !(await leadsElsewhere(req, id, value))) return value
-  }
+  for (const value of addressesFor(about))
+    if ((await whyTaken(req, { ...asked, value })) === null) return value
   return null
 }
 

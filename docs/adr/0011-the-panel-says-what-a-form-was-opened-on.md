@@ -6,7 +6,7 @@ Payload writes the whole of a document back at each save. So a tab that was open
 - **The header is added where the panel's requests leave it**, in one part that stands between Payload's screens and the browser's fetch. The same part turns a lost line and an ended session into plain words. It knows the form's own last save, which a form that saves itself may not have heard of as the next one leaves.
 - **A rule that holds for many lists is a plugin over the config.** It finds what it is about by itself: each list and setting, each amount and count, each page that saves itself as a draft. What a later step brings has the rule without asking for it, and `src/editing-rules.test.ts` fails where a decision is needed.
 - **What is recorded of a price, a count or a Business detail is a row for each change**, with the name of who made it. So it says nothing of a later save that left the value alone, and stays when an account goes.
-- **Each address that a product was published at is a row that leads to the product**, and not to another address. So a third move needs no chain, and a product that takes an old address has it from then on.
+- **Each address that a product was published at is a row that leads to the product**, and not to another address. So a third move needs no chain. No other product is given the address, or the links that shoppers have to the first would open the second. It is free again once the first is deleted for good.
 
 ## Considered options
 
