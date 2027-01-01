@@ -26,6 +26,9 @@ it("a photograph that takes too long to open is given up after 15 seconds, with 
   const start = performance.now()
   const refused = upload({ name: "slow.jpg", type: "image/jpeg", bytes }, { token })
   await expect.poll(openers, { timeout: 10_000 }).not.toBe("")
+  // It gives way to the store's own work.
+  const niceness = spawnSync("ps", ["-o", "ni=", "-p", openers().trim()], { encoding: "utf8" })
+  expect(Number(niceness.stdout)).toBe(5)
   const asked = performance.now()
   expect((await call(GET, "products")).status).toBe(200)
   expect(performance.now() - asked).toBeLessThan(2_000)

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process"
+import { setPriority } from "node:os"
 import path from "node:path"
 import { buffer } from "node:stream/consumers"
 import { fileURLToPath } from "node:url"
@@ -51,6 +52,8 @@ async function askRewriter(kind: string, bytes: Buffer, seconds: number): Promis
     timeout: seconds * 1000,
     killSignal: "SIGKILL",
   })
+  // On a busy machine the store's own pages go first.
+  if (rewriter.pid) setPriority(rewriter.pid, 5)
   const ended = new Promise<number | NodeJS.Signals>((resolve, reject) => {
     rewriter.once("error", reject)
     rewriter.once("close", (code, signal) => resolve(signal ?? code ?? 0))
