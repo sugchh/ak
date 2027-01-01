@@ -93,6 +93,17 @@ describe("a SKU that is in use", () => {
     })
   })
 
+  it("is free again once its product is deleted for good, with the options that it had", async () => {
+    const size = await save(POST, "variantTypes", { name: "size", label: "Size" })
+    const value = { label: "Small", value: "small", variantType: size.id }
+    const small = (await save(POST, "variantOptions", value)).id
+    const more = { enableVariants: true, variantTypes: [size.id], sku: null }
+    const { id } = await product("Tray in sizes", more)
+    await save(POST, "variants", { ...optionOf(id, [small], { sku: "STALL-TRY-541" }) })
+    await payload.delete({ collection: "products", id, context: { disableRevalidate: true } })
+    await product("Tray after it", { sku: "STALL-TRY-541" })
+  })
+
   it("is in use as it was published, and as a newer draft has it", async () => {
     const { id } = await product("Tray with a newer draft", { sku: "STALL-TRY-520" })
     await save(PATCH, `products/${id}?draft=true`, { sku: "STALL-TRY-521" })

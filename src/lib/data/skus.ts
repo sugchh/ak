@@ -10,7 +10,7 @@ import { waitForNames } from "./one-at-a-time"
 // published and as a newer draft has it, and in the trash too, since what lies there can come back.
 
 /** A SKU, and the product that it is of. `option` is the option's number, or null for the product itself. */
-type InUse = Readonly<{ sku: string; product: number | undefined; option: number | null }>
+type InUse = Readonly<{ sku: string; product: number; option: number | null }>
 
 async function inUse(req: PayloadRequest, sku: WhereField): Promise<InUse[]> {
   const { payload } = req
@@ -31,8 +31,11 @@ async function inUse(req: PayloadRequest, sku: WhereField): Promise<InUse[]> {
       select: { sku: true, product: true },
       ...asked,
     })
-    for (const { id, sku, product } of options.docs)
-      if (sku) found.push({ sku, product: numberOf(product), option: id })
+    for (const { id, sku, product } of options.docs) {
+      // An option outlives a product that is deleted for good, and nobody can sell it or open its form.
+      const of = numberOf(product)
+      if (sku && of !== undefined) found.push({ sku, product: of, option: id })
+    }
   }
   return found
 }
@@ -50,7 +53,7 @@ async function sayWho(req: PayloadRequest, { product, option }: InUse): Promise<
   const asked = { depth: 1, disableErrors: true, draft: true, req, trash: true } as const
   const owner = await req.payload.findByID({
     collection: "products",
-    id: product ?? 0,
+    id: product,
     select: { title: true, deletedAt: true },
     ...asked,
   })
