@@ -134,9 +134,9 @@ describe("a page change that gets no answer", () => {
 
   it("opens the same page at Try again", async () => {
     answer = () => Promise.reject(new TypeError("Failed to fetch"))
-    await outcome(fetch("/shop?category=2&_rsc=abc", change))
+    await outcome(fetch("/shop?type=saree&_rsc=abc", change))
     again()
-    expect(opened).toEqual([`${location.origin}/shop?category=2`])
+    expect(opened).toEqual([`${location.origin}/shop?type=saree`])
   })
 
   it("is one whose answer is cut off halfway, too", async () => {

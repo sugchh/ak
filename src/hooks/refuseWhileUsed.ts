@@ -11,7 +11,6 @@ import { waitToDelete } from "@/lib/data/one-at-a-time"
 const NAMES = {
   craft: "craft",
   itemType: "item type",
-  category: "category",
   materials: "material",
   makingMethod: "making method",
 } as const

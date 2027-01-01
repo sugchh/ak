@@ -70,7 +70,7 @@ describe("CAT-30: what products use can't be deleted", () => {
       field.type === "relationship" || field.type === "upload" ? [field.relationTo].flat() : []
     )
     const used = [...new Set<string>(named)].filter((slug) => !(slug in KEPT_OTHERWISE)).sort()
-    expect(used).toEqual(["categories", "crafts", "itemTypes", "makingMethods", "materials"])
+    expect(used).toEqual(["crafts", "itemTypes", "makingMethods", "materials"])
     for (const { slug, hooks } of collections.filter(({ slug }) => used.includes(slug)))
       expect(hooks.beforeDelete, slug).toHaveLength(1)
   })
@@ -114,7 +114,6 @@ describe("CAT-61: how each list saves, and the versions that can be brought back
   const savesOnPress = ["products", "variants"]
   /** Those with an address of their own and no drafts. */
   const LIVE = {
-    categories: "a name and an address, live as they are saved",
     itemTypes: "live as it is saved, so that its products can be sold at once (CAT-31)",
   }
   const versionsOf = (slug: string) => collections.find((kept) => kept.slug === slug)!.versions
@@ -221,7 +220,7 @@ describe("CAT-62: a field that shoppers see says where it shows, and how long it
     [/^crafts\.spellings$|^itemTypes\.everydayNames$/, "what search reads, and no page shows"],
     [/^crafts\.skuWord$|^itemTypes\.skuCode$/, "a part of each SKU"],
     [
-      /^products\.(hsCode|parcel\..+|variantTypes|variants|craft|itemType|category)$/,
+      /^products\.(hsCode|parcel\..+|variantTypes|variants|craft|itemType)$/,
       "for the courier and the invoice, or named in its own list",
     ],
     [/^products\.photographs\.variantOption$/, "which option the photograph is of"],

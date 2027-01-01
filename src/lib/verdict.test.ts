@@ -55,7 +55,6 @@ describe("what a shopper has to see", () => {
     ["parcel.height", { parcel: { ...whole.parcel!, height: null } }],
     ["craft", { craft: null }],
     ["itemType", { itemType: null }],
-    ["category", { category: null }],
   ])("hides a product without its %s, and says that it is missing", (path, more) => {
     expect(verdictOf({ ...whole, ...more }).state).toBe("hidden")
     expect(needsOf(more)).toEqual([[path, "missing"]])
@@ -81,7 +80,6 @@ describe("what a shopper has to see", () => {
       "parcel.height",
       "craft",
       "itemType",
-      "category",
     ])
   })
 

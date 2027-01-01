@@ -27,14 +27,13 @@ beforeAll(async () => {
   added = await addCatalogue(payload)
 })
 
-it("the sample diary is for sale, with its craft, its item type, its category and its photographs in order", async () => {
+it("the sample diary is for sale, with its craft, its item type and its photographs in order", async () => {
   const diary = (await readProduct("sky-blue-floral-diary"))!
   expect(diary.id).toBe(added.get("sky-blue-floral-diary"))
   expect(diary).toMatchObject({
     title: "Sky Blue Floral Diary",
     craft: { title: "Kantha" },
     itemType: { title: "Diary" },
-    category: { title: "Home and living", slug: "home-and-living" },
   })
   expect(offerOf(diary)).toEqual({ price: 75000, left: 3, sku: "KANTHA-DIA-001" })
   expect(factsOf(diary)[0]).toEqual({ term: "Material", words: "Textile and paper" })

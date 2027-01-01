@@ -3,7 +3,7 @@ import type { PayloadRequest } from "payload"
 import { waitForNames } from "./one-at-a-time"
 
 /** The lists of which two documents may not share a name in the address, a word or a code. Each has a title. */
-const LISTS = ["categories", "crafts", "itemTypes", "pages", "products"] as const
+const LISTS = ["crafts", "itemTypes", "pages", "products"] as const
 type List = (typeof LISTS)[number]
 const isList = (slug: string | undefined): slug is List => LISTS.some((list) => list === slug)
 

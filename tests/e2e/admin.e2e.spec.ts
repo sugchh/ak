@@ -594,12 +594,13 @@ test.describe("Admin Panel", () => {
     {
       what: "a collection",
       open: async (page: Page) => {
-        await page.goto("/admin/collections/categories")
-        await page.getByRole("link", { name: "Jewellery", exact: true }).click()
+        // The list opens on the newest, and other cases make item types meanwhile.
+        await page.goto("/admin/collections/itemTypes?search=Tray")
+        await page.getByRole("link", { name: "Tray", exact: true }).click()
       },
       field: "title",
       wrong: "",
-      right: "Jewellery",
+      right: "Tray",
       words: /^This field is required/,
     },
   ]) {

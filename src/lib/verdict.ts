@@ -288,7 +288,6 @@ function judge(product: Product): Finding[] {
     judgeSelling(product),
     needs("craft", choiceProblem(product.craft)),
     needs("itemType", choiceProblem(product.itemType)),
-    needs("category", choiceProblem(product.category)),
     needs("slug", addressProblem(product.slug)),
   ].flat()
 }

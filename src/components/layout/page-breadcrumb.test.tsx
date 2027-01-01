@@ -22,13 +22,13 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/utilities/getURL", () => ({ getServerSideURL: () => "https://artisankatha.test" }))
 
-const SHOP = { name: "All pieces", path: "/shop" }
-const TEXTILES = { name: "Textiles", path: "/shop/textiles" }
+const CRAFTS = { name: "Crafts of India", path: "/crafts" }
+const KANTHA = { name: "Kantha", path: "/crafts/kantha" }
 
 describe("a page's trail", () => {
   it("is one landmark named Breadcrumb, holding an ordered list and the phone's link", () => {
     const markup = renderToStaticMarkup(
-      <PageBreadcrumb trail={[HOME_CRUMB, SHOP]} page={TEXTILES} />
+      <PageBreadcrumb trail={[HOME_CRUMB, CRAFTS]} page={KANTHA} />
     )
 
     expect(markup.match(/<nav\b/g)).toHaveLength(1)
@@ -39,7 +39,7 @@ describe("a page's trail", () => {
 
   it("links each parent, follows each with a chevron a screen reader skips, and marks the page shown", () => {
     const markup = renderToStaticMarkup(
-      <PageBreadcrumb trail={[HOME_CRUMB, SHOP]} page={TEXTILES} />
+      <PageBreadcrumb trail={[HOME_CRUMB, CRAFTS]} page={KANTHA} />
     )
     const list = markup.match(/<ol.*<\/ol>/)?.[0] ?? ""
 
@@ -47,39 +47,39 @@ describe("a page's trail", () => {
       [...list.matchAll(/<a[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => m.slice(1))
     ).toEqual([
       ["/", "Home"],
-      ["/shop", "All pieces"],
+      ["/crafts", "Crafts of India"],
     ])
     expect(list.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(2)
-    expect(list).toMatch(/<li[^>]*aria-current="page"[^>]*>Textiles<\/li>/)
+    expect(list).toMatch(/<li[^>]*aria-current="page"[^>]*>Kantha<\/li>/)
     // The page shown is words, never a link.
-    expect(list).not.toContain('href="/shop/textiles"')
+    expect(list).not.toContain('href="/crafts/kantha"')
   })
 
   it("ends at the parent, with no chevron after it, on a page whose h1 names it", () => {
     const list =
-      renderToStaticMarkup(<PageBreadcrumb trail={[HOME_CRUMB, SHOP]} />).match(
+      renderToStaticMarkup(<PageBreadcrumb trail={[HOME_CRUMB, CRAFTS]} />).match(
         /<ol.*<\/ol>/
       )?.[0] ?? ""
 
     expect(list).not.toContain("aria-current")
     expect(list.match(/<svg\b/g)).toHaveLength(1)
-    expect(list).toMatch(/All pieces<\/a><\/li><\/ol>$/)
+    expect(list).toMatch(/Crafts of India<\/a><\/li><\/ol>$/)
   })
 
   it("gives a phone the nearest parent alone, read out as the way back", () => {
     const markup = renderToStaticMarkup(
-      <PageBreadcrumb trail={[HOME_CRUMB, SHOP]} page={TEXTILES} />
+      <PageBreadcrumb trail={[HOME_CRUMB, CRAFTS]} page={KANTHA} />
     )
     const back = markup.match(/<a[^>]*data-slot="breadcrumb-back".*?<\/a>/)?.[0] ?? ""
 
-    expect(back).toMatch(/href="\/shop"/)
-    expect(back).toMatch(/<span class="sr-only">Back to <\/span>All pieces/)
+    expect(back).toMatch(/href="\/crafts"/)
+    expect(back).toMatch(/<span class="sr-only">Back to <\/span>Crafts of India/)
   })
 
   // The trail a shopper reads is the one a search engine reads.
   it("states the same steps as a BreadcrumbList after the landmark, the page shown included", () => {
     const markup = renderToStaticMarkup(
-      <PageBreadcrumb trail={[HOME_CRUMB, SHOP]} page={TEXTILES} />
+      <PageBreadcrumb trail={[HOME_CRUMB, CRAFTS]} page={KANTHA} />
     )
     const data = markup.match(/<\/nav><script type="application\/ld\+json">(.*)<\/script>$/)?.[1]
 
@@ -91,14 +91,14 @@ describe("a page's trail", () => {
         {
           "@type": "ListItem",
           position: 2,
-          name: "All pieces",
-          item: "https://artisankatha.test/shop",
+          name: "Crafts of India",
+          item: "https://artisankatha.test/crafts",
         },
         {
           "@type": "ListItem",
           position: 3,
-          name: "Textiles",
-          item: "https://artisankatha.test/shop/textiles",
+          name: "Kantha",
+          item: "https://artisankatha.test/crafts/kantha",
         },
       ],
     })

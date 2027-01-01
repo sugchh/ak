@@ -28,7 +28,7 @@ export const IS_FOR_SALE: Where = {
 }
 
 /** The lists that a product belongs to, by its field for each. */
-type Belongs = "category" | "craft" | "itemType"
+type Belongs = "craft" | "itemType"
 
 /** What has a product for sale in one of them, by its number: no link, menu or list shows another (FRM-3). */
 export async function forSaleBy(payload: Payload, field: Belongs): Promise<Set<number>> {

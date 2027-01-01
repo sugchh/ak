@@ -26,22 +26,14 @@ const image = await savePhotograph(28, "Test Image")
 // All that a shopper has to see of a product, so that each one here is on sale.
 const lists = { ...(await listsFor(payload)), photographs: [{ image: image.id }] }
 
-const categories = new Map<string, number>()
-for (const title of ["Textiles", "Jewellery"]) {
-  const data = { title, slug: title.toLowerCase() }
-  const { id } = await payload.create({ collection: "categories", data, context })
-  categories.set(title, id)
-}
-const of = (title: string) => categories.get(title)!
-
 const apron = await payload.create({
   collection: "products",
-  data: productCalled("Apron", { ...lists, priceInINR: 300000, category: of("Textiles") }),
+  data: productCalled("Apron", { ...lists, priceInINR: 300000 }),
   context,
 })
 await payload.create({
   collection: "products",
-  data: productCalled("Test Product", { ...lists, category: of("Jewellery") }),
+  data: productCalled("Test Product", lists),
   context,
 })
 // A product as a shopper meets one, from the store's own sample data: the page of a product shows it.
@@ -222,7 +214,6 @@ const withOptions = await payload.create({
   // What is left of it is counted for each option, and not here.
   data: productCalled("Test Product With Variants", {
     ...lists,
-    category: of("Jewellery"),
     inventory: 0,
     enableVariants: true,
     variantTypes: [colour.id],
@@ -238,17 +229,17 @@ for (const option of colours.values()) {
 }
 
 const typed = (label: string, url: string) => ({ link: { type: "custom" as const, label, url } })
-const chosen = (label: string, relationTo: "pages" | "categories", value: number) => ({
+const chosen = (label: string, relationTo: "pages" | "itemTypes", value: number) => ({
   link: { type: "reference" as const, label, reference: { relationTo, value } },
 })
-// The shop's pages come with their steps, so a link to the shop or to a category shows nowhere yet.
+// The shop's pages come with their steps, so a link to the shop or to an item type shows nowhere yet.
 const shopLinks = [
   typed("The shop", "/shop"),
   typed("All pieces", pageOf(1)),
   typed("Textiles", pageOf(2)),
   typed("Home and living", pageOf(3)),
   typed("Jewellery", pageOf(4)),
-  chosen("Jewellery, by its category", "categories", categories.get("Jewellery")!),
+  chosen("Trays, by their item type", "itemTypes", lists.itemType),
   chosen("About the stall", "pages", about.id),
 ]
 await payload.updateGlobal({

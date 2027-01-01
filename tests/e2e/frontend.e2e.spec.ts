@@ -146,7 +146,6 @@ test.describe("Admins", () => {
     await choose(page, "itemType", "Diary")
     // The next free number is offered (product-form.e2e.spec.ts), which another case could take meanwhile.
     await page.locator("input#field-sku").fill(await ownSku(page.request))
-    await choose(page, "category", "Home and living")
     await page.getByRole("button", { name: "Add Photograph" }).click()
     await page.getByRole("button", { name: "Choose from existing" }).click()
     await page.locator("button.default-cell__first-cell").first().click()

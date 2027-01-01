@@ -39,9 +39,8 @@ it("every form of the admin panel says whether it holds something unsaved, and o
 // CAT-16
 it("the verdict is the first thing beside the form, and what the SKU and the address are made of follows it", () => {
   const beside = products.fields.filter(({ admin }) => admin?.position === "sidebar")
-  expect(names(beside).filter(Boolean).slice(0, 7)).toEqual([
-    ...["verdict", "craft", "itemType", "copyFrom", "category", "sku"],
-    "generateSlug",
+  expect(names(beside).filter(Boolean).slice(0, 6)).toEqual([
+    ...["verdict", "craft", "itemType", "copyFrom", "sku", "generateSlug"],
   ])
 })
 

@@ -6,11 +6,11 @@ import { DELETE, GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
 import { forSaleBy } from "@/lib/data/for-sale"
 
-import { listsFor, productCalled } from "../stack/product"
+import { lettersOf, listsFor, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
-// The lists of crafts, item types, categories and products, as the store owner looks after them (step 2, CAT-29 to
+// The lists of crafts, item types and products, as the store owner looks after them (step 2, CAT-29 to
 // CAT-32), by Payload's own API, which the admin panel calls.
 
 const redraw = vi.hoisted(() => vi.fn<(path: string, type?: string) => void>())
@@ -39,7 +39,6 @@ describe("what products use can't be deleted", () => {
       name: "this item type",
       data: { title: "Diary", plural: "diaries", skuCode: "DIA" },
     },
-    { list: "categories", field: "category", name: "this category", data: { title: "Textiles" } },
     {
       list: "materials",
       field: "materials",
@@ -105,17 +104,21 @@ describe("what products use can't be deleted", () => {
 
   it("is never left without it by a product that is saved at the same moment", async () => {
     for (let round = 0; round < 5; round += 1) {
-      const category = await owner.save("categories", { title: `Round ${round}` })
-      const data = productCalled(`Racer ${round}`, { category: category.id })
+      const itemType = await owner.save("itemTypes", {
+        title: `Round ${round}`,
+        plural: "rounds",
+        skuCode: lettersOf(round),
+      })
+      const data = productCalled(`Racer ${round}`, { itemType: itemType.id })
       const [made, gone] = await Promise.all([
         payload.create({ collection: "products", data }).catch(() => null),
-        payload.delete({ collection: "categories", id: category.id }).catch(() => null),
+        payload.delete({ collection: "itemTypes", id: itemType.id }).catch(() => null),
       ])
       // One of the two is refused.
       expect([made !== null, gone !== null].filter(Boolean)).toHaveLength(1)
       if (made)
-        expect((await call(GET, `products/${made.id}?depth=0`, owner)).body.category).toBe(
-          category.id
+        expect((await call(GET, `products/${made.id}?depth=0`, owner)).body.itemType).toBe(
+          itemType.id
         )
     }
   })

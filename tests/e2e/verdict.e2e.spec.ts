@@ -55,7 +55,6 @@ test("a product says what it still needs, and a press on each opens its field, w
     ["Height in cm", "parcel__height"],
     ["Craft", "craft"],
     ["Item type", "itemType"],
-    ["Category", "category"],
     ["Sizes", "sizes"],
   ] as const
   // From a field in one tab to one in the other, each way, and not in the order of the form.

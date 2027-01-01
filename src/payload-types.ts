@@ -77,7 +77,6 @@ export interface Config {
     media: Media;
     crafts: Craft;
     itemTypes: ItemType;
-    categories: Category;
     materials: Material;
     makingMethods: MakingMethod;
     oldAddresses: OldAddress;
@@ -114,7 +113,6 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     crafts: CraftsSelect<false> | CraftsSelect<true>;
     itemTypes: ItemTypesSelect<false> | ItemTypesSelect<true>;
-    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     materials: MaterialsSelect<false> | MaterialsSelect<true>;
     makingMethods: MakingMethodsSelect<false> | MakingMethodsSelect<true>;
     oldAddresses: OldAddressesSelect<false> | OldAddressesSelect<true>;
@@ -282,7 +280,6 @@ export interface Product {
   title: string;
   craft?: (number | null) | Craft;
   itemType?: (number | null) | ItemType;
-  category?: (number | null) | Category;
   /**
    * Shown on the product's page, under Seller details. Its craft and its item type make it. Up to 18 letters.
    */
@@ -652,24 +649,6 @@ export interface ItemType {
    * Shown in Shop by type. Without one, its newest product's photograph shows there.
    */
   photograph?: (number | null) | Media;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  /**
-   * Shown in the menu and the filters, and as the heading of the category's page. Up to 40 letters.
-   */
-  title: string;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1294,10 +1273,6 @@ export interface PayloadLockedDocument {
         value: number | ItemType;
       } | null)
     | ({
-        relationTo: 'categories';
-        value: number | Category;
-      } | null)
-    | ({
         relationTo: 'materials';
         value: number | Material;
       } | null)
@@ -1646,17 +1621,6 @@ export interface ItemTypesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "materials_select".
  */
 export interface MaterialsSelect<T extends boolean = true> {
@@ -1766,7 +1730,6 @@ export interface ProductsSelect<T extends boolean = true> {
   title?: T;
   craft?: T;
   itemType?: T;
-  category?: T;
   sku?: T;
   generateSlug?: T;
   slug?: T;
@@ -2018,10 +1981,6 @@ export interface Header {
                 value: number | Page;
               } | null)
             | ({
-                relationTo: 'categories';
-                value: number | Category;
-              } | null)
-            | ({
                 relationTo: 'crafts';
                 value: number | Craft;
               } | null)
@@ -2052,10 +2011,6 @@ export interface Header {
                 value: number | Page;
               } | null)
             | ({
-                relationTo: 'categories';
-                value: number | Category;
-              } | null)
-            | ({
                 relationTo: 'crafts';
                 value: number | Craft;
               } | null)
@@ -2084,10 +2039,6 @@ export interface Header {
             | ({
                 relationTo: 'pages';
                 value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'categories';
-                value: number | Category;
               } | null)
             | ({
                 relationTo: 'crafts';
@@ -2136,10 +2087,6 @@ export interface Footer {
                       value: number | Page;
                     } | null)
                   | ({
-                      relationTo: 'categories';
-                      value: number | Category;
-                    } | null)
-                  | ({
                       relationTo: 'crafts';
                       value: number | Craft;
                     } | null)
@@ -2171,10 +2118,6 @@ export interface Footer {
             | ({
                 relationTo: 'pages';
                 value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'categories';
-                value: number | Category;
               } | null)
             | ({
                 relationTo: 'crafts';

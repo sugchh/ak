@@ -59,7 +59,6 @@ test("a new product goes on sale with one save of one form", async ({ page, brow
   await choose(page, "craft", made.names.craft)
   await choose(page, "itemType", made.names.itemType)
   await expect(sku(page)).toHaveValue(`${made.start}-001`)
-  await choose(page, "category", "Home and living")
 
   await page.getByRole("button", { name: "Add Photograph" }).click()
   await page.getByRole("button", { name: "Create New", exact: true }).click()
@@ -362,7 +361,7 @@ test("the verdict and the store's own fields stand at the top, and no number of 
       for (const field of fields)
         places[field] = (await page.locator(`#field-${field}`).first().boundingBox())!.y
     }
-    await look("craft", "itemType", "category", "sku", "slug")
+    await look("craft", "itemType", "sku", "slug")
     await tab(page, "Facts")
     await expect(page.locator("#field-district")).toBeInViewport({ ratio: 1 })
     await look("district", "state", "materials", "makingMethod")
