@@ -1,0 +1,44 @@
+import { withPayload } from "@payloadcms/next/withPayload"
+import type { NextConfig } from "next"
+import path from "path"
+import { fileURLToPath } from "url"
+
+const __filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(__filename)
+
+const nextConfig: NextConfig = {
+  // Dependabot proposes the updates (DEV-6 and DEV-17), so Next.js writes no reminders of them into AGENTS.md.
+  experimental: { agentUpgrade: false },
+  images: {
+    localPatterns: [
+      {
+        pathname: "/api/media/file/**",
+      },
+    ],
+  },
+  reactStrictMode: true,
+  turbopack: {
+    root: path.resolve(dirname),
+  },
+}
+
+const { headers: headersOfPanel, ...withPanel } = withPayload(nextConfig)
+if (!headersOfPanel) throw new Error("Payload gives its panel no headers any more")
+
+export default {
+  ...withPanel,
+  // Until ticket #18 builds the home, the logo and every other way home lead to About. That ticket takes this away:
+  // Next.js looks here first, so the home would never open.
+  redirects: () => Promise.resolve([{ source: "/", destination: "/about", permanent: false }]),
+  // Payload asks each page's browser for its colour scheme, with a header that makes a new browser ask
+  // for its first page again. The admin panel alone draws itself by it.
+  headers: async () => [
+    ...(await headersOfPanel()).map((rule) =>
+      rule.headers.some(({ key }) => key === "Critical-CH")
+        ? { ...rule, source: "/admin/:path*" }
+        : rule
+    ),
+    // Who is signed in. At Back a browser takes what it kept, and would name a shopper who has signed out since.
+    { source: "/api/users/me", headers: [{ key: "Cache-Control", value: "no-store" }] },
+  ],
+} satisfies NextConfig
