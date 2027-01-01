@@ -162,6 +162,28 @@ test("changing the address of a published product asks first, and the old one le
     expect((await visitor.get(`/products/${old}-${name}`, { maxRedirects: 0 })).status()).toBe(404)
 })
 
+// CAT-52: a craft saves itself as it is typed, and its word is refused then, and not as it is published weeks later.
+test("a word for SKUs that another craft has is refused in a draft too, under its field, until it is another", async ({
+  page,
+}) => {
+  const [name, letters] = [word(), ownCode()]
+  const CRAFT = { place: "Birbhum", summary: "One.", thread: "running_stitch" }
+  const owner = { title: `Owner ${name}`, slug: `owner-${name}`, skuWord: `W${letters}` }
+  await saved(page, "crafts", { ...CRAFT, ...owner, _status: "published" })
+  const { id } = await saved(page, "crafts?draft=true", { title: `Later ${name}` })
+  await openForm(page, `collections/crafts/${id}`)
+  const letter = page.locator("input#field-skuWord")
+  await letter.fill(`w${letters}`)
+  const field = page.locator(".field-type.text").filter({ has: letter })
+  const says = field.getByText(`“Owner ${name}” has this word already. Type another.`)
+  await expect(says).toBeVisible()
+  await letter.fill(`x${letters}`)
+  await expect(says).toHaveCount(0)
+  const kept = async () =>
+    (await (await page.request.get(`/api/crafts/${id}?draft=true`)).json()).skuWord
+  await expect.poll(kept).toBe(`X${letters}`)
+})
+
 // CAT-29
 test("the list of products opens on the newest, finds one by its title or SKU, and changes its count", async ({
   page,

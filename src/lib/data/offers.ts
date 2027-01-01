@@ -6,7 +6,7 @@ import { numberOf } from "@/utilities/number-of"
 
 import { addressIn } from "./old-addresses"
 import { nextFreeSku } from "./skus"
-import { takenBy } from "./taken"
+import { whyTaken } from "./taken"
 
 /** What is known of a product as its form stands, saved or not. */
 export type Known = Readonly<{
@@ -57,8 +57,9 @@ async function freeAddress(
   { craft, itemType }: Lists
 ) {
   const about = { title, sku, craft: craft?.title ?? null, itemType: itemType?.title ?? null }
+  const asked = { list: "products", id, field: "slug", what: "address" }
   for (const value of addressesFor(about)) {
-    const isTaken = (await takenBy(req, { list: "products", id, field: "slug", value })) !== null
+    const isTaken = (await whyTaken(req, { ...asked, value })) !== null
     if (!isTaken && !(await leadsElsewhere(req, id, value))) return value
   }
   return null

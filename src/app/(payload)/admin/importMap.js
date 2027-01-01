@@ -25,6 +25,7 @@ import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloa
 import { UsesCell as UsesCell_a30bcc74519e166d4c5bb29d17bf44d3 } from '@/components/admin/photograph-uses'
 import { UsesField as UsesField_a30bcc74519e166d4c5bb29d17bf44d3 } from '@/components/admin/photograph-uses'
 import { UnusedPhotographs as UnusedPhotographs_a30bcc74519e166d4c5bb29d17bf44d3 } from '@/components/admin/photograph-uses'
+import { WhyNot as WhyNot_f3477aad52ccdb7c31b9a089d74985e6 } from '@/components/admin/why-not'
 import { VerdictPanel as VerdictPanel_8649481239424c4d3f654ce3266ecf3a } from '@/components/admin/verdict-panel'
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { LastChangeLine as LastChangeLine_09a4f611c32e123bf76d9ee5e0b98e29 } from '@/components/admin/last-change'
@@ -77,6 +78,7 @@ export const importMap = {
   "@/components/admin/photograph-uses#UsesCell": UsesCell_a30bcc74519e166d4c5bb29d17bf44d3,
   "@/components/admin/photograph-uses#UsesField": UsesField_a30bcc74519e166d4c5bb29d17bf44d3,
   "@/components/admin/photograph-uses#UnusedPhotographs": UnusedPhotographs_a30bcc74519e166d4c5bb29d17bf44d3,
+  "@/components/admin/why-not#WhyNot": WhyNot_f3477aad52ccdb7c31b9a089d74985e6,
   "@/components/admin/verdict-panel#VerdictPanel": VerdictPanel_8649481239424c4d3f654ce3266ecf3a,
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
   "@/components/admin/last-change#LastChangeLine": LastChangeLine_09a4f611c32e123bf76d9ee5e0b98e29,

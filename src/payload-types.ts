@@ -512,7 +512,7 @@ export interface Craft {
   /**
    * What the SKU of each of its products starts with, such as KANTHA in KANTHA-SAR-001.
    */
-  skuWord: string;
+  skuWord?: string | null;
   /**
    * Shown with the craft's name: where the craft is at home, such as Birbhum, West Bengal. Up to 80 letters.
    */
@@ -643,7 +643,7 @@ export interface ItemType {
   /**
    * Three letters in the middle of each SKU, such as SAR in KANTHA-SAR-001.
    */
-  skuCode: string;
+  skuCode?: string | null;
   /**
    * What shoppers also call it, such as notebook for diary. Search finds it by each.
    */

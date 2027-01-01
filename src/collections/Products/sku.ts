@@ -15,10 +15,11 @@ const SHAPE = "Type it as CRAFT-TYPE-NNN, in capitals, such as KANTHA-SAR-001."
 const savedAs = (list: string | undefined, id: unknown, data: object | undefined): Saved =>
   list === "variants"
     ? {
+        kind: "option",
+        id: numberOf(id),
         product: numberOf(isObject(data) ? data["product"] : undefined),
-        option: numberOf(id),
       }
-    : { product: numberOf(id) }
+    : { kind: "product", id: numberOf(id) }
 
 /** A SKU has its shape (CAT-19), and nothing else in the store has it (CAT-52). */
 const validate: TextFieldSingleValidation = async (value, options) => {
@@ -60,7 +61,7 @@ export const sku: TextField = inDraftsToo(
     index: true,
     validate,
   },
-  async ({ collection, data, originalDoc, req, value }) => {
+  async (_, { collection, data, originalDoc, req, value }) => {
     const saved: Record<string, unknown> = { ...originalDoc, ...data }
     // A product with options has no use for its own, and its form doesn't show it.
     if (saved["enableVariants"] === true) return null

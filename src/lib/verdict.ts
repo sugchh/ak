@@ -77,6 +77,10 @@ function choiceProblem(choice: { title: string } | number | null | undefined): s
     : null
 }
 
+/** A copy of an item type has no code for SKUs until somebody types one, and its products can't have theirs. */
+const codeProblem = (itemType: Product["itemType"]) =>
+  isRead(itemType) && !itemType.skuCode?.trim() ? `${itemType.title} has no SKU code yet` : null
+
 /** What the words of a product may claim, by its facts. */
 function backingOf(product: Product): Backing {
   const { materials, makingMethod } = product
@@ -289,7 +293,7 @@ function judge(product: Product): Finding[] {
     judgeSold(product),
     judgeSelling(product),
     needs("craft", choiceProblem(product.craft)),
-    needs("itemType", choiceProblem(product.itemType)),
+    needs("itemType", choiceProblem(product.itemType) ?? codeProblem(product.itemType)),
     needs("category", choiceProblem(product.category)),
     needs("slug", addressProblem(product.slug)),
   ].flat()

@@ -5,48 +5,52 @@ import { nextSku } from "@/lib/sku"
 import { numberOf } from "@/utilities/number-of"
 
 import { waitForNames } from "./one-at-a-time"
+import { whoHas } from "./who-has"
 
 // Which SKUs are in use, and by what. A product has one, or each of its options has one. A SKU is in use as it was
 // published and as a newer draft has it, and in the trash too, since what lies there can come back.
 
 /** A SKU, and the product that it is of. `option` is the option's number, or null for the product itself. */
-type InUse = Readonly<{ sku: string; product: number; option: number | null }>
+type InUse = Readonly<{
+  sku: string
+  product: number
+  option: number | null
+  isPublished: boolean
+}>
 
-async function inUse(req: PayloadRequest, sku: WhereField): Promise<InUse[]> {
-  const { payload } = req
-  const found: InUse[] = []
+async function inUse(req: PayloadRequest, is: WhereField): Promise<InUse[]> {
   // One after the other, since they share the connection of the save that asks.
-  for (const draft of [false, true]) {
-    const asked = { depth: 0, draft, pagination: false, req, trash: true, where: { sku } } as const
-    const products = await payload.find({
-      collection: "products",
-      select: { sku: true, enableVariants: true },
-      ...asked,
-    })
+  const products = await whoHas(req, "products", "sku", is)
+  const options = await whoHas(req, "variants", "sku", is)
+  return [
     // Once a product has options, what it holds of its own means nothing, and no form shows it.
-    for (const { id, sku, enableVariants } of products.docs)
-      if (sku && !enableVariants) found.push({ sku, product: id, option: null })
-    const options = await payload.find({
-      collection: "variants",
-      select: { sku: true, product: true },
-      ...asked,
-    })
-    for (const { id, sku, product } of options.docs) {
-      // An option outlives a product that is deleted for good, and nobody can sell it or open its form.
-      const of = numberOf(product)
-      if (sku && of !== undefined) found.push({ sku, product: of, option: id })
-    }
-  }
-  return found
+    ...products.flatMap(({ id, doc: { sku, enableVariants }, isPublished }) =>
+      sku && !enableVariants ? [{ sku, product: id, option: null, isPublished }] : []
+    ),
+    // An option outlives a product that is deleted for good, and nobody can sell it or open its form.
+    ...options.flatMap(({ id, doc, isPublished }) => {
+      const product = numberOf(doc.product)
+      return doc.sku && product !== undefined
+        ? [{ sku: doc.sku, product, option: id, isPublished }]
+        : []
+    }),
+  ]
 }
 
 /** What is saved: a product, or an option of one. A number that isn't there yet is undefined. */
-export type Saved = Readonly<{ product: number | undefined; option?: number | undefined }>
+export type Saved =
+  | Readonly<{ kind: "product"; id: number | undefined }>
+  | Readonly<{ kind: "option"; id: number | undefined; product: number | undefined }>
 
-/** A product and its options never get in each other's way: once it has options, it has no SKU of its own. */
 const isItself = (saved: Saved, by: InUse) =>
-  by.product === saved.product &&
-  (!("option" in saved) || by.option === null || by.option === saved.option)
+  saved.kind === "product"
+    ? by.option === null && by.product === saved.id
+    : by.option !== null && by.option === saved.id
+/** A product and its options never get in each other's way: once it has options, it has no SKU of its own. */
+const isOfOne = (saved: Saved, by: InUse) =>
+  saved.kind === "product"
+    ? by.product === saved.id
+    : isItself(saved, by) || (by.option === null && by.product === saved.product)
 
 /** What has it, as the form says it: “Indigo saree” has this SKU already, for its option Red. */
 async function sayWho(req: PayloadRequest, { product, option }: InUse): Promise<string> {
@@ -72,12 +76,15 @@ async function sayWho(req: PayloadRequest, { product, option }: InUse): Promise<
   return `“${owner?.title ?? product}”${where} has this SKU already${named}. Type another.`
 }
 
-/** Why a product or an option can't have this SKU, or null while nothing else has it (CAT-52). */
+/**
+ * Why a product or an option can't have this SKU, or null while nothing else has it (CAT-52). Whichever is published
+ * with it keeps it, whatever a draft asks for.
+ */
 export async function skuTaken(req: PayloadRequest, sku: string, saved: Saved) {
   await waitForNames(req)
-  const other = (await inUse(req, { equals: sku })).find(
-    (by) => by.sku === sku && !isItself(saved, by)
-  )
+  const all = await inUse(req, { equals: sku })
+  if (all.some((by) => by.isPublished && isItself(saved, by))) return null
+  const other = all.find((by) => !isOfOne(saved, by))
   return other ? sayWho(req, other) : null
 }
 

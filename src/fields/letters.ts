@@ -1,7 +1,7 @@
-import type { TextField, TextFieldSingleValidation } from "payload"
+import type { FieldHook, TextField, TextFieldSingleValidation } from "payload"
 import { text } from "payload/shared"
 
-import { onlyOne } from "./only-one"
+import { inDraftsToo, onlyOne, takenInDraft } from "./only-one"
 
 type Letters = Readonly<{
   name: string
@@ -18,24 +18,39 @@ type Letters = Readonly<{
 const inCapitals = (value: unknown): unknown =>
   typeof value === "string" ? value.trim().toUpperCase() : value
 
+/** Marks a request that makes a copy, whose own letters somebody has to type yet. */
+const COPIES = "copiesLetters"
+const none: FieldHook = ({ context }) => {
+  context[COPIES] = true
+  return null
+}
+
 /**
  * Capital letters that a SKU is made of: the word of a craft, or the code of an item type (CAT-2, CAT-19). No two of a
- * list share them (CAT-52).
+ * list share them (CAT-52). So a copy has none, and each save of it asks for its own: that is why the field isn't
+ * `required`, which Postgres would hold the copy itself to.
  */
 export const capitals = ({ name, what, label, description, shape, says }: Letters): TextField => {
   const isShaped: TextFieldSingleValidation = (value, options) => {
     const filled = text(value, options)
-    return filled === true && value ? shape.test(value) || says : filled
+    if (filled !== true) return filled
+    return value ? shape.test(value) || says : options.req.context[COPIES] === true || says
   }
-  return {
-    name,
-    type: "text",
-    label,
-    admin: { description },
-    hooks: {
-      beforeValidate: [({ value }: { value?: unknown }): unknown => inCapitals(value)],
+  return inDraftsToo(
+    {
+      name,
+      type: "text",
+      label,
+      admin: {
+        components: { afterInput: ["@/components/admin/why-not#WhyNot"] },
+        description,
+      },
+      hooks: {
+        beforeDuplicate: [none],
+        beforeValidate: [({ value }: { value?: unknown }): unknown => inCapitals(value)],
+      },
+      validate: onlyOne(what, isShaped),
     },
-    required: true,
-    validate: onlyOne(what, isShaped),
-  }
+    takenInDraft(what)
+  )
 }

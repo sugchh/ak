@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  FieldError,
   useConfig,
   useDocumentInfo,
   useField,
@@ -15,6 +14,8 @@ import type { Offer } from "@/lib/data/offers"
 import { addressProblem } from "@/lib/product-address"
 import { skuProblem } from "@/lib/sku"
 import { isObject } from "@/utilities/deepMerge"
+
+import { useWhyNot, WhyNot } from "./why-not"
 
 import "./product-form.css"
 
@@ -75,11 +76,8 @@ function useValue(path: string) {
 
 /** Puts each new offer into the field as it comes, while the field is empty or holds the offer before it. */
 function useFilled(path: string, offer: string | null, isFilled: boolean) {
-  const { errorMessage, setValue, showError, valid, value } = useField<string | null | undefined>({
-    path,
-  })
-  // Payload shows no reason for a refused draft beside its field, though it has it there.
-  const whyNot = !showError && valid === false ? errorMessage : undefined
+  const { setValue, showError, value } = useField<string | null | undefined>({ path })
+  const whyNot = useWhyNot(path)
   const isRefused = showError || whyNot !== undefined
   const last = useRef<string | null>(null)
   const fill = useEffectEvent(() => {
@@ -94,24 +92,22 @@ function useFilled(path: string, offer: string | null, isFilled: boolean) {
     last.current = offer
     setValue(offer)
   }
-  return { take, whyNot, isRefused, value: value ?? "" }
+  return { take, isRefused, value: value ?? "" }
 }
 
 /** What stands under the field: why a draft was refused, and what the store offers in the place of what is there. */
 function Under({
   path,
-  whyNot,
   offer,
   onTake,
 }: Readonly<{
   path: string
-  whyNot: string | undefined
   offer: string | null
   onTake: () => void
 }>) {
   return (
     <>
-      {whyNot !== undefined && <FieldError path={path} message={whyNot} showError />}
+      <WhyNot path={path} />
       <div role="status">
         {offer && (
           <button type="button" className="offer" onClick={onTake}>
@@ -133,9 +129,9 @@ export function SkuOffer({ path }: Readonly<{ path: string }>) {
       : { craft: craft.value, itemType: itemType.value }
   const { start, sku } = useOffer(known)
   const isChosenNow = id === undefined || craft.isChanged || itemType.isChanged
-  const { take, whyNot, isRefused, value } = useFilled(path, sku, isChosenNow)
+  const { take, isRefused, value } = useFilled(path, sku, isChosenNow)
   const isWanted = sku !== value && (isRefused || skuProblem(value, start) !== null)
-  return <Under path={path} whyNot={whyNot} offer={isWanted ? sku : null} onTake={take} />
+  return <Under path={path} offer={isWanted ? sku : null} onTake={take} />
 }
 
 /** Under a product's address: one that is made from its title, and that is free. */
@@ -151,8 +147,8 @@ export function AddressOffer({ path }: Readonly<{ path: string }>) {
     sku: sku.value,
   })
   // Once shoppers have had it, it changes at the store owner's word alone (CAT-23).
-  const { take, whyNot, isRefused, value } = useFilled(path, address, !hasPublishedDoc)
+  const { take, isRefused, value } = useFilled(path, address, !hasPublishedDoc)
   const isWanted =
     address !== value && (!hasPublishedDoc || isRefused || addressProblem(value) !== null)
-  return <Under path={path} whyNot={whyNot} offer={isWanted ? address : null} onTake={take} />
+  return <Under path={path} offer={isWanted ? address : null} onTake={take} />
 }
