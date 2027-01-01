@@ -450,6 +450,36 @@ test.describe("a form that somebody else comes back to", () => {
   })
 })
 
+// What it shows would stand there for whoever uses the browser next.
+test.describe("a form that shows a customer's details is not kept", () => {
+  async function typeInAccount(page: Page, shopper: Owner) {
+    const found = `/api/users?where[email][equals]=${shopper.email}&depth=0`
+    const { docs } = await (await page.request.get(found)).json()
+    await openForm(page, `collections/users/${docs[0].id}`)
+    await expect(page.locator("input#field-email")).toHaveValue(shopper.email)
+    await page.locator("input#field-name").fill("Typed and not saved")
+    await isReadAgain(page)
+  }
+  const isGone = async (page: Page, shopper: Owner) => {
+    await expect(page).toHaveURL(/\/admin\/(login|logout-inactivity)/)
+    await expect(page.locator("input#field-name")).toHaveCount(0)
+    await expect(page.locator("body")).not.toContainText(shopper.email)
+  }
+
+  test("after a sign-out in another tab", async ({ page, shopper }) => {
+    await typeInAccount(page, shopper)
+    await signOutElsewhere(page)
+    await isGone(page, shopper)
+  })
+
+  test("after its time ran out", async ({ page, shopper }) => {
+    await page.clock.install()
+    await typeInAccount(page, shopper)
+    await page.clock.fastForward(15 * 24 * 60 * 60 * 1000)
+    await isGone(page, shopper)
+  })
+})
+
 // A form that says nothing of itself: Payload's own for several documents at once.
 test("what was typed for several products at once isn't lost by a press of Esc", async ({
   page,

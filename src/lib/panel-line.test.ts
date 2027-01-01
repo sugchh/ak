@@ -346,4 +346,24 @@ describe("a page of the panel", () => {
     keepTyped(() => false)
     expect(await isPending(open("/admin/login"))).toBe(false)
   })
+
+  // What it shows of a customer stands there for whoever uses the browser next.
+  it.each(["/admin/account", "/admin/collections/orders", "/admin/collections/users/7"])(
+    "takes the place of a form that shows a customer's details, as of %s",
+    async (address) => {
+      history.replaceState(null, "", address)
+      const refused = () => json({}, 403)
+      answerWith({
+        "/admin/login": () => new Response(""),
+        "/api/users/me": () => json({}),
+        "/api/users/refresh-token": refused,
+      })
+      noteTyped("a drawer")
+      expect(await isPending(open("/admin/login"))).toBe(false)
+      // Payload leaves the form by itself once it learns that the session has ended.
+      const renewed = await panel.fetch("/api/users/refresh-token?refresh", { method: "post" })
+      expect(renewed.status).toBe(403)
+      keepTyped(() => false)
+    }
+  )
 })

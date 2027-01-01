@@ -3,6 +3,7 @@ import configPromise from "@payload-config"
 import type { SanitizedCollectionConfig, SanitizedGlobalConfig } from "payload"
 import { describe, expect, it } from "vitest"
 
+import { showsCustomer } from "@/lib/panel-line"
 import { recordedFieldsOf } from "@/plugins/recordChanges"
 
 import { fieldsIn } from "../tests/stack/fields"
@@ -32,6 +33,28 @@ describe("CAT-22 and CAT-50: a save from an old tab is refused", () => {
   it("by what the admin panel says with each save of a form", async () => {
     const { admin } = await configPromise
     expect(admin.components.providers).toContain("@/components/admin/panel-guard#PanelGuard")
+  })
+})
+
+describe("CAT-21: a form that is kept as somebody is signed out", () => {
+  /** They name an account, and show nothing of a customer's. */
+  const KEPT: Record<string, string> = {}
+
+  it("is none that shows a customer's details", () => {
+    const show = collections
+      .filter(ours)
+      .filter(
+        ({ slug, ...kept }) =>
+          slug === "users" ||
+          fieldsOf({ slug, ...kept }).some(
+            ({ field }) => "relationTo" in field && [field.relationTo].flat().includes("users")
+          )
+      )
+    const named = slugs(show).filter((slug) => !(slug in KEPT))
+    expect(named).toEqual(["addresses", "carts", "orders", "transactions", "users"])
+    for (const { slug } of collections.filter(ours))
+      expect(showsCustomer(`/admin/collections/${slug}/7`), slug).toBe(named.includes(slug))
+    expect(showsCustomer("/admin/account")).toBe(true)
   })
 })
 

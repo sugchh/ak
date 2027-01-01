@@ -32,6 +32,15 @@ const isPutOut = ({ pathname, searchParams }: URL) =>
   pathname === "/admin/logout-inactivity" ||
   (pathname === "/admin/login" && !searchParams.has("redirect"))
 
+/**
+ * Whether a page of the panel shows a customer's details: an account, an order, a cart, an address or a payment. What is
+ * typed there isn't kept once the session has ended, since the page would stay for whoever uses the browser next.
+ */
+export const showsCustomer = (pathname: string) =>
+  /^\/admin\/(account|collections\/(users|orders|carts|addresses|transactions))(\/|$)/.test(
+    pathname
+  )
+
 /** What the panel remembers of a form, such as its closed rows. A save waits for it, and nobody presses for it. */
 const REMEMBERED = /^\/api\/payload-preferences\//
 
@@ -168,7 +177,10 @@ export function guardPanel(
       session = await response.clone().json()
       return response
     }
-    if (response && !isStoreAway(response.status) && (await isSignedOut())) say(THEN_SAVE)
+    if (response && !isStoreAway(response.status) && (await isSignedOut())) {
+      if (showsCustomer(location.pathname)) return response
+      say(THEN_SAVE)
+    }
     return isObject(session)
       ? Response.json(session)
       : (response ?? Promise.reject(new Error(NOT_REACHED)))
@@ -176,7 +188,7 @@ export function guardPanel(
 
   /** Opens a page of the panel, such as the next rows of a list. */
   async function open({ url }: Asked, send: () => Promise<Response>) {
-    if (isPutOut(url) && isPageUnsaved()) {
+    if (isPutOut(url) && isPageUnsaved() && !showsCustomer(location.pathname)) {
       // The form would be gone, with what was typed in it (CAT-21).
       hasEnded = true
       say(THEN_SAVE_HERE)
