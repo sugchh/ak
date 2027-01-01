@@ -176,6 +176,16 @@ describe("CAT-60: no field breaks the look", () => {
   })
 })
 
+describe("CAT-29: a bulk edit", () => {
+  it("offers no field that only draws something in a form", () => {
+    const offered = collections
+      .filter(ours)
+      .flatMap(fieldsOf)
+      .filter(({ field }) => field.type === "ui" && !field.admin.disableBulkEdit)
+    expect(offered.map(({ path }) => path)).toEqual([])
+  })
+})
+
 describe("CAT-62: a field that shoppers see says where it shows, and how long it may be", () => {
   /** What no shopper reads there, or what another ticket writes. */
   const UNSEEN: Record<string, string> = {
