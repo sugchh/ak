@@ -183,6 +183,26 @@ describe("CAT-29: a bulk edit", () => {
       .filter(({ field }) => field.type === "ui" && !field.admin.disableBulkEdit)
     expect(offered.map(({ path }) => path)).toEqual([])
   })
+
+  it("offers nothing that only one document of a list may have", () => {
+    const ONE_ALONE = ["sku", "slug", "skuWord", "skuCode"]
+    const fields = collections
+      .filter(ours)
+      .flatMap(fieldsOf)
+      .filter(({ field }) => "name" in field && ONE_ALONE.includes(field.name))
+    expect(fields.map(({ path }) => path).sort()).toEqual([
+      "crafts.skuWord",
+      "crafts.slug",
+      "itemTypes.skuCode",
+      "itemTypes.slug",
+      "pages.slug",
+      "products.sku",
+      "products.slug",
+      "variants.sku",
+    ])
+    const offered = fields.filter(({ field }) => !field.admin?.disableBulkEdit)
+    expect(offered.map(({ path }) => path)).toEqual([])
+  })
 })
 
 describe("CAT-62: a field that shoppers see says where it shows, and how long it may be", () => {

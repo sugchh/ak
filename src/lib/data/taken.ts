@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload"
 
+import { givenAway, isGivenAway } from "./given"
 import { ledTo } from "./old-addresses"
 import { waitForNames } from "./one-at-a-time"
 import { whoHas } from "./who-has"
@@ -33,7 +34,7 @@ export async function whyTaken(req: PayloadRequest, { list, id, field, value, wh
   // A draft may have no title yet, and has the value all the same.
   if (other) return `“${other.doc.title || "Untitled"}” has this ${what} already. Type another.`
   const first = field === "slug" ? await ledTo(req, list, value) : null
-  return first && first.id !== id
-    ? `“${first.title}” had this ${what} before, and its links still lead there. Type another.`
-    : null
+  if (first && first.id !== id)
+    return `“${first.title}” had this ${what} before, and its links still lead there. Type another.`
+  return isGivenAway(req, `${list} ${field} ${value}`, id) ? givenAway(what) : null
 }

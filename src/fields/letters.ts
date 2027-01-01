@@ -44,6 +44,8 @@ export const capitals = ({ name, what, label, description, shape, says }: Letter
       admin: {
         components: { afterInput: ["@/components/admin/why-not#WhyNot"] },
         description,
+        // No two may share them, so several would never get one in one go.
+        disableBulkEdit: true,
       },
       hooks: {
         beforeDuplicate: [none],

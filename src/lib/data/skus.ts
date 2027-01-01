@@ -4,6 +4,7 @@ import { isRead } from "@/lib/product"
 import { nextSku } from "@/lib/sku"
 import { numberOf } from "@/utilities/number-of"
 
+import { givenAway, isGivenAway } from "./given"
 import { waitForNames } from "./one-at-a-time"
 import { whoHas } from "./who-has"
 
@@ -85,7 +86,8 @@ export async function skuTaken(req: PayloadRequest, sku: string, saved: Saved) {
   const all = await inUse(req, { equals: sku })
   if (all.some((by) => by.isPublished && isItself(saved, by))) return null
   const other = all.find((by) => !isOfOne(saved, by))
-  return other ? sayWho(req, other) : null
+  if (other) return sayWho(req, other)
+  return isGivenAway(req, `${saved.kind} sku ${sku}`, saved.id) ? givenAway("SKU") : null
 }
 
 /** The next free SKU of a craft and an item type, by what each of them starts with (CAT-19). */

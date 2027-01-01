@@ -146,6 +146,7 @@ describe("a SKU that is in use", () => {
 // CAT-52
 describe("what two documents of a list may not share", () => {
   const CRAFT = { place: "Bankura", summary: "A craft.", thread: "running_stitch" }
+  const PAGE = { title: "Made of", hero: { type: "none" }, layout: [{ blockType: "content" }] }
   const lists: Record<string, [Body, Body, Record<string, string>]> = {
     "two crafts, a word for SKUs": [
       { title: "Dokra", slug: "dokra", skuWord: "DOKRA", ...CRAFT },
@@ -172,6 +173,70 @@ describe("what two documents of a list may not share", () => {
 
   const published = (title: string, skuWord: string, more: Body = {}) =>
     save("crafts", { title, skuWord, ...CRAFT, ...more, _status: "published" })
+
+  // Payload checks each of them before it writes the first.
+  it.each<[string, string, Body[], Body]>([
+    [
+      "a SKU for two products",
+      "products",
+      [{ title: "Lota one" }, { title: "Lota two" }],
+      { sku: "STALL-TRY-581" },
+    ],
+    [
+      "an address for two products that nobody has published",
+      "products?draft=true",
+      [
+        { title: "Kulo one", _status: "draft" },
+        { title: "Kulo two", _status: "draft" },
+      ],
+      { slug: "kulo" },
+    ],
+    [
+      "an address for two pages",
+      "pages",
+      ["jhuri-one", "jhuri-two"].map((slug) => ({ ...PAGE, slug, _status: "published" })),
+      { slug: "jhuri", _status: "published" },
+    ],
+    [
+      "a title for two pages that take their address from it",
+      "pages",
+      ["madur-one", "madur-two"].map((slug) => ({ ...PAGE, slug, _status: "published" })),
+      { title: "Madur", generateSlug: true, _status: "published" },
+    ],
+    [
+      "a word for two crafts",
+      "crafts",
+      ["SOLAA", "SOLAB"].map((skuWord) => ({
+        ...CRAFT,
+        title: `Shola ${skuWord}`,
+        skuWord,
+        _status: "published",
+      })),
+      { skuWord: "SHOLA", _status: "published" },
+    ],
+    [
+      "a code for two item types",
+      "itemTypes",
+      ["KLA", "KLB"].map((skuCode) => ({
+        title: `Kula ${skuCode}`,
+        slug: `kula-${skuCode}`,
+        plural: "kulas",
+        skuCode,
+      })),
+      { skuCode: "KUL" },
+    ],
+  ])("is given to one alone by one change to many: %s", async (_, route, all, given) => {
+    const list = route.split("?")[0]!
+    const ids = []
+    for (const body of all)
+      ids.push((await save(route, list === "products" ? productCalled("", { ...body }) : body)).id)
+    const among = `${route}${route.includes("?") ? "&" : "?"}where[id][in]=${ids.join(",")}`
+    const { body } = await call(PATCH, among, { body: given, token })
+    expect([body.docs.length, body.errors.length], JSON.stringify(body.errors)).toEqual([1, 1])
+    // The one that got it keeps it at the next change to both.
+    const next = await call(PATCH, among, { body: given, token })
+    expect(next.body.docs.map(({ id }: { id: number }) => id)).toEqual([body.docs[0].id])
+  })
 
   it("a craft's word, which a draft asks for too late", async () => {
     const { id } = await published("Dokra of the stall", "STALLDOKRA")
