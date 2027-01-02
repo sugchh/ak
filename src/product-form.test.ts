@@ -62,6 +62,23 @@ it("a parcel is weighed in grams, and every size is in centimetres", () => {
   expect(numbers(sizes)).toEqual(["In cm"])
 })
 
+// CAT-70 and CAT-71: an option's form has the product's own fields for what may differ in it.
+it("an option's measurements, parcel and what's included are asked for as the product's are", () => {
+  const option = collections.find(({ slug }) => slug === "variants")!
+  const named = (fields: Field[]) =>
+    fieldsIn(fields)
+      .filter(({ path }) => /^(sizes|included|notIncluded|parcel)\b/.test(path))
+      .filter(({ field }) => "name" in field && field.name !== "id")
+      .map(({ path, field }) => [path, label(field)])
+      .sort()
+  expect(named(option.fields)).toEqual(named(products.fields))
+  expect(named(option.fields)).toContainEqual(["parcel.grams", "Weight in grams"])
+  // What grows stands under what doesn't (CAT-16).
+  const order = option.fields.flatMap((field) => ("name" in field ? field.name : []))
+  const own = ["sku", "parcel", "sizes", "included", "notIncluded"]
+  expect(order.filter((name) => own.includes(name))).toEqual(own)
+})
+
 // CAT-72
 it("a measurement is taken on the piece, and the form says which go all the way round", () => {
   const found = fieldsIn(products.fields)

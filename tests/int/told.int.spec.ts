@@ -96,6 +96,25 @@ describe("the message of a save", () => {
     )
   })
 
+  // CAT-71 and CAT-12
+  it("names the option that lacks what its product hasn't either, by the labels of the option's form", async () => {
+    const size = await save(POST, "variantTypes", { name: "size", label: "Size" })
+    const value = { label: "Large", value: "large", variantType: size.doc.id }
+    const large = (await save(POST, "variantOptions", value)).doc.id
+    const product = await create("Tray without a weight", {
+      ...{ enableVariants: true, variantTypes: [size.doc.id] },
+      ...{ parcel: { grams: 0, length: 35, width: 25, height: 5 }, included: [] },
+    })
+    const option = await save(POST, "variants", optionOf(product.doc.id, [large]))
+    expect(option.message).toBe(
+      "Saved, but shoppers can’t see this product: Option Large, “What's included”: missing, and the product has none either; Option Large, “Weight in grams”: missing, and the product has none either"
+    )
+    const own = { parcel: { grams: 620 }, included: [{ quantity: 1, item: "tray" }] }
+    expect((await save(PATCH, `variants/${option.doc.id}`, own)).message).toBe(
+      "Saved. This product is on sale"
+    )
+  })
+
   it("is Payload's own for anything else, and for a save that is refused", async () => {
     expect((await save(POST, "materials", { title: "Clay" })).message).toBe(
       "Material successfully created."

@@ -220,6 +220,13 @@ test("an option's form says under each empty field what holds, as it is emptied 
   await expect(field("parcel__grams")).toContainText("The product’s: 480 g")
   await expect(sizes).not.toContainText("The product’s")
   await expect(asks).toHaveCount(0)
+
+  // A new one says so from the start, in its drawer over the product's form.
+  await openForm(page, `collections/products/${product}`)
+  await tab(page, "Price, stock and parcel")
+  const options = page.locator("#field-variants")
+  await options.getByRole("button", { name: /^(Add|Create) new/i }).click()
+  await expect(page.locator("dialog.doc-drawer")).toContainText("The product’s: 480 g")
 })
 
 // CAT-69
