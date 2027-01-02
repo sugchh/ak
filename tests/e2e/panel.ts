@@ -25,6 +25,29 @@ export async function openForm(page: Page, address: string) {
   await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
 }
 
+/** A document of a list by its name in the address, and where Payload's API has it. */
+export async function addressOf(page: Page, collection: string, slug: string) {
+  const found = await page.request.get(`/api/${collection}?where[slug][equals]=${slug}&depth=1`)
+  const [doc] = (await found.json()).docs
+  return { doc, address: `/api/${collection}/${doc.id}` }
+}
+
+/** Opens the live preview of a page beside its form. The list of pages may hold it on a later page of its own. */
+export async function openPreview(page: Page, slug: string) {
+  const { doc, address } = await addressOf(page, "pages", slug)
+  await page.goto(`/admin/collections/pages/${doc.id}`)
+  const frame = page.locator("iframe#live-preview-iframe")
+  // The form stands in the page before its scripts run, and a press so early does nothing.
+  await expect(async () => {
+    if (!(await frame.isVisible())) await page.getByRole("button", { name: "Live Preview" }).click()
+    await expect(frame).toBeVisible({ timeout: 2_000 })
+  }).toPass()
+  const preview = frame.contentFrame()
+  // A draft over the page may have another title.
+  await expect(preview.getByRole("heading", { level: 1 })).toBeVisible()
+  return { doc, address, preview }
+}
+
 /** Eight letters and digits that no other case has, for a name or an address. */
 export const word = () => randomUUID().slice(0, 8)
 

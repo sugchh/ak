@@ -53,19 +53,19 @@ test("a group that names no project of the config stops the run", () => {
 })
 
 // It holds what the others read, and has to know what is under way.
-test("the project `kept` has the store to itself, once every other one of its run has ended", async () => {
+test("the project `alone` has the store to itself, once every other one of its run has ended", async () => {
   const { projects } = (await import("../../playwright.config.ts")).default
   const waits = projects.map(({ name, dependencies = [] }) => [name, dependencies])
-  const others = projects.map(({ name }) => name).filter((name) => name !== "kept")
+  const others = projects.map(({ name }) => name).filter((name) => name !== "alone")
   assert.deepEqual(Object.fromEntries(waits), {
     ...Object.fromEntries(others.map((name) => [name, []])),
-    kept: others,
+    alone: others,
   })
 })
 
 // Playwright would run whole what its project waits for.
 test("a case that is named alone runs alone", () => {
-  const { name } = all.find(({ project }) => project === "kept")
+  const { name } = all.find(({ project }) => project === "alone")
   const words = name.split(" › ").at(-1)
   assert.deepEqual(
     listed("", "-g", words).map((each) => each.name),
