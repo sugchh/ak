@@ -83,7 +83,14 @@ describe("what the options of a product differ in", () => {
     const { id, size, options } = await basketIn("Basket from before", [{}, {}])
     const lid = await kindOf("Lid", "With", "Without")
     const both = [size.id, lid.id]
-    await payload.db.updateOne({ collection: "products", id, data: { variantTypes: both } })
+    // As it was saved while the field took any number of them.
+    const { flattenedFields } = payload.collections.products.config
+    const field = flattenedFields.find(({ name }) => name === "variantTypes") as {
+      validate: () => true
+    }
+    const check = vi.spyOn(field, "validate").mockReturnValue(true)
+    await owner.save(`products/${id}`, { variantTypes: both })
+    check.mockRestore()
     for (const [at, option] of options.entries())
       await owner.save(`variants/${option}`, { options: [size.values[at]!, lid.values[at]!] })
     const product = `products/${id}`

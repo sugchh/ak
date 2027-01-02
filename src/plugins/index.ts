@@ -11,6 +11,7 @@ import { CartsCollection } from "@/collections/Carts"
 import {
   ProductsCollection,
   VariantOptionsCollection,
+  VariantTypesCollection,
   VariantsCollection,
 } from "@/collections/Products"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
@@ -82,6 +83,7 @@ export const plugins: Plugin[] = [
       productsCollectionOverride: ProductsCollection,
       variants: {
         variantOptionsCollectionOverride: VariantOptionsCollection,
+        variantTypesCollectionOverride: VariantTypesCollection,
         variantsCollectionOverride: VariantsCollection,
       },
     },

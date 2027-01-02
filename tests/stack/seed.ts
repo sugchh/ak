@@ -209,6 +209,7 @@ const about = await payload.create({
 const size = await payload.create({
   collection: "variantTypes",
   data: { name: "size", label: "Size" },
+  context,
 })
 const withOptions = await payload.create({
   collection: "products",

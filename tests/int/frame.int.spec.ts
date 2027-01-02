@@ -286,6 +286,7 @@ describe("the settings of the store's frame", () => {
     const size = await payload.create({
       collection: "variantTypes",
       data: { name: "size", label: "Size" },
+      context,
     })
     // The stock that it had before it got its options is still in its own field.
     const cushion = await productOf(cover, {

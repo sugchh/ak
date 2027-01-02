@@ -39,6 +39,7 @@ beforeAll(async () => {
   const size = await payload.create({
     collection: "variantTypes",
     data: { name: "size", label: "Size" },
+    context,
   })
   const large = await payload.create({
     collection: "variantOptions",

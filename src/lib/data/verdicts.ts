@@ -28,6 +28,7 @@ const LISTS = [
   "products",
   "variants",
   "variantOptions",
+  "variantTypes",
   "media",
   "crafts",
   "itemTypes",
@@ -96,6 +97,7 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
   // One after the other: they share the connection of a transaction, which takes one question at a time.
   const options = await read("variants", { product: { in: products.map(({ id }) => id) } })
   const values = await read("variantOptions")
+  const kinds = await read("variantTypes")
   const photographs = await read("media", {
     id: { in: used.filter((image) => typeof image === "number") },
   })
@@ -118,6 +120,7 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
     makingMethod: filled(methods, product.makingMethod) ?? null,
     craft: filled(crafts, product.craft) ?? null,
     itemType: filled(itemTypes, product.itemType) ?? null,
+    variantTypes: (product.variantTypes ?? []).map((kind) => filled(kinds, kind)),
     variants: { docs: optionsOf.get(product.id) ?? [] },
   }))
 }

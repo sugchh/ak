@@ -87,6 +87,7 @@ async function ownWithOptions(more: Parameters<typeof productCalled>[1] = {}) {
   const size = await payload.create({
     collection: "variantTypes",
     data: { name: "size", label: "Size" },
+    context,
   })
   const product = await ownProduct({ enableVariants: true, variantTypes: [size.id], ...more })
   const sell = async (label: string, number: string) => {
@@ -288,7 +289,10 @@ describe("a product with options", () => {
       ["a lost SKU", ({ small }) => change("variants")(small.id, { sku: null })],
       // CAT-71: an option holds these itself, or leaves them to its product.
       ["a weight of 0", ({ small }) => change("variants")(small.id, { parcel: { grams: 0 } })],
-      ["its product's weight, gone", ({ id }) => change("products")(id, { parcel: { length: 9 } })],
+      [
+        "its product's weight, gone",
+        ({ id }) => change("products")(id, { parcel: { grams: null } }),
+      ],
       [
         "a claim in what it includes",
         ({ small }) =>

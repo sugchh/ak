@@ -141,6 +141,7 @@ describe("a product that the store owner took away", () => {
     const kind = await payload.create({
       collection: "variantTypes",
       data: { name: `size-${made}`, label: "Size" },
+      context,
     })
     const choice = await payload.create({
       collection: "variantOptions",

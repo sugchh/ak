@@ -147,7 +147,7 @@ test("a new option has the next SKU of its product's craft and item type, and as
   await expect(drawer).toHaveCount(0)
 })
 
-/** A whole product that is sold in two sizes, the second with `own`. It gives the numbers of the product and the two. */
+/** A whole product that is sold in two sizes, the second with `own`. It gives the number of each. */
 async function inTwoSizes(page: Page, own: object) {
   const size = await saved(page, "variantTypes", { name: `size-${word()}`, label: "Size" })
   const title = `Basket ${word()}`
@@ -164,7 +164,7 @@ async function inTwoSizes(page: Page, own: object) {
     made.push((await saved(page, "variants", option)).id)
   }
   const [small = 0, large = 0] = made
-  return { product, small, large, address: `/products/${title.toLowerCase().replace(" ", "-")}` }
+  return { product, small, large }
 }
 
 // CAT-71
