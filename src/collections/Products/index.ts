@@ -29,7 +29,8 @@ import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { sku } from "./sku"
-import { hasOptions, inHalf, stock, withoutOptions } from "./stock"
+import { withoutOptions } from "./sold-as-options"
+import { hasOptions, inHalf, stock } from "./stock"
 import {
   optionEndpoints,
   productEndpoints,

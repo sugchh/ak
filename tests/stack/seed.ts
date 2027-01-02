@@ -205,16 +205,11 @@ const about = await payload.create({
   context,
 })
 
-// A product that is sold as options, each with stock of its own.
-const colour = await payload.create({
+// A product that is sold as options, each with stock and measurements of its own. Its parcel is the same for both.
+const size = await payload.create({
   collection: "variantTypes",
-  data: { name: "colour", label: "Colour" },
+  data: { name: "size", label: "Size" },
 })
-const colours = new Map<string, number>()
-for (const label of ["Red", "Blue"]) {
-  const data = { label, value: label.toLowerCase(), variantType: colour.id }
-  colours.set(label, (await payload.create({ collection: "variantOptions", data, context })).id)
-}
 const withOptions = await payload.create({
   collection: "products",
   // What is left of it is counted for each option, and not here.
@@ -222,14 +217,20 @@ const withOptions = await payload.create({
     ...lists,
     inventory: 0,
     enableVariants: true,
-    variantTypes: [colour.id],
+    variantTypes: [size.id],
   }),
   context,
 })
-for (const option of colours.values()) {
+for (const [label, centimetres] of [
+  ["Small", 30],
+  ["Large", 45],
+] as const) {
+  const value = { label, value: label.toLowerCase(), variantType: size.id }
+  const { id } = await payload.create({ collection: "variantOptions", data: value, context })
+  const sizes = [{ measure: "length" as const, centimetres }]
   await payload.create({
     collection: "variants",
-    data: optionOf(withOptions.id, [option], { inventory: 50 }),
+    data: optionOf(withOptions.id, [id], { inventory: 50, sizes }),
     context,
   })
 }

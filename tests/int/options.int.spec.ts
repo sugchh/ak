@@ -2,8 +2,9 @@ import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { POST as askGraphQL } from "@/app/(payload)/api/graphql/route"
-import { GET, POST } from "@/app/(payload)/api/[...slug]/route"
+import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
+import { WITHOUT_SIZE } from "@/lib/field-address"
 import { readProduct } from "@/lib/data/products"
 import { factsOf, netQuantity } from "@/lib/product"
 
@@ -38,12 +39,12 @@ async function kindOf(label: string, ...values: string[]) {
   return { id: kind.id, values: ids }
 }
 
-/** A whole product that is sold in two sizes, each option with what a case gives it of its own. */
-async function basketIn(title: string, ...own: object[]) {
+/** A whole product that is sold in sizes, an option for each of `own`, with what that one has of its own. */
+async function basketIn(title: string, own: object[], more: object = {}) {
   const size = await kindOf("Size", ...own.map((_, at) => `Size ${at + 1}`))
   const product = await owner.save(
     "products",
-    productCalled(title, { ...lists, enableVariants: true, variantTypes: [size.id] })
+    productCalled(title, { ...lists, enableVariants: true, variantTypes: [size.id], ...more })
   )
   const options: number[] = []
   for (const [at, more] of own.entries())
@@ -52,6 +53,51 @@ async function basketIn(title: string, ...own: object[]) {
     )
   return { id: product.id, slug: product.slug, size, options }
 }
+
+// CAT-69
+describe("what the options of a product differ in", () => {
+  const WORDS =
+    "The options of a product differ in one thing alone, such as Size. Keep one of these, and take the others away."
+  const kindsOf = async (id: number) => {
+    const { body } = await call(GET, `products/${id}?depth=0`, { token: owner.token })
+    return [body.title, body.variantTypes, body.variants.docs.length]
+  }
+
+  it("is one thing, and a product with two is refused as it is published", async () => {
+    const [size, piece] = [await kindOf("Size"), await kindOf("Blouse piece")]
+    const inTwo = {
+      ...productCalled("Saree by two things", lists),
+      ...{ enableVariants: true, variantTypes: [size.id, piece.id] },
+    }
+    expect(await owner.wrong(POST, "products", inTwo)).toEqual({ variantTypes: WORDS })
+    // A draft is saved with whatever it holds, and its form says what Publish would refuse.
+    const { id } = await owner.save("products?draft=true", { ...inTwo, _status: "draft" })
+    const { body } = await call(GET, `products/${id}/verdict`, { token: owner.token })
+    expect(body.needs).toContainEqual(
+      expect.objectContaining({ label: "What its options differ in", says: WORDS })
+    )
+    await owner.save(`products/${id}`, { _status: "published", variantTypes: [size.id] })
+  })
+
+  it("says so in a product that has two from before, which loses nothing by a save", async () => {
+    const { id, size, options } = await basketIn("Basket from before", [{}, {}])
+    const lid = await kindOf("Lid", "With", "Without")
+    const both = [size.id, lid.id]
+    await payload.db.updateOne({ collection: "products", id, data: { variantTypes: both } })
+    for (const [at, option] of options.entries())
+      await owner.save(`variants/${option}`, { options: [size.values[at]!, lid.values[at]!] })
+    const product = `products/${id}`
+    const renamed = { title: "Basket, renamed", _status: "published" }
+    expect(await owner.wrong(PATCH, product, renamed)).toEqual({ variantTypes: WORDS })
+    expect(await kindsOf(id)).toEqual(["Basket from before", both, 2])
+    expect((await call(GET, product)).status, "what shoppers see").toBe(200)
+
+    // With one of them taken away it is saved, and so is each option, whatever else it was chosen by.
+    await owner.save(product, { ...renamed, variantTypes: [lid.id] })
+    expect(await kindsOf(id)).toEqual(["Basket, renamed", [lid.id], 2])
+    await owner.save(`variants/${options[0]}`, { inventory: 4 })
+  })
+})
 
 // CAT-70
 it("an option holds its own measurements, parcel and what's included", async () => {
@@ -64,7 +110,7 @@ it("an option holds its own measurements, parcel and what's included", async () 
     notIncluded: ["cloth"],
     parcel: { grams: 900, length: 30, width: 30, height: 28 },
   }
-  const { options } = await basketIn("Basket with its own", own)
+  const { options } = await basketIn("Basket with its own", [own])
   const { body } = await call(GET, `variants/${options[0]}?depth=0`, { token: owner.token })
   expect(body).toMatchObject(own)
 })
@@ -75,11 +121,10 @@ it("the page of a product has what holds for the option that it shows, and says 
     { quantity: 1, item: "basket" },
     { quantity: 1, item: "lid" },
   ]
-  const { slug } = await basketIn(
-    "Basket to open",
+  const { slug } = await basketIn("Basket to open", [
     { inventory: 0 },
-    { included: both, notIncluded: ["cloth"] }
-  )
+    { included: both, notIncluded: ["cloth"] },
+  ])
   const product = await readProduct(slug)
   const facts = factsOf(product!).map(({ term, words }) => `${term}: ${words}`)
   expect(facts).toEqual([
@@ -146,7 +191,7 @@ describe("an option's parcel", () => {
 
   it("is read by nobody but the store owner, in any way that Payload can be asked", async () => {
     const parcel = { grams: GRAMS, length: GRAMS, width: GRAMS, height: GRAMS }
-    const { id, options } = await basketIn("Basket in secret", { parcel }, {})
+    const { id, options } = await basketIn("Basket in secret", [{ parcel }, {}])
     const [option] = options as [number]
     const shopper = { email: "shopper@example.test", password: "not-for-production" }
     await payload.create({ collection: "users", data: shopper, context })
@@ -195,4 +240,32 @@ describe("an option's parcel", () => {
         expect(await graph(query, token), `${query}, for ${who}`).toContain('"errors"')
     }
   })
+})
+
+// CAT-8, by what holds for each option.
+it("the list narrows to the products of which something is sold without a size, and to no other", async () => {
+  const sizes = [{ measure: "length", centimetres: 30 }]
+  const zero = [{ measure: "length", centimetres: 0 }]
+  const none: number[] = []
+  const wanted = [
+    owner.save("products", productCalled("Without a size", { sizes: none as never })),
+    basketIn("Left without one", [{ sizes }, {}], { sizes: none }),
+    basketIn("With a size of 0", [{ sizes: zero }, {}]),
+    basketIn("Left with a 0", [{ sizes }, {}], { sizes: zero }),
+    basketIn("Of no option yet", [{ sizes, _status: "draft" }], { sizes: none }),
+  ]
+  const others = [
+    owner.save("products", productCalled("With its size")),
+    basketIn("With a size for each", [{ sizes }, { sizes }], { sizes: none }),
+    basketIn("With a size in place of a 0", [{ sizes }], { sizes: zero }),
+    basketIn("With the product's size", [{}, {}]),
+    basketIn("Sold as itself again", [{ sizes: zero }], { enableVariants: false }),
+  ]
+  const ids = async (made: Promise<{ id: number }>[]) =>
+    (await Promise.all(made)).map(({ id }) => id)
+  const [found, left] = [await ids(wanted), await ids(others)]
+  const ask = `products?depth=0&draft=true&limit=100&${WITHOUT_SIZE}`
+  const { body } = await call(GET, ask, { token: owner.token })
+  const listed: number[] = body.docs.map(({ id }: { id: number }) => id)
+  expect(listed.filter((id) => [...found, ...left].includes(id)).sort()).toEqual(found.sort())
 })

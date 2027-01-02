@@ -74,19 +74,19 @@ describe("the message of a save", () => {
   })
 
   it("is the product's own after an option of it is saved too, and names the option", async () => {
-    const colour = await save(POST, "variantTypes", { name: "colour", label: "Colour" })
-    const value = { label: "Red", value: "red", variantType: colour.doc.id }
-    const red = (await save(POST, "variantOptions", value)).doc.id
-    const product = await create("Tray in colours", {
+    const size = await save(POST, "variantTypes", { name: "size", label: "Size" })
+    const value = { label: "Small", value: "small", variantType: size.doc.id }
+    const small = (await save(POST, "variantOptions", value)).doc.id
+    const product = await create("Tray in sizes", {
       enableVariants: true,
-      variantTypes: [colour.doc.id],
+      variantTypes: [size.doc.id],
     })
     expect(product.message).toBe("Saved, but shoppers can’t see this product: “Options”: missing")
-    const option = await save(POST, "variants", optionOf(product.doc.id, [red]))
+    const option = await save(POST, "variants", optionOf(product.doc.id, [small]))
     expect(option.message).toBe("Saved. This product is on sale")
     const route = `variants/${option.doc.id}`
     expect((await save(PATCH, route, { priceInINR: 0 })).message).toBe(
-      "Saved, but shoppers can’t see this product: Option Red, “Price, ₹”: 0, which counts as missing"
+      "Saved, but shoppers can’t see this product: Option Small, “Price, ₹”: 0, which counts as missing"
     )
     expect((await save(PATCH, `${route}?draft=true`, { priceInINR: 50000 })).message).toBe(
       "Saved as a draft. Shoppers don’t see this option until you publish it"

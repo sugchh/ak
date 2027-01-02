@@ -129,10 +129,10 @@ test("a new option has the next SKU of its product's craft and item type, and as
   page,
 }) => {
   const { craft, itemType, start } = await lists(page)
-  const colour = await saved(page, "variantTypes", { name: `colour-${word()}`, label: "Colour" })
+  const size = await saved(page, "variantTypes", { name: `size-${word()}`, label: "Size" })
   const { id } = await saved(page, "products", {
-    ...{ title: `In colours ${word()}`, craft, itemType },
-    ...{ enableVariants: true, variantTypes: [colour.id] },
+    ...{ title: `In sizes ${word()}`, craft, itemType },
+    ...{ enableVariants: true, variantTypes: [size.id] },
   })
   await openForm(page, `collections/products/${id}`)
   await expect(sku(page)).toHaveCount(0)

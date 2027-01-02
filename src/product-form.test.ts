@@ -74,6 +74,17 @@ it("a measurement is taken on the piece, and the form says which go all the way 
   expect(measure.says).toContain("on the piece itself, and not on the person who wears it")
 })
 
+// CAT-69
+it("the form says what options are for, where a product is sold as options", () => {
+  const { says } = fieldsIn(products.fields).find(({ path }) => path === "enableVariants")!
+  expect(says).toContain("the same piece in another size, or with and without something")
+  expect(says).toContain(
+    "differ in one thing, such as Size or Blouse piece, and never in two at once"
+  )
+  expect(says).toContain("another colour or pattern is a product of its own")
+  expect(says).toContain("its own card, photographs and name, since a search doesn't read options")
+})
+
 // GLOSSARY.md, Option: "variant" is the shop plugin's word, and stays in the code.
 it("the store owner reads of options, and of no variant, in a product's form and in the list of them", () => {
   const ofOptions = all(products.fields).filter(

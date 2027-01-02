@@ -147,19 +147,19 @@ test("a save says whether the product is on sale, and the panel never says what 
 test("an option is named by its value, and mended in the drawer that a press opens", async ({
   page,
 }) => {
-  const name = `colour-${word()}`
-  const { id: colour } = await saved(page, "variantTypes", { name, label: "Colour" })
-  const { id, form } = await product(page, { enableVariants: true, variantTypes: [colour] })
+  const name = `size-${word()}`
+  const { id: size } = await saved(page, "variantTypes", { name, label: "Size" })
+  const { id, form } = await product(page, { enableVariants: true, variantTypes: [size] })
   const options: number[] = []
-  for (const label of ["Crimson", "Indigo"]) {
+  for (const label of ["Small", "Large"]) {
     const { id: value } = await saved(page, "variantOptions", {
       label,
       value: label,
-      variantType: colour,
+      variantType: size,
     })
     const sold = {
       inventory: 2,
-      priceInINR: label === "Crimson" ? 0 : 50000,
+      priceInINR: label === "Small" ? 0 : 50000,
       sku: await ownSku(page.request),
     }
     const data = { product: id, options: [value], ...sold, _status: "published" }
@@ -167,7 +167,7 @@ test("an option is named by its value, and mended in the drawer that a press ope
   }
   await page.goto(form)
   const panel = panelOf(page).first()
-  const reason = panel.getByRole("button", { name: /^Option Crimson, Price, ₹: 0/ })
+  const reason = panel.getByRole("button", { name: /^Option Small, Price, ₹: 0/ })
   await reason.click()
   const drawer = page.getByRole("dialog").filter({ has: page.locator("#field-priceInINR") })
   await expect.poll(() => focused(page)).toBe("field-priceInINR")

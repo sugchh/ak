@@ -48,21 +48,21 @@ describe("a SKU that is in use", () => {
   })
 
   it("is in use by an option too, and by a product in the trash, which can come back", async () => {
-    const colour = await save("variantTypes", { name: "colour", label: "Colour" })
-    const value = { label: "Red", value: "red", variantType: colour.id }
-    const red = (await save("variantOptions", value)).id
-    const { id } = await product("Tray in colours", {
+    const size = await save("variantTypes", { name: "size", label: "Size" })
+    const value = { label: "Small", value: "small", variantType: size.id }
+    const small = (await save("variantOptions", value)).id
+    const { id } = await product("Tray in two sizes", {
       enableVariants: true,
-      variantTypes: [colour.id],
+      variantTypes: [size.id],
       // What a product with options holds of its own means nothing, and no form shows it.
       sku: "STALL-TRY-510",
     })
-    const option = optionOf(id, [red], { sku: "STALL-TRY-511" })
+    const option = optionOf(id, [small], { sku: "STALL-TRY-511" })
     const { id: variant } = await save("variants", { ...option })
     await save(`variants/${variant}`, { sku: "STALL-TRY-511", inventory: 3 })
     const taking = (sku: string) => ({ ...productCalled("Taker", { sku }) })
     expect(await wrong(POST, "products", taking("STALL-TRY-511"))).toEqual({
-      sku: "“Tray in colours” has this SKU already, for its option Red. Type another.",
+      sku: "“Tray in two sizes” has this SKU already, for its option Small. Type another.",
     })
     const plain = await save("products", taking("STALL-TRY-510"))
     // Nor does it stand in the way of the product with options, in whose form nobody could change it.
