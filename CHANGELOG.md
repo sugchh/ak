@@ -61,3 +61,7 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 - A photograph can be saved before it has its alt text, and stays hidden on a product's page until then.
 - A photograph that doesn't load shows its words in its place, and a product's first photograph is downloaded once.
 - Photographs can be kept in the development bucket at Cloudflare, by four settings. The store stops at a bucket whose name doesn't say that it is for development.
+
+### Fixed
+
+- A page shows your newest words, photographs and links from the first visit after a save, also when somebody opened it at the very moment of the save. Before, such a page could stay old for up to an hour. Whoever comes while the page is still being drawn for that visitor may read the old words once.
