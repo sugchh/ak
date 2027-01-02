@@ -26,7 +26,7 @@ These come from the old store's open GitHub issues, named at the end of each rul
 
 These come from the review of the old store's interface on 31 December 2026, and from the design drawn from it. Interface gap 105 names one of its 255 gaps.
 
-- **HOM-11** The opening section says in one line how many products came, from where, and what the craft is: "7 pieces from Birbhum, West Bengal. Kantha is embroidery in simple running stitches." It has one button, "See all Kantha pieces" or "See all thread and bead jewellery", from the craft's own words for its pieces (CAT-2), and each of its four photographs opens its product. Interface gaps 121, 125.
+- **HOM-11** The opening section says in one line where the new products came from, and what the craft is: "From Birbhum, West Bengal. Kantha is embroidery in simple running stitches." It names no number of them (LST-44). It has one button, "See all Kantha pieces" or "See all thread and bead jewellery", from the craft's own words for its pieces (CAT-2), and each of its four photographs opens its product. Interface gaps 121, 125.
 - **HOM-12** The link of "Just in" reads "See all pieces" and stands on the heading's line. Each card gives the craft and the district, "Kantha, Birbhum". Interface gaps 122, 126, 201.
 - **HOM-13** 21 days after a batch arrived, the chalk line and the word "new" go from the home. Interface gap 127.
 

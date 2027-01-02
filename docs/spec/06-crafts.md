@@ -6,9 +6,9 @@ For each craft its names, its summary, its place, its story with sources, and it
 
 ## Requirements
 
-- **CRF-1** A craft's page opens with its name, its summary, its place, how many products are for sale, the story's first paragraph and "Read the story", which opens the rest in place, with where it is made and its sources. The whole list of products follows at once, and no other row of them stands on the page. Its first row starts within 680 px on a laptop of 1,440 × 900 px and within 640 px on a phone of 390 × 844 px. Fixes: U4. Interface gap 33.
+- **CRF-1** A craft's page opens with its name, its summary, its place, "See the pieces", the story's first paragraph and "Read the story", which opens the rest in place, with where it is made and its sources. "See the pieces" leads to the whole list of products, which follows at once. The page names no number of them (LST-44), and no other row of them stands on it. Its first row starts within 680 px on a laptop of 1,440 × 900 px and within 640 px on a phone of 390 × 844 px. Fixes: U4. Interface gap 33.
 - **CRF-2** "See 35 pieces" on the list of crafts opens the craft's page at its products. Fixes: U4.
-- **CRF-3** After pressing the count, opening a product and pressing Back, the craft's page shows again. Links to a part of the page go through the store's own link. Fixes: G98.
+- **CRF-3** After pressing "See the pieces", opening a product and pressing Back, the craft's page shows again. Links to a part of the page go through the store's own link. Fixes: G98.
 - **CRF-4** After a sort, a filter or a page number, opening a product and pressing Back returns to that product's place in the list. The address carries no `#pieces`. Fixes: G100.
 - **CRF-5** The word is "saree" on every page, craft stories included.
 - **CRF-6** A craft with no products for sale isn't listed, and its page says so instead of showing an empty list.

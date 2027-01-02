@@ -6,16 +6,16 @@
 - Filters by item type, craft and price, each value with its count. Values in one group widen the list, and groups narrow it.
 - Sorting by newest and by price, both ways.
 - The filter panel beside the list from 1,440 px, and a sheet below that. Shop by type above the list.
-- The product card, its one badge, and its stock line.
+- The product card, its one badge (LST-45), and its stock line.
 - Every filter, sort and page has its own address, so a link opens the same list.
 
 ## Filters and sorting
 
-- **LST-1** In the filter sheet, each tick updates every count and which values are off, together with the button's total. Unticking a value brings the others back without closing the sheet. Fixes: G21.
+- **LST-1** In the filter sheet, each tick updates every count and which values are off, together with the button's total. Unticking a value brings the others back without closing the sheet. Each value of a filter says beside it how many products it would show, in the sheet and in the panel alike, by the store owner's word of 2 January 2027. The canvas draws no such number and a note on it says so: this rule wins, and `DESIGN.md` says how the number looks. Fixes: G21.
 - **LST-2** While new products are on their way, the cards fade and the store's loader stands over them, as FRM-64 says, after a filter, a sort or a page number alike. Sort's button and its sheet show the new order at once. Fixes: G23. Interface gaps 105, 252.
 - **LST-3** A second choice made while the first is loading adds to it. Filter to sarees, then sort by price before the page answers: the list is sarees by price. Removing two filters quickly removes both. Every control starts from the address last asked for. Fixes: G99.
 - **LST-4** The sheet's button applies the ticks even while a count is on its way, "No pieces match" included. Fixes: G66.
-- **LST-5** After a filter chip is removed, the focus goes to the next chip, or to the count when none is left. The list keeps its place, and a second press on a chip that is going never reaches its neighbour. Fixes: G67. Interface gaps 184, 236.
+- **LST-5** After a filter chip is removed, the focus goes to the next chip, or to the line over the list when none is left (LST-44). The list keeps its place, and a second press on a chip that is going never reaches its neighbour. Fixes: G67. Interface gaps 184, 236.
 - **LST-6** The order of item types follows sales only once 30 products have sold in 90 days. Until then it follows how many are for sale. Fixes: U58.
 - **LST-7** At 640 px, the All types sheet puts as many tiles in a row as fit. `DESIGN.md` says so. Fixes: U50.
 
@@ -29,8 +29,10 @@
 
 - **LST-11** The heading and the browser tab name what was chosen: "Sarees", "Gifts under ₹1,000", "Unpacked 21 December". A batch's day is always "Unpacked", here and on the home. Only an unfiltered list is headed "All pieces". The header marks a link as current only when the page is that link's own. Fixes: U22.
 - **LST-12** The first cards start higher. At 360 px, Filters and Sort share a row, and the space above and below the heading is tighter. Aim for the first card within 480 px on a 360 × 740 px screen. Fixes: U11.
-- **LST-13** On a list sorted by newest, "Unpacked 21 December" stands once above each batch. A card's stock line shows only for the last one or two, as "1 left" in bold, with no dot. The dot stands once, on the product's own page. Fixes: U23. Interface gap 110.
+- **LST-13** On a list sorted by newest, "Unpacked 21 December" stands once above each batch. A card's stock line shows only for the last three, as "3 left" in bold, with no dot, and never for a one-of-a-kind product, whose badge says it (LST-45). The dot stands once, on the product's own page. Fixes: U23. Interface gap 110.
 - **LST-43** No product card says when its product arrived, on any page: no "Unpacked 21 Dec", "Arrived 21 Dec", "New in" or other arrival tag. A product's own page doesn't say it either. The day stands only in the home's opening section (HOM-13) and in the headings of a list (LST-11, LST-13). The store owner chose this on 2 January 2027, because the tag looks unprofessional on a card.
+- **LST-44** A list says how many products it holds only while a search or a filter narrows it: "7 sarees, newest first". Any other list says its order alone, "Newest first". The home (HOM-11), a craft's page (CRF-1) and a product's page name no number of products either, and a filtered list ends in "The rest don't match your filters." Crafts of India keeps the number of each craft (CRF-2, CRF-9), and each value of a filter keeps its own (LST-1). The store owner chose this on 2 January 2027.
+- **LST-45** A card has at most one badge, over the product's name: the first that is true of Sold out, Reserved, One of a kind, Assorted design and Made to order. A product whose options differ in price says "From" before the lowest. The store owner chose this on 2 January 2027.
 
 ## Search
 
@@ -65,9 +67,9 @@ These come from the old store's open GitHub issues, named at the end of each rul
 
 These come from the review of the old store's interface on 31 December 2026, and from the design drawn from it. Interface gap 105 names one of its 255 gaps.
 
-- **LST-35** The count stands first, then the filter chips, then Filters and Sort, on the screen and for the keyboard alike. From 768 px they share a row: the chips wrap in a space of their own, and Sort keeps its corner. Interface gaps 102, 187.
+- **LST-35** The line over the list (LST-44) stands first, then the filter chips, then Filters and Sort, on the screen and for the keyboard alike. From 768 px they share a row: the chips wrap in a space of their own, and Sort keeps its corner. Interface gaps 102, 187.
 - **LST-36** A tile of Shop by type keeps the price, the craft and the order already chosen. Where that would find nothing, it opens its type alone. Interface gap 107.
-- **LST-37** From page 2 on, the count names the page: "72 pieces, page 2 of 3". After a page number, the list shows from its start and the focus goes to the count. Interface gap 108.
+- **LST-37** From page 2 on, the line over the list names the page: "Page 2 of 3", or "35 sarees, page 2 of 2" where it has a count (LST-44). After a page number, the list shows from its start and the focus goes to that line. Interface gap 108.
 - **LST-38** A second hidden link, "Skip to the pieces", takes the keyboard past Shop by type and the filters. Space ticks a filter's box, and Enter does nothing there. Interface gaps 111, 112.
 - **LST-39** A group of filters shows only while two or more of its values hold a product, or one of them is ticked. Interface gap 185.
 - **LST-40** The filter sheet keeps one height and its foot one shape, whatever is ticked or shown. "Clear all filters" always stands in the same place, and is off while nothing is ticked. A shade at the sheet's foot says that more stands below. Interface gaps 30, 221, 237.

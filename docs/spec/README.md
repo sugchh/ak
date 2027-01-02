@@ -119,6 +119,8 @@ Some findings left a choice open, or go against an earlier decision. These are t
 | Every product's photographs stand in one frame, with the thumbnails there for a single photograph too.                                                                                              | PRD-27                             |
 | The bar with Add to bag shows on a tablet and a laptop too, whenever the page's own button is off the screen.                                                                                       | PRD-4                              |
 | A card says "1 left" in bold alone. The pink dot stands on the product's own page.                                                                                                                  | LST-13                             |
+| A list says how many products it holds only while a search or a filter narrows it. Each filter says how many products it would show, though the canvas draws no number there.                       | LST-44, LST-1                      |
+| A card's badge says One of a kind, Assorted design, Made to order, Reserved or Sold out.                                                                                                            | LST-45                             |
 | Terms of sale say that the store owns every piece before it lists it, except pieces made to order. The home and About say that the store takes every photograph itself, and no other page says how. | WRT-9, WRT-3                       |
 
 ## Before the store opens

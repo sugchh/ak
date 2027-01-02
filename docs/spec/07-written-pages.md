@@ -41,7 +41,7 @@ These replace the old store's words wherever they appear.
 | Saved addresses                             | You'll see these at checkout. Your default is chosen already.                                                                                              |
 | Saved addresses, empty                      | Add the address where you want your parcels.                                                                                                               |
 | Your details                                | GST law asks us to keep your invoices, even after your account closes.                                                                                     |
-| Filtered lists                              | 62 more pieces don't match your filters.                                                                                                                   |
+| Filtered lists                              | The rest don't match your filters.                                                                                                                         |
 | Page not found                              | We can't find this page                                                                                                                                    |
 | Too many sign-ins                           | Too many tries.                                                                                                                                            |
 | Sign-up email's subject                     | Your ArtisanKatha sign-up code                                                                                                                             |
