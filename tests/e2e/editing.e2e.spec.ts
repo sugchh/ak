@@ -906,7 +906,7 @@ test.describe("what somebody does while the store still answers stays done", () 
   const IN_A_PRODUCT: Record<string, Press> = {
     "a row is added": {
       tab: "Facts",
-      press: (page) => page.getByRole("button", { name: "Add Size" }).click(),
+      press: (page) => page.getByRole("button", { name: "Add Measurement" }).click(),
       held: sizes,
       left: ["11", "22", ""],
     },

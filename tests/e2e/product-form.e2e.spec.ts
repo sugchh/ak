@@ -75,7 +75,7 @@ test("a new product goes on sale with one save of one form", async ({ page, brow
   await page.getByRole("button", { name: "Add Item" }).click()
   await page.locator("input#field-included__0__item").fill("runner")
   // A size is in centimetres, and nobody types a unit (CAT-18).
-  await page.getByRole("button", { name: "Add Size" }).click()
+  await page.getByRole("button", { name: "Add Measurement" }).click()
   await expect(page.getByLabel("In cm", { exact: true })).toBeVisible()
   await choose(page, "sizes__0__measure", "Length")
   await page.getByLabel("In cm", { exact: true }).fill("180")
@@ -203,7 +203,7 @@ test("an option's form says under each empty field what holds, as it is emptied 
   await expect(included).toContainText("The product’s: One diary.")
   await expect(field("notIncluded")).toContainText("The product’s: pencils, pencil sharpener, vase")
   const asks = page.getByRole("button", {
-    name: "Sizes: the product’s, while another option has its own. Are they right for this one too?",
+    name: "Measurements: the product’s, while another option has its own. Are they right for this one too?",
   })
   await expect(asks).toBeVisible()
 

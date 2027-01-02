@@ -4,14 +4,15 @@ import { numberFrom } from "@/fields/number-from"
 import { shown } from "@/fields/shown"
 import { STATES } from "@/lib/india"
 
-/** Its measurements (CAT-72). The form says how each is taken, so that the numbers of two pieces can be compared. */
+/** Its measurements (CAT-72), which the code calls sizes. The form says how each is taken, so that the numbers of two pieces can be compared. */
 export const sizes: ArrayField = {
   name: "sizes",
   type: "array",
-  labels: { singular: "Size", plural: "Sizes" },
+  label: "Measurements",
+  labels: { singular: "Measurement", plural: "Measurements" },
   admin: {
     description:
-      "Shown among the product's facts: its own sizes, without its parcel. Take each on the piece itself, and not on the person who wears it.",
+      "Shown among the product's facts: its own measurements, without its parcel. Take each on the piece itself, and not on the person who wears it.",
   },
   fields: [
     {
@@ -38,7 +39,7 @@ export const sizes: ArrayField = {
           type: "text",
           label: "Of which part",
           ...shown(
-            "Shown with the size, only where the product has several parts, such as: each basket.",
+            "Shown with the measurement, only where the product has several parts, such as: each basket.",
             40
           ),
         },

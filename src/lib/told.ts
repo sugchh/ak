@@ -8,7 +8,7 @@ import type { Place, Reason, Verdict } from "@/lib/verdict"
 export type Named = Readonly<{
   /** What the field is of, such as "Option Small", when that isn't the product itself. */
   of: string | null
-  /** The row of a list that holds the field, when it is in one of an option's: "Size 1". */
+  /** The row of a list that holds the field, when it is in one of an option's: "Measurement 1". */
   row?: string
   label: string
   /** The tab or the group that holds the field, or the form that does. */
@@ -40,7 +40,7 @@ export type Told = Readonly<{
 export type ToldOfProduct = Told &
   Readonly<{ inherited: Readonly<Record<Inheritable, string | null>> }>
 
-/** What a reason is about, before the label of its field: "Option Small, Size 1", or nothing. */
+/** What a reason is about, before the label of its field: "Option Small, Measurement 1", or nothing. */
 export const aboutOf = ({ of, row }: Pick<Named, "of" | "row">) =>
   [of, row].filter(Boolean).join(", ")
 

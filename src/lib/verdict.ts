@@ -32,7 +32,7 @@ export type Place = Readonly<{
 export type Reason = Readonly<{
   /** What the field is of, when that isn't the product itself: "Option Small", "Photograph 2 (saree.webp)". */
   of?: string
-  /** Where that is an option, the row of a list of its own that holds the field: "Size 1". */
+  /** Where that is an option, the row of a list of its own that holds the field: "Measurement 1". */
   row?: string
   at: Place
   /** What is wrong, as it stands after the field's label: "missing". */
@@ -234,7 +234,7 @@ function judgeSizes(product: Product, by: Backing): Finding[] {
     ),
     ...formsWith(product, "sizes").flatMap(({ holds, formAt }) =>
       (holds.sizes ?? []).flatMap(({ centimetres, of }, at) => {
-        const { needs, notes } = formAt(`Size ${at + 1}`)
+        const { needs, notes } = formAt(`Measurement ${at + 1}`)
         return [
           ...notes(`sizes.${at}.centimetres`, numberProblem(centimetres)),
           ...needs(`sizes.${at}.of`, ...claimsIn(of, by)),

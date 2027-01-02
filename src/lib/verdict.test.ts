@@ -125,8 +125,8 @@ describe("a 0", () => {
     ]
     expect(needsOf({ sizes })).toEqual([])
     expect(notesOf({ sizes })).toEqual([
-      ["Size 2: sizes.1.centimetres", ZERO],
-      ["Size 3: sizes.2.centimetres", "missing"],
+      ["Measurement 2: sizes.1.centimetres", ZERO],
+      ["Measurement 3: sizes.2.centimetres", "missing"],
     ])
   })
 
@@ -378,7 +378,7 @@ describe("what an option leaves to its product", () => {
       ...fine,
       notes: [
         ["Option Large: sizes", NEITHER],
-        ["Option Small, Size 1: sizes.0.centimetres", ZERO],
+        ["Option Small, Measurement 1: sizes.0.centimetres", ZERO],
       ],
     })
   })
@@ -394,7 +394,10 @@ describe("what an option leaves to its product", () => {
     expect(judged({}, option(1, "Small", own), option(2, "Large", { options: values }))).toEqual({
       state: "hidden",
       needs: [
-        ["Option Small, Size 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
+        [
+          "Option Small, Measurement 1: sizes.0.of",
+          "says “bamboo”, which needs the material bamboo",
+        ],
         ["Option Small, Item 1: included.0.note", "says “pure silk”, which needs a silk material"],
         ["Option Brass clasp: variantTypes", "says “Brass”, which needs the material brass"],
       ],
@@ -423,7 +426,7 @@ describe("what an option leaves to its product", () => {
     const own = { sizes: whole.sizes!, included: whole.included! }
     expect(judged(claiming, option(1, "Small", own))).toEqual(fine)
     expect(judged(claiming, option(1, "Small", own), option(2, "Large")).needs).toEqual([
-      ["Size 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
+      ["Measurement 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
       ["Item 1: included.0.item", "says “silk”, which needs a silk material"],
     ])
   })
@@ -518,7 +521,7 @@ describe("a claim", () => {
       care: "Naturally dyed: wash it alone.",
     }
     expect(needsOf(more)).toEqual([
-      ["Size 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
+      ["Measurement 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
       [
         "Fact 2: otherFacts.1.value",
         "says “Silk Mark”, which needs a certification with its number, which no product can record yet",

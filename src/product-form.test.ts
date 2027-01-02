@@ -91,6 +91,23 @@ it("a measurement is taken on the piece, and the form says which go all the way 
   expect(measure.says).toContain("on the piece itself, and not on the person who wears it")
 })
 
+// CAT-72. A choice of options can be called Size.
+it("the measurements are called that in the form of a product and of an option, and no size", () => {
+  for (const slug of ["products", "variants"]) {
+    const { fields } = collections.find((each) => each.slug === slug)!
+    const list = all(fields).find((field) => "name" in field && field.name === "sizes")!
+    expect(label(list), slug).toBe("Measurements")
+    expect("labels" in list && list.labels, slug).toEqual({
+      singular: "Measurement",
+      plural: "Measurements",
+    })
+    const says = fieldsIn(fields).flatMap(({ path, says }) =>
+      /^sizes\b/.test(path) ? [says ?? ""] : []
+    )
+    expect(says.join(" "), slug).not.toMatch(/\bsizes?\b/i)
+  }
+})
+
 // CAT-69
 it("the form says what options are for, where a product is sold as options", () => {
   const { says } = fieldsIn(products.fields).find(({ path }) => path === "enableVariants")!

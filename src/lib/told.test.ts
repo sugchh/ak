@@ -183,14 +183,14 @@ it("the form of an option lists its own reasons, each by its row, and counts the
   const all = told(known({ live: verdictOf(products), newest: null }), name)
   const line = ({ of, row, where, label, says }: Named) => [of, row, where, `${label}: ${says}`]
   expect(all.notes.filter(({ at }) => at.id === 1).map(line)).toEqual([
-    ["Option Small", "Size 1", "Its tab", "sizes.0.centimetres: missing"],
-    ["Option Small", "Size 3", "Its tab", "sizes.2.centimetres: missing"],
+    ["Option Small", "Measurement 1", "Its tab", "sizes.0.centimetres: missing"],
+    ["Option Small", "Measurement 3", "Its tab", "sizes.2.centimetres: missing"],
   ])
   const { needs, notes, others } = toldOfOption(all, 1)
   expect(needs.map(line)).toEqual([[null, undefined, "", "sku: missing"]])
   expect(notes.map(line)).toEqual([
-    ["Size 1", undefined, "", "sizes.0.centimetres: missing"],
-    ["Size 3", undefined, "", "sizes.2.centimetres: missing"],
+    ["Measurement 1", undefined, "", "sizes.0.centimetres: missing"],
+    ["Measurement 3", undefined, "", "sizes.2.centimetres: missing"],
   ])
   expect(others, "its HS code").toBe(1)
   expect(afterSave(known({ live: verdictOf(products), newest: null }), name)).toContain(

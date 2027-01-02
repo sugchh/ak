@@ -155,7 +155,7 @@ describe("the form's panel", () => {
       ])
     )
     expect(needs[0]?.at).toEqual({ list: "products", id: doc.id, path: "photographs" })
-    expect(notes.map(shown)).toContainEqual(["Facts", null, "Sizes", "missing"])
+    expect(notes.map(shown)).toContainEqual(["Facts", null, "Measurements", "missing"])
   })
 
   it("names a photograph by its number and its file, and leads to its own form", async () => {
@@ -237,7 +237,7 @@ describe("the form's panel", () => {
     expect(told.more).toBe("It’s a draft. Before it can go on sale, it needs:")
     expect(told.needs.map(shown)).toEqual([
       ["", null, "Title", "This value must be shorter than the max length of 120 characters."],
-      ["Facts", "Size 1", "Measure", "This field is required."],
+      ["Facts", "Measurement 1", "Measure", "This field is required."],
       [
         "Price, stock and parcel",
         null,

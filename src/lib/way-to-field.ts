@@ -64,7 +64,7 @@ export function wayTo(
 /** The words of a label, or none where there are none in a form's language. */
 type WordsOf = (label: unknown) => string
 
-/** What the form calls one row of a list, or one part of a page: "Size 1". */
+/** What the form calls one row of a list, or one part of a page: "Measurement 1". */
 function nameOfRow({ held, row }: Required<Step>, wordsOf: WordsOf) {
   const { labels } = row.part
   const singular = wordsOf(isObject(labels) ? labels["singular"] : undefined)

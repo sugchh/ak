@@ -54,7 +54,7 @@ test("a product says what it still needs, and a press on each opens its field, w
     ["Height in cm", "parcel__height"],
     ["Craft", "craft"],
     ["Item type", "itemType"],
-    ["Sizes", "sizes"],
+    ["Measurements", "sizes"],
   ] as const
   // From a field in one tab to one in the other, each way, and not in the order of the form.
   for (const [label, field] of [...ways.slice(6), ...ways.slice(0, 6)]) {
@@ -256,7 +256,9 @@ test("an option's own form says which row a reason is about, and nothing of its 
   const { options } = await inSizes(page, { sizes })
   await page.goto(`/admin/collections/variants/${options[0]}`)
   const panel = panelOf(page).first()
-  await expect(panel.getByRole("button", { name: /^Size [13], In cm: missing/ })).toHaveCount(2)
+  await expect(
+    panel.getByRole("button", { name: /^Measurement [13], In cm: missing/ })
+  ).toHaveCount(2)
   const weight = page.getByText("The product’s: 450 g")
   await expect(weight).toBeVisible()
 
