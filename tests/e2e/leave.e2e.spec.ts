@@ -1,5 +1,5 @@
 import { expect, signIn, test, type Page } from "./fixtures"
-import { notice, openForm, saved, success, title, word } from "./panel"
+import { answerAbout, notice, openForm, saved, success, title, word } from "./panel"
 
 // The question before a form of the admin panel is left with something unsaved (CAT-21), by each way out of it. Each
 // case has documents of its own.
@@ -303,13 +303,9 @@ test.describe("a form that was kept as the session ended is still its owner's on
     await expect(success(page)).toBeVisible()
     // Payload answers each change, and by the second answer it has shown what the first one said.
     for (const words of ["Typed after it", "Typed after it, twice"]) {
-      const answer = page.waitForResponse(
-        (response) => response.request().method() === "POST" && response.url() === page.url()
-      )
+      const answer = answerAbout(page, words)
       await title(page).fill(words)
       await answer
-      // It asks nothing about a letter that comes while it takes that answer in.
-      await page.waitForTimeout(500)
     }
     await expect(page.getByText("Document locked")).toBeHidden()
     await expect(title(page)).toHaveValue("Typed after it, twice")
