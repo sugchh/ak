@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
-import { productCalled } from "../stack/product"
+import { kindOf, productCalled } from "../stack/product"
 import { call } from "./call"
 
 // What the store lets a browser do with a cart, by the requests that the shop plugin's own part for the browser
@@ -27,14 +27,14 @@ let bina: Person
 let made = 0
 const product = async (more: object = {}) => {
   made += 1
-  const data = productCalled(`Product ${made}`, { priceInUSD: 100, ...more })
+  const data = productCalled(`Product ${made}`, { priceInINR: 100, ...more })
   return (await payload.create({ collection: "products", data, context })).id
 }
 
 type Line = { product: number; variant?: number; quantity: number }
 const one = (id: number): Line => ({ product: id, quantity: 1 })
 const save = (items: Line[], more: object = {}, token?: string) =>
-  call(POST, "carts", { body: { currency: "USD", items, ...more }, token })
+  call(POST, "carts", { body: { currency: "INR", items, ...more }, token })
 /** A cart of somebody who isn't signed in, and the secret that opens it. */
 async function guests(items: Line[]) {
   const { status, body } = await save(items)
@@ -138,22 +138,14 @@ describe("a product that the store owner took away", () => {
 
   /** A product that is sold as options, and one of them. */
   async function withOption() {
-    const kind = await payload.create({
-      collection: "variantTypes",
-      data: { name: `size-${made}`, label: "Size" },
-    })
-    const choice = await payload.create({
-      collection: "variantOptions",
-      data: { label: "Large", value: `large-${made}`, variantType: kind.id },
-    })
+    const kind = await kindOf(payload, "Size", "Large")
     const id = await product({ enableVariants: true, variantTypes: [kind.id] })
     const data = {
       product: id,
-      options: [choice.id],
+      options: kind.values,
       _status: "published" as const,
       inventory: 9,
-      priceInUSDEnabled: true,
-      priceInUSD: 300,
+      priceInINR: 300,
     }
     const option = await payload.create({ collection: "variants", data, context })
     return { product: id, variant: option.id, quantity: 1 }
@@ -199,7 +191,7 @@ describe("a product that the store owner took away", () => {
       })
       await takeAway("variants", sized.variant)
       // Any save does it, as a press on the cart is one.
-      expect((await call(PATCH, guest.address, { body: { currency: "USD" } })).status).toBe(200)
+      expect((await call(PATCH, guest.address, { body: { currency: "INR" } })).status).toBe(200)
       expect(await inCart(guest.id)).toEqual({ products: [stays], subtotal: 100 })
     })
 
@@ -266,9 +258,16 @@ describe("many changes to one cart", () => {
       const asked = Date.now()
       // Ten keep a connection and wait for the cart. Ten take theirs after them, and the rest get none in time.
       const answers = await press(guest, 40)
-      expect(answers).toEqual(answers.map(() => 500))
+      // Whoever waited for the cart is told so, and whoever got no connection isn't.
+      expect([...new Set(answers)].sort()).toEqual([409, 500])
       // A shopper's page gives up after ten seconds, and couldn't say why then.
       expect(Date.now() - asked).toBeLessThan(10_000)
+      // One that waits alone is told why, as in every other list.
+      const alone = await call(PATCH, guest.address, { body: { items: [] } })
+      expect([alone.status, alone.body.errors[0].message]).toEqual([
+        409,
+        "Another save of this is still at work. Wait a moment, then try again.",
+      ])
       // Each has given its connection back, though the cart is still held.
       const reads = await Promise.all(Array.from({ length: 20 }, () => call(GET, guest.address)))
       expect(reads.map(({ status }) => status)).toEqual(reads.map(() => 200))

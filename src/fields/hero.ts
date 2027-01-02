@@ -54,7 +54,7 @@ export const hero: Field = {
       admin: {
         condition: (_, { type } = {}) => type === PHOTOGRAPHS,
         description:
-          'A warm word in Hinglish over the page\'s heading, in green handwriting, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.',
+          'Shown over the page\'s heading, in green handwriting: a warm word in Hinglish, such as "Namaskar!". Never a fact, a name or a price. Up to 24 letters. Leave it empty for none.',
       },
       maxLength: 24,
     },
@@ -80,7 +80,7 @@ export const hero: Field = {
     linkGroup({
       overrides: {
         admin: {
-          description: "The buttons under those words, two at most. The first one is yellow.",
+          description: "Shown under those words, as buttons: two at most. The first one is yellow.",
         },
         maxRows: 2,
       },
@@ -102,10 +102,10 @@ export const hero: Field = {
       type: "upload",
       admin: {
         condition: (_, { type } = {}) => ["highImpact", "mediumImpact"].includes(String(type)),
-        description: "Shown beside the words on a laptop, and under them on a phone.",
+        description:
+          "Shown beside the words on a laptop, and under them on a phone. Without one, the words stand alone.",
       },
       relationTo: "media",
-      required: true,
     },
   ],
   label: false,

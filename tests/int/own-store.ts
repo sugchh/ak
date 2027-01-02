@@ -30,7 +30,7 @@ export function describeOwnStore() {
       file: { name, data, mimetype: "image/png", size: data.length },
     })
     expect(photograph.filename).toBe(name)
-    expect(readdirSync(process.env.MEDIA_DIR!)).toEqual([name])
+    expect(readdirSync(process.env.MEDIA_DIR!).sort()).toEqual(["own-store-test-320x400.jpg", name])
     expect(existsSync(path.resolve("public/media", name))).toBe(false)
   })
 }

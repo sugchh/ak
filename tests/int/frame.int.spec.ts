@@ -4,10 +4,10 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { FOOTER_START } from "@/globals/Footer"
 import { readFrame } from "@/lib/data/frame"
-import type { Page, Product } from "@/payload-types"
+import type { ItemType, Page, Product } from "@/payload-types"
 
 import { photograph } from "../stack/photograph.mjs"
-import { productCalled } from "../stack/product"
+import { kindOf, lettersOf, listsFor, optionOf, productCalled } from "../stack/product"
 import { line, linkTo, richText, say } from "../stack/rich-text"
 
 // The links and the words of the store's frame, as the store owner edits them in the Header, Footer and
@@ -17,15 +17,26 @@ import { line, linkTo, richText, say } from "../stack/rich-text"
 // will be with them: own-pages.test.ts holds the real lists to the files of src/app.
 vi.mock("@/lib/own-pages", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/own-pages")>()),
-  OWN_PAGES: new Set(["/", "/account", "/admin", "/find-order", "/login", "/shop"]),
+  OWN_PAGES: new Set([
+    "/",
+    "/account",
+    "/admin",
+    "/crafts/kantha",
+    "/find-order",
+    "/login",
+    "/shop",
+  ]),
   WRITTEN_PAGES: new Set(["/about", "/care", "/help", "/our-story"]),
 }))
 
 const context = { disableRevalidate: true }
 let payload: Payload
+/** What a product needs before a shopper sees it, beside its own fields. */
+let lists: Awaited<ReturnType<typeof listsFor>>
 
 const typed = (label: string, url: string) => ({ link: { type: "custom" as const, label, url } })
-const to = (label: string, relationTo: "pages" | "categories", value: number) => ({
+type Lists = "pages" | "crafts" | "itemTypes"
+const to = (label: string, relationTo: Lists, value: number) => ({
   link: { type: "reference" as const, label, reference: { relationTo, value } },
 })
 const save = (links: (ReturnType<typeof typed> | ReturnType<typeof to>)[]) =>
@@ -44,19 +55,26 @@ const page = (title: string, _status: "published" | "draft") =>
     context,
   })
 
-const category = (title: string) =>
-  payload.create({
-    collection: "categories",
-    data: { title, slug: title.toLowerCase().replaceAll(" ", "-") },
+let given = 0
+/** A number that nothing else here has. */
+const next = () => (given += 1)
+/** An item type, with a code of its own. */
+const itemType = (title: string) => {
+  const slug = title.toLowerCase().replaceAll(" ", "-")
+  return payload.create({
+    collection: "itemTypes",
+    data: { title, slug, plural: `${title.toLowerCase()}s`, skuCode: lettersOf(next()) },
     context,
   })
-let products = 0
-/** A product of a category, published and with one left, unless the case says otherwise. */
-const productOf = ({ id }: { id: number }, more: Partial<Product> = {}) => {
-  products += 1
+}
+/** A SKU for something of this item type. */
+const skuOf = ({ skuCode }: ItemType) => `STALL-${skuCode}-${String(next()).padStart(3, "0")}`
+/** A product of an item type, published and with one left, unless the case says otherwise. */
+const productOf = (type: ItemType, more: Partial<Product> = {}) => {
+  const own = { inventory: 1, itemType: type.id, sku: skuOf(type) }
   return payload.create({
     collection: "products",
-    data: productCalled(`Product ${products}`, { inventory: 1, categories: [id], ...more }),
+    data: productCalled(`Product ${next()}`, { ...lists, ...own, ...more }),
     context,
   })
 }
@@ -64,6 +82,7 @@ const productOf = ({ id }: { id: number }, more: Partial<Product> = {}) => {
 describe("the settings of the store's frame", () => {
   beforeAll(async () => {
     payload = await getPayload({ config })
+    lists = await listsFor(payload)
   })
 
   // The first case, before anyone has saved a setting.
@@ -79,14 +98,14 @@ describe("the settings of the store's frame", () => {
     ])
   })
 
-  it("lead a link to a page, to a category and to an address typed by hand", async () => {
+  it("lead a link to a page, to an item type and to an address typed by hand", async () => {
     const care = await page("Care", "published")
-    const art = await category("Art")
-    await productOf(art)
+    const fan = await itemType("Hand fan")
+    await productOf(fan)
     await save([
       typed("All pieces", "/shop"),
       to("Care", "pages", care.id),
-      to("Art", "categories", art.id),
+      to("Hand fans", "itemTypes", fan.id),
       typed("Gifts", "/shop?type=diary&type=saree&price=under-1000#cards"),
       typed("A museum", "https://museum.example.com/a?b=c"),
       typed("Write to us", "mailto:asha@example.com"),
@@ -99,7 +118,7 @@ describe("the settings of the store's frame", () => {
     expect(header).toEqual([
       { label: "All pieces", href: { pathname: "/shop" } },
       { label: "Care", href: { pathname: "/care" } },
-      { label: "Art", href: { pathname: "/shop", query: { category: String(art.id) } } },
+      { label: "Hand fans", href: { pathname: "/shop", query: { type: "hand-fan" } } },
       {
         label: "Gifts",
         href: {
@@ -129,25 +148,27 @@ describe("the settings of the store's frame", () => {
 
   it("show a link only while its page exists, whether it was chosen or typed", async () => {
     const story = await page("Our story", "draft")
-    const jewellery = await category("Jewellery")
-    await productOf(jewellery)
+    const bangle = await itemType("Bangle")
+    const pair = await productOf(bangle)
     await save([
       to("Chosen", "pages", story.id),
       typed("Typed", "/our-story"),
       typed("Typed, to a part of it", "/our-story?from=menu#start"),
-      to("Jewellery", "categories", jewellery.id),
+      to("Bangles", "itemTypes", bangle.id),
       typed("Not built yet", "/policies/terms"),
       typed("Never was", "/no-such-page"),
-      typed("Deeper than any page", "/shop/textiles/red"),
+      typed("Deeper than any page", "/shop/sarees/red"),
       typed("A photograph", "/api/media/file/saree.webp"),
       typed("All pieces", "/shop"),
     ])
     const labels = async () => (await readFrame()).header.map(({ label }) => label)
-    expect(await labels()).toEqual(["Jewellery", "A photograph", "All pieces"])
+    expect(await labels()).toEqual(["Bangles", "A photograph", "All pieces"])
 
     const update = { collection: "pages" as const, id: story.id, context }
     await payload.update({ ...update, data: { _status: "published" } })
-    await payload.delete({ collection: "categories", id: jewellery.id, context })
+    // No item type goes while a product has it (CAT-30).
+    await payload.delete({ collection: "products", id: pair.id, context })
+    await payload.delete({ collection: "itemTypes", id: bangle.id, context })
     const shown = ["Chosen", "Typed", "Typed, to a part of it", "A photograph", "All pieces"]
     expect(await labels()).toEqual(shown)
 
@@ -160,15 +181,15 @@ describe("the settings of the store's frame", () => {
   })
 
   // FRM-3
-  it("show a link to a category only while a product of it can be bought", async () => {
-    const textiles = await category("Textiles")
-    await save([to("Textiles", "categories", textiles.id)])
+  it("show a link to an item type only while a product of it can be bought", async () => {
+    const saree = await itemType("Saree")
+    await save([to("Sarees", "itemTypes", saree.id)])
     const isShown = async () => (await readFrame()).header.length === 1
     expect(await isShown(), "with no product").toBe(false)
 
-    const saree = await productOf(textiles, { _status: "draft" })
+    const red = await productOf(saree, { _status: "draft" })
     expect(await isShown(), "with a draft").toBe(false)
-    const update = { collection: "products" as const, id: saree.id, context }
+    const update = { collection: "products" as const, id: red.id, context }
     await payload.update({ ...update, data: { _status: "published" } })
     expect(await isShown(), "with one published").toBe(true)
     await payload.update({ ...update, data: { inventory: 0 }, draft: true })
@@ -176,39 +197,108 @@ describe("the settings of the store's frame", () => {
     await payload.update({ ...update, data: { inventory: 0, _status: "published" } })
     expect(await isShown(), "with that one sold").toBe(false)
 
-    const another = await productOf(textiles)
+    const another = await productOf(saree)
     expect(await isShown(), "with another").toBe(true)
+    // CAT-7: published, with one left, and kept from shoppers all the same.
+    await payload.update({
+      collection: "products",
+      id: another.id,
+      data: { hsCode: null },
+      context,
+    })
+    expect(await isShown(), "with the other hidden").toBe(false)
+    await payload.update({
+      collection: "products",
+      id: another.id,
+      data: { hsCode: "4419" },
+      context,
+    })
+    expect(await isShown(), "with the other whole again").toBe(true)
     const deletedAt = new Date().toISOString()
     await payload.update({ collection: "products", id: another.id, data: { deletedAt }, context })
     expect(await isShown(), "with the other in the trash").toBe(false)
   })
 
-  it("count a product with options as one that can be bought while one of them can", async () => {
-    const home = await category("Home and living")
-    await save([to("Home and living", "categories", home.id)])
-    const isShown = async () => (await readFrame()).header.length === 1
-    const size = await payload.create({
-      collection: "variantTypes",
-      data: { name: "size", label: "Size" },
+  // FRM-1 and FRM-3
+  it("show a link to a craft and to an item type only while a product of it can be bought", async () => {
+    const craft = { title: "Kantha", slug: "kantha", skuWord: "KANTHA" }
+    const place = { place: "Birbhum, West Bengal", summary: "Running stitches." }
+    const kantha = await payload.create({
+      collection: "crafts",
+      data: { ...craft, ...place, thread: "running_stitch", _status: "published" },
+      context,
     })
+    const diary = await payload.create({
+      collection: "itemTypes",
+      data: { title: "Diary", slug: "diary", plural: "diaries", skuCode: "DIA" },
+      context,
+    })
+    await save([to("Kantha", "crafts", kantha.id), to("Diaries", "itemTypes", diary.id)])
+    expect((await readFrame()).header, "with no product").toEqual([])
+
+    const data = productCalled("A diary", {
+      ...lists,
+      craft: kantha.id,
+      itemType: diary.id,
+      sku: "KANTHA-DIA-001",
+      inventory: 1,
+    })
+    const product = await payload.create({ collection: "products", data, context })
+    expect((await readFrame()).header, "with one").toEqual([
+      { label: "Kantha", href: { pathname: "/crafts/kantha" } },
+      { label: "Diaries", href: { pathname: "/shop", query: { type: "diary" } } },
+    ])
+    const hide = { collection: "crafts" as const, id: kantha.id, context }
+    await payload.update({ ...hide, data: { _status: "draft" } })
+    // No shopper sees the product then, so the item type has nothing for sale either.
+    expect((await readFrame()).header, "with its craft a draft").toEqual([])
+    await payload.update({ ...hide, data: { _status: "published" } })
+    expect((await readFrame()).header, "and published again").toHaveLength(2)
+    const sold = { collection: "products" as const, id: product.id, data: { inventory: 0 } }
+    await payload.update({ ...sold, context })
+    expect((await readFrame()).header, "with that one sold").toEqual([])
+  })
+
+  it("show a link that was typed to a product's page while a visitor can open it", async () => {
+    await save([
+      typed("The vase", "/products/a-vase"),
+      typed("No such product", "/products/a-vas"),
+      typed("Deeper than any page", "/products/a-vase/reviews"),
+    ])
+    const labels = async () => (await readFrame()).header.map(({ label }) => label)
+    const data = productCalled("A vase", { ...lists, inventory: 0, _status: "draft" })
+    const { id } = await payload.create({ collection: "products", data, context })
+    expect(await labels(), "with a draft").toEqual([])
+    // A sold one keeps its page.
+    await payload.update({
+      collection: "products",
+      id,
+      data: { _status: "published" },
+      context,
+    })
+    expect(await labels(), "once it is published").toEqual(["The vase"])
+  })
+
+  it("count a product with options as one that can be bought while one of them can", async () => {
+    const cover = await itemType("Cushion cover")
+    await save([to("Cushion covers", "itemTypes", cover.id)])
+    const isShown = async () => (await readFrame()).header.length === 1
+    const size = await kindOf(payload, "Size", "Small", "Large")
     // The stock that it had before it got its options is still in its own field.
-    const cushion = await productOf(home, {
+    const cushion = await productOf(cover, {
       enableVariants: true,
       variantTypes: [size.id],
       inventory: 5,
     })
     expect(await isShown(), "with no option").toBe(false)
 
-    const optionOf = async (label: string, inventory: number, _status: "draft" | "published") => {
-      const { id } = await payload.create({
-        collection: "variantOptions",
-        data: { label, value: label.toLowerCase(), variantType: size.id },
-      })
-      const data = { product: cushion.id, options: [id], inventory, _status }
+    const [smallOne, largeOne] = size.values as [number, number]
+    const sell = async (id: number, inventory: number, _status: "draft" | "published") => {
+      const data = optionOf(cushion.id, [id], { inventory, _status, sku: skuOf(cover) })
       return payload.create({ collection: "variants", data, context })
     }
-    const small = await optionOf("Small", 0, "published")
-    await optionOf("Large", 5, "draft")
+    const small = await sell(smallOne, 0, "published")
+    await sell(largeOne, 5, "draft")
     expect(await isShown(), "with a sold option, and a draft of one in stock").toBe(false)
     const update = { collection: "variants" as const, id: small.id, context }
     await payload.update({ ...update, data: { inventory: 1 } })
@@ -294,6 +384,23 @@ describe("the settings of the store's frame", () => {
     await payload.updateGlobal({ slug: "business", data, context })
     const emptied = await readFrame()
     expect(emptied.business).toMatchObject({ blurb: null, gstin: null, legalName: "SPECTRA" })
+  })
+
+  // CAT-59
+  it("say the footer's goodbye and its last sentence as they are written, and nothing once they are emptied", async () => {
+    expect(await readFrame()).toMatchObject({
+      signOff: "Phir milenge!",
+      lastSentence: "Prices in rupees.",
+    })
+    const save = (signOff: string, lastSentence: string) =>
+      payload.updateGlobal({ slug: "footer", data: { signOff, lastSentence }, context })
+    await save("Aate rahiye!", "Prices hold till Sunday's end.")
+    expect(await readFrame()).toMatchObject({
+      signOff: "Aate rahiye!",
+      lastSentence: "Prices hold till Sunday’s end.",
+    })
+    await save("", " ")
+    expect(await readFrame()).toMatchObject({ signOff: null, lastSentence: null })
   })
 })
 

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 
 import { addressOf, dropDatabases } from "./database.mjs"
-import { FAKES, STORE, STORE_LOCK_PORT } from "./settings.mjs"
+import { FAKES, STORE, STORE_DATABASE, STORE_LOCK_PORT } from "./settings.mjs"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 const NEXT = path.join(ROOT, "node_modules/next/dist/bin/next")
@@ -24,7 +24,7 @@ const kept = ["fetch-cache", "images"].map((name) => path.join(ROOT, ".next/cach
 
 const env = {
   ...process.env,
-  DATABASE_URL: addressOf(`ak_e2e_${port}`),
+  DATABASE_URL: addressOf(STORE_DATABASE),
   MEDIA_DIR: media,
   FAKES,
   NEXT_PUBLIC_SERVER_URL: STORE,
@@ -64,7 +64,7 @@ try {
   process.exit(1)
 }
 
-await dropDatabases(`ak_e2e_${port}`)
+await dropDatabases(STORE_DATABASE)
 forget()
 const steps = [
   // Payload makes its tables by itself outside production alone, so the seed does that too.

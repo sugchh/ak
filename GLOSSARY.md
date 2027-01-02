@@ -7,7 +7,7 @@ An online store for Indian craft goods, built on Payload. These are the store's 
 ### Products and crafts
 
 **Product**:
-One thing the store sells: a single object, or a small batch of the same object under one listing. Shoppers read "piece"; the code and the admin panel say "product".
+One thing the store sells: a single object, or a small batch of the same object under one listing. Shoppers read "piece"; the code and the admin panel say "product", and "piece" only of the object itself, where they speak of its size or of what comes with it.
 _Avoid_: SKU, article
 
 **Cart**:
@@ -17,10 +17,6 @@ _Avoid_: Basket (a basket is something the store sells)
 **Wishlist**:
 The products a shopper has saved to look at again. It holds none of them: anyone can still buy one.
 _Avoid_: Saved list, favourites
-
-**Category**:
-One of the four broad kinds of product: Textiles, Home and living, Art, and Jewellery.
-_Avoid_: Using it for a craft or an item type
 
 **Item type**:
 What a product is as an object, such as a saree, a diary or a hand fan. Every product has one.
@@ -34,16 +30,48 @@ _Avoid_: Category, technique, art form
 The Indian district a product comes from, such as Bankura or Birbhum. It belongs to the product, because one craft can be at home in several districts.
 _Avoid_: Place, origin, region
 
+**Stock nature**:
+How a product comes to be in stock: one of a kind, a small batch, an assorted design or made to order. It decides what its page says of how many are left.
+_Avoid_: Stock type, availability
+
+**Option**:
+The same piece in another size, or with and without something, such as a saree with its blouse piece or without. Each has its own price, count and SKU, and its own measurements, parcel and "What's included" where they differ. The same design in another colour or pattern is a product of its own. The shop plugin's code says "variant".
+_Avoid_: Variation, version
+
 **Arrival batch**:
 The products of one craft that arrived at the store on the same day, such as the Kantha unpacked on 21 December.
 _Avoid_: Collection, drop, release
+
+**Old address**:
+An address that a product was published at and isn't any more. It leads to the product for good, and no other product is given it until that one is deleted for good.
+_Avoid_: Redirect, alias
+
+**Draft**:
+What the store owner has saved and not published. A page or a craft saves itself as one while they type, and a product as they press. No shopper sees it.
+_Avoid_: Revision, unpublished changes
 
 **Article**:
 One piece of writing on the blog, such as "How a Kantha is made". It has one topic, such as Crafts or Care. Shoppers read "story"; the code and the admin panel say "article".
 _Avoid_: Post, entry
 
+**Main photograph**:
+The one photograph that stands for a product where a single one shows, such as on its card. It is the first, unless the store owner marked another.
+_Avoid_: Cover, hero, thumbnail
+
+**Marked point**:
+The point of a photograph that the store owner chose to stay in view, wherever a page shows a part of it alone. Payload calls it the focal point.
+_Avoid_: Crop
+
+**Hidden product**:
+A product that is published and that shoppers can't see, because something they or the courier need is missing or untrue, such as its price or its weight. The admin panel names each thing, and lists such products under "Hidden from the store".
+_Avoid_: Draft (nobody has published that one), unavailable, sold out
+
+**On sale**:
+Of a product, that shoppers can see it and buy it, as the admin panel says after a save. The code says "shown" of one that they can see, sold or not.
+_Avoid_: Live, active
+
 **For sale**:
-Of a product, that it is published and at least one of it can be bought now, or one of its options if it has any. A category or a craft has something for sale while one of its products is.
+Of a product, that shoppers can see it and at least one of it can be bought now, or one of its options if it has any. A craft or an item type has something for sale while one of its products is.
 _Avoid_: Available, active, live
 
 ### Buying

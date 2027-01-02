@@ -9,7 +9,7 @@ type Row = {
 }
 
 /** Every page that a shopper can open. tests/lhci/budgets.mjs says which step of docs/spec builds each next one. */
-export const PAGES: Row[] = [{ path: "/about" }]
+export const PAGES: Row[] = [{ path: "/about" }, { path: "/products/sky-blue-floral-diary" }]
 
 /** Holds an open page to every automatic check. The store's own rules come last, since they enlarge its text. */
 export async function expectNoFault(page: Page) {

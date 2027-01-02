@@ -4,11 +4,11 @@ The store of [ArtisanKatha](https://artisankatha.com), which sells craft pieces 
 
 It will take the place of the store that runs today. It is built one ticket at a time, and most of its pages don't open yet.
 
-| What works                                                                                         | What comes                                                                                                              |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| About, in the store's own design, with the header, the phone menu and the footer                   | The home, the shop, a product, the cart, the checkout, sign-in, the account and the orders                              |
-| The admin panel, with pages, photographs, products, options, carts, orders, addresses and accounts | Crafts, prices in rupees, Razorpay, delivery, invoices, emails, the blog and reviews                                    |
-| A page that stays, and says so, when the line drops or the store fails                             | [The spec](docs/spec/README.md) has every step, and the [issues](https://github.com/sugchh/ak/issues) a ticket for each |
+| What works                                                                                                                                                                                                        | What comes                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| About and a product's page, in the store's own design, with the header, the phone menu and the footer                                                                                                             | The home, the shop, the cart, the checkout, sign-in, the account and the orders                                         |
+| The admin panel, with pages, photographs, products, crafts, item types, prices in rupees, carts, orders and accounts. It says whether shoppers can see a product, and why not. A product is one form and one save | Razorpay, delivery, invoices, emails, the blog and reviews                                                              |
+| A page that stays, and says so, when the line drops or the store fails                                                                                                                                            | [The spec](docs/spec/README.md) has every step, and the [issues](https://github.com/sugchh/ak/issues) a ticket for each |
 
 ## Run it on your Mac
 
@@ -41,6 +41,8 @@ You need [Docker](https://www.docker.com), Node of the version in `.node-version
 5. Open <http://localhost:3000/admin>, and make the first account. It is the store's admin.
 6. Under **Pages**, make a page with the title "About" and publish it. It opens at <http://localhost:3000/about>, and so does <http://localhost:3000> until there is a home.
 
+Photographs stay on your Mac, in `public/media`. To keep them in the development bucket at Cloudflare R2, fill in the four `S3_` settings of `.env` and try them with `pnpm check:bucket`.
+
 ## Check it
 
 ```bash
@@ -64,6 +66,7 @@ They use databases and ports of their own, so your `.env` and your data are out 
 | `src/components`                                             | The parts that pages are made of                                                   |
 | `src/lib`                                                    | What the parts share, and how pages read their data                                |
 | `src/collections`, `src/globals`, `src/blocks`, `src/fields` | What the admin panel edits: lists, settings, and the parts of a page               |
+| `src/seed`                                                   | The sample products that the tests show, and that will fill a local store          |
 | `tests`                                                      | The tests on Postgres, in the browser and for speed, and the store that they start |
 | `docs`                                                       | The spec, the decisions, and the notes for whoever builds next                     |
 

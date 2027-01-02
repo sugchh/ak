@@ -11,18 +11,18 @@ The header, the phone menu, the footer, the design, and the behaviour that every
 
 ## Links
 
-- **FRM-1** The header's links, the menu's links and the footer's columns are edited in the admin panel, in the Header and Footer settings. A link goes to a page, a category, a craft or an address typed by hand.
+- **FRM-1** The header's links, the menu's links and the footer's columns are edited in the admin panel, in the Header and Footer settings. A link goes to a page, a craft, an item type or an address typed by hand.
 - **FRM-2** The announcement bar's sentences are edited in the Header settings. No sentence, no bar.
-- **FRM-3** A link shows only when its page exists. Each step adds the links to the pages it builds. A link to a category, a craft or an item type shows only while it has a product for sale, in the menu, the footer and every list, so Art waits for its first one. Interface gap 128.
+- **FRM-3** A link shows only when its page exists. Each step adds the links to the pages it builds. A link to a craft or an item type shows only while it has a product for sale, in the menu, the footer and every list. Interface gap 128.
 - **FRM-4** The menu's first item is "All pieces", so its name matches the page it opens. Fixes: U22.
 
 ## Moving between pages
 
 - **FRM-5** When a link changes the page, the focus moves to the page's main part, and the next Tab reaches that page's first control. It never lands in the footer. Fixes: G112.
-- **FRM-6** After a page change, a screen reader hears the new page's heading, never the heading of the page just left. Moving the focus to the new heading may do this and FRM-5 together. Check it on category, product and craft pages. Fixes: G113.
+- **FRM-6** After a page change, a screen reader hears the new page's heading, never the heading of the page just left. Moving the focus to the new heading may do this and FRM-5 together. Check it on the shop, product and craft pages. Fixes: G113.
 - **FRM-7** "Skip to content" moves the focus without adding a step to the browser's history, so Back still leaves the page. It is a pill, like everything else a shopper presses. Fixes: G98. Interface gap 220.
 - **FRM-8** On a phone, Back closes whatever is open on top: the menu, Filters, Sort, All types, the bag drawer, a dialog or the full-screen photo. A second Back leaves the page. Ticked filters stay ticked after the first Back. Use `CloseWatcher` where the browser has it, and a history step elsewhere. Fixes: G22.
-- **FRM-9** An address with capital letters goes to the same address in small letters, for every page that has a name in its address: `/shop/Textiles` opens `/shop/textiles`. Fixes: G65.
+- **FRM-9** An address with capital letters goes to the same address in small letters, for every page that has a name in its address: `/crafts/Kantha` opens `/crafts/kantha`. Fixes: G65.
 - **FRM-10** The words of the page not found are "We can't find this page", with the "Arre!" sticker, a row of new products and a way to search. Fixes: U43.
 
 ## When the line drops or the store fails
@@ -171,8 +171,8 @@ A rule without a number comes from the design alone. Where `DESIGN.md` says othe
 The store owner asked for these on 31 December 2026. The wishlist's own button comes with step 10.
 
 - **FRM-74** Each icon of the header has its word under it, always in sight, at 12 px: Account, Wishlist and Bag, with Help before them from 768 px, and Search below 1,024 px. When the words don't fit, as with larger text, all of them go together, and each icon keeps its name for a screen reader. Wishlist and Bag carry their count on haldi while they hold something. Check 360 px, and 390 px with the text at 200%.
-- **FRM-75** Signed out, the account's button shows a person's outline and says "Sign in". Signed in, it shows the shopper's initial on a green disc and says "Account", with a small arrow from 1,024 px. An account without a name keeps the outline, with the tick of FRM-26.
-- **FRM-76** From 1,024 px, Account opens a menu under it, by a press or a key and never by pointing. It holds the name and the email, then Your orders, Wishlist with its count, Addresses, Your details, a quiet rule and Sign out. Below 1,024 px, Account opens the account's page, whose tabs are Orders, Wishlist, Addresses and Your details.
+- **FRM-75** Signed out, the account's button shows a person's outline and says "Sign in". Signed in, it shows the shopper's initial on a green disc and says "Account". An account without a name keeps the outline, with the tick of FRM-26.
+- **FRM-76** Account opens the account's page at every width, and no menu opens under it, by the store owner's word of 2 January 2027. The page's tabs are Orders, Wishlist, Addresses and Your details, and from 1,024 px they stand in its side menu with Sign out (ACC-45).
 - **FRM-77** The first time an account is signed in, a note points at the account's button: "This is your account. Your orders, addresses and details are here.", with "Got it". It shows once for each account and never at the checkout. It leaves the focus alone, and Esc closes it too.
 
 ## Left for later steps
@@ -181,11 +181,10 @@ What this step doesn't do yet, because a page or a part of a later step brings i
 
 Until step 3 builds the home, `/` leads to About by a redirect of `next.config.ts`, which that step takes away.
 
-- **FRM-1** A link of the header, the menu or the footer to a craft: step 2, which makes the crafts' collection.
-- **FRM-3** A link to a craft or to an item type, which also shows only while something of it is for sale: step 2, which makes both. A category whose last product an order takes keeps its link for up to a day, since the shop plugin lowers the stock without telling the store. Step 4 brings lists and links up to date at the next page load (LST-29).
-- **What comes over unchanged** The rest of `components/ui`. The badge comes with the first product card, at step 3. The dialog, the sort's menu, the page numbers and the choices of a filter: step 4. The row that opens a part of a product's page: step 5. The look of a field: step 7. A field's error and the fields of a form: step 8. The fact tag, and the toast with its Undo and Close: step 10.
+- **FRM-1** A link of the header, the menu or the footer to a craft can be chosen, and shows once step 6 has built the craft's page.
+- **FRM-3** A craft or an item type whose last product an order takes keeps its link for up to a day, since the shop plugin lowers the stock without telling the store. Step 4 brings lists and links up to date at the next page load (LST-29).
+- **What comes over unchanged** The rest of `components/ui`. The badge comes with the first product card, at step 3. The dialog, the sort's menu, the page numbers and the choices of a filter: step 4. The look of a field: step 7. A field's error and the fields of a form: step 8. The fact tag, and the toast with its Undo and Close: step 10.
 - **What comes over unchanged** A flush link, a quiet link, a card's link, the zoom buttons and a small notice's box in the store's looks: each with the step that draws it.
-- **FRM-6** A category counts as a page of its own though its name is in the query. When step 4 gives it an address, that exception goes.
 - **FRM-8 and FRM-66** Filters, Sort and All types (step 4), the full-screen photo (step 5) and the bag drawer (step 10) each take the part that closes the menu on Back, and the one that holds back a second press. A sheet has both by itself, and a dialog or a menu under a button calls them. A change of the address closes what is open, so ticks stay out of the address until the sheet is closed.
 - **FRM-10** The words of the page not found, and its way home: ticket #13. Until then an address that names nothing shows Next.js's own page, which doesn't name its language either.
 - **FRM-11** A page number and a filter of the store's own: step 4. Its search form gives its word back when the line is cut, and "Try again" searches again, and no page holds the form yet. What keeps the page takes every page change for a new step in the history, so a filter that replaces the address of a page with a loader would go one step too far back when it is lost: step 4 sees to it.
@@ -195,7 +194,7 @@ Until step 3 builds the home, `/` leads to About by a redirect of `next.config.t
 - **FRM-15** With JavaScript off, a page not found and a page that fails on the server are blank, because Next.js sends both without HTML and has no place for the words. No step brings them while that stays so.
 - **FRM-25** The wishlist in the menu: step 10. Sign out under the account's name: step 8. The crafts with their photographs: step 2.
 - **FRM-31** The checkout sends a signed-out shopper to Sign in: step 10.
-- **FRM-31** The loader between the pages of the store's frame comes with its second page, at step 3. A page that is drawn at each request would answer 200 behind it for an address that names nothing.
+- **FRM-31** The loader between the pages of the store's frame comes with a page that isn't drawn at each request, at step 3. Such a page, as a product's is, would answer 200 behind it for an address that names nothing.
 - **FRM-46** The sheet that holds one job, with 28 to 32 px inside it and 20 px to the next one: step 4, with the filters. The sheet of one centred thing, such as an error page's, is there.
 - **FRM-48** The corners of a product's card and of the photograph inside it: step 3, with the card.
 - **FRM-50** The look of what is chosen, for which the wash is among the colours: a filter and an order in Sort at step 4, the page shown in the policies' menu at step 7 and in the account's at step 8, and an address and a way to pay at step 10.
@@ -206,15 +205,14 @@ Until step 3 builds the home, `/` leads to About by a redirect of `next.config.t
 - **FRM-67** Filters and Sort at 844 × 390 px with the text at 200%: step 4. The end of the payment hold: step 10. A sheet that is taller than the screen scrolls whole by itself. One whose top and foot stay in place lets its middle go whole on a short screen, or its rows are left with no room.
 - **FRM-68** The words that a code has gone, and "Logged out successfully." after a press on Sign out: step 8. The checkout that stopped: step 10.
 - **FRM-69** A count's answer: step 4. A "Check again"'s: step 5. "Account created successfully.", whose words come with its page and so go unread: step 8. A PIN code's, with the city and state that it fills in: step 9.
-- **FRM-64** The loader is built, and no page draws it: the store has one page yet. Step 3 switches it on with its second page, by a `loading.tsx` in the store's folder that gives back `PageLoader`. Until then a browser case puts its markup in About's place. It stands on cotton, and a page whose coming ground is known to be cloth gives it that.
+- **FRM-64** The loader is built, and no page draws it: a product's page has none, or an address that names no product would answer 200. Step 3 switches it on, by a `loading.tsx` in the store's folder that gives back `PageLoader`. Until then a browser case puts its markup in About's place. It stands on cotton, and a page whose coming ground is known to be cloth gives it that.
 - **FRM-64** The other rows of the table: a product, a craft and the loader between pages at step 3; a page number, a filter, a sort, a tile and a search at step 4; an option, a photograph and the delivery check at step 5; a PIN code and an address at step 9; the bag, the heart and "Place order" at step 10; "Opening payment" at step 11; an invoice at step 13. "Show older orders" and "Make default" come with the account's pages, at step 8 and step 12.
 - **FRM-65** A page whose own script was lost while it was fetched ahead opens on its error page, whose "Try again" brings it. So does a lost Back to a page that the browser no longer holds show that page's loader, until "Try again". Step 3 tries both in the store's frame, with its second page.
 - **FRM-65** The words for products that didn't come: step 4. The shop plugin waits for an answer for as long as the browser does, so a press on the cart and the page that a bank sends a payer back to need an end of their own: steps 10 and 11.
 - **FRM-70** "Your details are saved." and the list of what to mend: step 8 and step 10.
 - **FRM-71** The "+91" in its field, and the store's colours in a field that the browser fills in: step 8, with the first field of the store's own look. A new password may still be of any length, so "Use at least 8 characters." comes with step 8 too.
 - **FRM-74** The search's button, its field and the field's own "Clear the search": step 4. Help: step 7. The wishlist and the bag with their counts: step 10. Each button shows with its word as its page comes, and a browser case holds the whole row together until then.
-- **FRM-75 to FRM-77** Sign in and Account in the header and in the menu show once step 8 has built their pages: their links and the account's mark are there, and a browser case puts them into About. The arrow beside Account, its menu and the note at a first visit: step 8 too.
+- **FRM-75 to FRM-77** Sign in and Account in the header and in the menu show once step 8 has built their pages: their links and the account's mark are there, and a browser case puts them into About. The note at a first visit: step 8 too.
 - **FRM-37 and FRM-38** Minus and plus, the order summary and a total of ₹10,00,000: step 10.
 - **LST-10** In the old repo, Back to the shop sometimes stood at the page's top and not where a shopper left it, mostly just after the store had started. Nobody found the cause. The case of `moving.e2e.spec.ts` for it passes here on About, which has no loader. See first whether a loader that is shorter than the page still stands there as the browser puts the scroll back: step 4, which builds the shop.
-- **CAT-64** The names of a product's options and of their kinds, such as Size, have no page drawn again after a change. Nothing shows them but the product's page, which is drawn at each visit. When step 5 keeps that page, the two lists take the hooks of `src/hooks/redrawFrame.ts`, and leave the list `NEEDS_NONE` of its test.
 - **ACC-12** Each sign-up takes two connections to the database at once, so some 20 at one moment are all refused after five seconds, and every other page waits meanwhile (`src/collections/Users/hooks/ensureFirstUserIsAdmin.ts`): step 8.

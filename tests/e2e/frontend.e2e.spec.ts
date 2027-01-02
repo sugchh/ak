@@ -1,5 +1,6 @@
 import { login } from "../helpers/login"
-import { expect, signIn, test, type Page } from "./fixtures"
+import { expect, factsOfDiary, ownSku, signIn, test, type Page } from "./fixtures"
+import { choose, word } from "./panel"
 
 // What shoppers and the store owner do. Each step of docs/spec that builds a page brings its journeys.
 
@@ -25,14 +26,15 @@ test.describe("Admins", () => {
   test.beforeEach(({ page, admin }) => login({ page, user: admin }))
 
   test("can update and view prices on products", async ({ page }) => {
-    await page.goto("/admin/collections/products")
+    // The list opens on the newest, and other cases make products meanwhile.
+    await page.goto("/admin/collections/products?search=Test Product")
     const testProductLink = page.getByRole("link", { name: "Test Product", exact: true })
     await testProductLink.click()
 
-    const productDetailsButton = page.getByRole("button", { name: "Product Details" })
+    const productDetailsButton = page.getByRole("button", { name: "Price, stock and parcel" })
     await productDetailsButton.click()
 
-    const priceInput = page.locator('input.formattedPriceInput[placeholder="0.00"]')
+    const priceInput = page.getByLabel("Price, ₹")
     await priceInput.fill("20.00")
 
     await saveAndConfirmSuccess(page)
@@ -41,12 +43,12 @@ test.describe("Admins", () => {
   test("can update and view prices on variants", async ({ page }) => {
     await page.goto("/admin/collections/variants")
     const testProductWithVariantsLink = page.getByRole("link", {
-      name: "Test Product With Variants — Red",
+      name: "Test Product With Variants — Small",
       exact: true,
     })
     await testProductWithVariantsLink.click()
 
-    const variantPriceInput = page.locator('input.formattedPriceInput[placeholder="0.00"]').first()
+    const variantPriceInput = page.getByLabel("Price, ₹")
     await variantPriceInput.fill("25.00")
 
     await saveAndConfirmSuccess(page)
@@ -56,23 +58,16 @@ test.describe("Admins", () => {
     await page.goto("/admin/collections/products/create")
     const titleInput = page.locator("input#field-title")
     await titleInput.fill("New Product with Variants")
+    await saveFirstDraft(page)
     const slugInput = page.locator("input#field-slug")
     await expect(slugInput).toHaveValue("new-product-with-variants")
-    await page.getByRole("button", { name: "Add Gallery" }).click()
+    await page.getByRole("button", { name: "Add Photograph" }).click()
     const chooseFromExistingButton = page.getByRole("button", { name: "Choose from existing" })
     await chooseFromExistingButton.click()
     const firstFileButton = page.locator("button.default-cell__first-cell").first()
-    // The draft saves itself as it is filled in, and what is typed on top of a save can be lost. So the
-    // case goes on, as a person would, once a save holds the photograph.
-    const saved = page.waitForResponse(async (answer) => {
-      if (!answer.url().includes("autosave=true")) return false
-      const { doc } = await answer.json()
-      return Boolean(doc?.gallery?.[0]?.image)
-    })
     await firstFileButton.click()
-    await saved
 
-    const productDetailsButton = page.getByRole("button", { name: "Product Details" })
+    const productDetailsButton = page.getByRole("button", { name: "Price, stock and parcel" })
     await productDetailsButton.click()
 
     const enableVariantsCheckbox = page.locator("input#field-enableVariants")
@@ -114,11 +109,106 @@ test.describe("Admins", () => {
     await publishChangesButton.click()
     await expect(page.locator(".status__value")).toHaveText("Published")
 
-    // A visitor may read it from now on. The shop shows it once its step has built that.
-    const found = await request.get(
-      "/api/products?where[slug][equals]=new-product-with-variants&depth=0"
-    )
-    expect((await found.json()).docs).toHaveLength(1)
+    // It is saved, and no visitor reads it until it has an option to buy, and all else that it needs (CAT-7).
+    const found = "/api/products?where[slug][equals]=new-product-with-variants&depth=0"
+    expect((await (await page.request.get(found)).json()).docs).toHaveLength(1)
+    expect((await (await request.get(found)).json()).docs).toEqual([])
+  })
+
+  /** Presses Save Draft in the form of a new product: one saves on a press alone (CAT-61), and gets its address by it. */
+  async function saveFirstDraft(page: Page) {
+    await page.getByRole("button", { name: "Save Draft" }).click()
+    await expect(page).toHaveURL(/\/products\/\d+$/)
+  }
+
+  // The whole way of ticket #7: a product is made in the admin panel, and a shopper opens its page (CAT-1, CAT-4).
+  test("a product made in the admin panel opens for a shopper once it is published, at the price that was typed", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(120_000)
+    const title = `Indigo Runner ${word()}`
+    const address = `/products/${title.toLowerCase().replaceAll(" ", "-")}`
+    await page.goto("/admin/collections/products/create")
+    await page.locator("input#field-title").fill(title)
+    await saveFirstDraft(page)
+    await expect(page.locator("input#field-slug")).toHaveValue(address.replace("/products/", ""))
+    await choose(page, "craft", "Kantha")
+    await choose(page, "itemType", "Diary")
+    // The next free number is offered (product-form.e2e.spec.ts), which another case could take meanwhile.
+    await page.locator("input#field-sku").fill(await ownSku(page.request))
+    await page.getByRole("button", { name: "Add Photograph" }).click()
+    await page.getByRole("button", { name: "Choose from existing" }).click()
+    await page.locator("button.default-cell__first-cell").first().click()
+    await page.getByRole("button", { name: "Price, stock and parcel" }).click()
+    const price = page.getByLabel("Price, ₹")
+    // As a person types it, and then as the field writes it.
+    await price.pressSequentially("1499")
+    await price.blur()
+    await expect(price).toHaveValue("1,499")
+    await page.locator("input#field-inventory").fill("2")
+
+    // No shopper sees a draft that is saved.
+    await page.getByRole("button", { name: "Save Draft" }).click()
+    const draft = async () => {
+      const { id } = { id: page.url().split("/").at(-1) }
+      return (await page.request.get(`/api/products/${id}?draft=true&depth=0`)).json()
+    }
+    await expect.poll(async () => (await draft()).priceInINR).toBe(149900)
+    const shopper = await (await browser.newContext()).newPage()
+    expect((await shopper.goto(address))?.status()).toBe(404)
+    const { docs } = await (
+      await shopper.request.get(`/api/products?where[title][equals]=${title}`)
+    ).json()
+    expect(docs).toEqual([])
+
+    await page.getByRole("button", { name: "Publish changes" }).click()
+    await expect(page.locator(".status__value")).toHaveText("Published")
+    expect(await draft()).toMatchObject({ priceInINR: 149900, inventory: 2, _status: "published" })
+
+    // CAT-7: it opens once it holds all that a shopper has to see. tests/e2e/verdict.e2e.spec.ts fills that in by hand.
+    expect((await shopper.goto(address))?.status()).toBe(404)
+    const facts = await factsOfDiary(page.request)
+    const id = page.url().split("/").at(-1)
+    await expect(await page.request.patch(`/api/products/${id}`, { data: facts })).toBeOK()
+    expect((await shopper.goto(address))?.status()).toBe(200)
+    const shown = shopper.getByRole("main")
+    await expect(shown.getByRole("heading", { level: 1 })).toHaveText(title)
+    await expect(shown.getByText("₹1,499", { exact: true }).first()).toBeVisible()
+    await expect(shown.getByText("Kantha", { exact: true })).toBeVisible()
+    await expect(shown.getByRole("img").first()).toBeVisible()
+
+    // And the list of products says the same.
+    await page.goto(`/admin/collections/products?search=${title}`)
+    await expect(page.locator("td.cell-priceInINR")).toHaveText("₹1,499")
+  })
+
+  // CAT-51
+  test("the form refuses a price that is negative, has three decimals or is above ₹10,00,000, and rounds none", async ({
+    page,
+  }) => {
+    await page.goto("/admin/collections/products?search=Apron")
+    await page.getByRole("link", { name: "Apron", exact: true }).click()
+    await page.getByRole("button", { name: "Price, stock and parcel" }).click()
+    const price = page.getByLabel("Price, ₹")
+    await expect(price).toHaveValue("3,000")
+    const button = page.locator("#action-save")
+    for (const [typed, reason] of [
+      ["1,499.999", "An amount has two decimals at most, such as 1,499.50."],
+      ["-5", "An amount can’t be less than ₹0."],
+      ["10,00,000.01", "An amount can’t be more than ₹10,00,000."],
+    ] as const) {
+      await price.fill(typed)
+      await button.click()
+      // Beside the field. The list over the form says it too, after the field's name.
+      await expect(page.getByText(reason, { exact: true }), typed).toBeVisible()
+      // What was typed stays, to be mended.
+      await expect(price).toHaveValue(typed)
+    }
+    const { docs } = await (
+      await page.request.get("/api/products?where[slug][equals]=apron&depth=0")
+    ).json()
+    expect(docs).toMatchObject([{ priceInINR: 300000 }])
   })
 
   test("can view orders", async ({ page, shopper }) => {
@@ -135,7 +225,8 @@ test.describe("Admins", () => {
     const saveButton = page.locator("#action-save")
     await saveButton.click()
 
-    const successMessage = page.locator("text=Updated successfully")
+    // CAT-10
+    const successMessage = page.getByText("Saved. This product is on sale")
     await expect(successMessage).toBeVisible()
   }
 })

@@ -4,7 +4,7 @@ Where the work stands, for a session that knows nothing of the earlier ones. **D
 
 ## Where the work stands
 
-This repo began on 1 January 2027 with the store's own files from `sugchh/ak-labs`, without Payload's e-commerce template ([ADR 7](../adr/0007-the-store-starts-again-without-the-template.md)). It holds what tickets #4, #5 and #6 built: the store's design, its header, phone menu and footer, About, moving between pages, and what keeps a page when the line drops. Those three are closed. No other ticket is started, and #7 comes next. The store owner works in this repo alone now: nothing is mended in `sugchh/ak-labs` any more, and a fault of what waits there is mended as a ticket fetches it. The move itself is finished: every check ran here, and two reviewers who didn't do it compared this tree with the old one.
+This repo began on 1 January 2027 with the store's own files from `sugchh/ak-labs`, without Payload's e-commerce template ([ADR 7](../adr/0007-the-store-starts-again-without-the-template.md)). It holds what tickets #4 to #11 built: the store's design, its header, phone menu and footer, About, moving between pages, what keeps a page when the line drops, a product with its page, its lists and one price in rupees, the rules that say whether shoppers see it, its photographs, the form that fills one in with one save, and the rules of the admin panel for every list. The store owner works in this repo alone now: nothing is mended in `sugchh/ak-labs` any more, and a fault of what waits there is mended as a ticket fetches it. The move itself is finished: every check ran here, and two reviewers who didn't do it compared this tree with the old one.
 
 - [notes.md](notes.md) says which parts and classes are there to build with, and what trips people up. Read it before the next ticket.
 - [From ak-labs](../from-ak-labs.md) lists the store's own code and test cases that wait in the old repo until their page is built.
@@ -14,7 +14,7 @@ This repo began on 1 January 2027 with the store's own files from `sugchh/ak-lab
 
 The choices below, which the store owner hasn't answered yet.
 
-Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a category it links to was deleted meanwhile.
+Known and left alone: a flick can fail to close the menu when a phone is busy for a tenth of a second (Base UI), and saving the footer's settings gives a server error when a craft or an item type that it links to was deleted meanwhile.
 
 Waiting for its step: each sign-up takes two connections to the database. `src/collections/Users/hooks/ensureFirstUserIsAdmin.ts` asks Payload for the users without the change's own `req`, while the change keeps its first connection. Of 20 sign-ups at one moment, all were refused after 5 s, and another page waited 4.7 s meanwhile. Pass `req`, with `limit: 1`, and add a case of 20 sign-ups beside the one of 20 carts in `carts.int.spec.ts` (ticket #21).
 
@@ -30,6 +30,8 @@ Each is built as said here, and easy to change.
 - With JavaScript off, the drawn sheet comes first and the page's own words stay after it.
 - On a laptop, the offline message, the page that couldn't load at all and the sheet for JavaScript off follow their nearest drawings, since they have none of their own.
 - "Try again" on an error page is wider than drawn on a laptop, so that it keeps its width while it says "Trying again".
+- An assorted design with more than five left says "In stock" under its tag, as a small batch does beside its price. The drawings have it with three left.
+- A product's page says "Kantha from Birbhum, West Bengal", as PRD-35 has it, where the drawings say "Kantha, a craft of Birbhum".
 - From 768 to 1,023 px, About's photographs are as wide as the page's column. They have no drawing there.
 - The space over the footer is each page's own, as drawn: 72 px on About, and 48 px below 1,024 px.
 

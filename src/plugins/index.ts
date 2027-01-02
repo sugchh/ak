@@ -4,15 +4,23 @@ import type { GenerateTitle, GenerateURL } from "@payloadcms/plugin-seo/types"
 import { ecommercePlugin } from "@payloadcms/plugin-ecommerce"
 
 import type { Order, Page, Product } from "@/payload-types"
+import { addressIn, isMoving } from "@/lib/folders"
+import { RUPEES } from "@/lib/money"
 import { getServerSideURL } from "@/utilities/getURL"
 import { CartsCollection } from "@/collections/Carts"
-import { ProductsCollection, VariantsCollection } from "@/collections/Products"
+import { ChoicesCollection, ProductsCollection, VariantsCollection } from "@/collections/Products"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
 import { customerOnlyFieldAccess } from "@/access/customerOnlyFieldAccess"
 import { isAdmin } from "@/access/isAdmin"
 import { isDocumentOwner } from "@/access/isDocumentOwner"
+import { inRupeesPlugin } from "./inRupees"
 import { keepReasonsPlugin } from "./keepReasons"
+import { manyAtOncePlugin } from "./manyAtOnce"
+import { recordChangesPlugin } from "./recordChanges"
+import { refuseOldTabPlugin } from "./refuseOldTab"
+import { storagePlugin } from "./storage"
+import { wholeToPublishPlugin } from "./wholeToPublish"
 import { withoutNulPlugin } from "./withoutNul"
 
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
@@ -21,9 +29,9 @@ const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
 
 const generateURL: GenerateURL<Product | Page> = ({ collectionConfig, doc }) => {
   const url = getServerSideURL()
-  const folder = collectionConfig?.slug === "products" ? "/products" : ""
-
-  return doc?.slug ? `${url}${folder}/${doc.slug}` : url
+  if (!doc?.slug) return url
+  const list = collectionConfig?.slug ?? ""
+  return `${url}${isMoving(list) ? addressIn(list, doc.slug) : `/${doc.slug}`}`
 }
 
 export const plugins: Plugin[] = [
@@ -36,6 +44,7 @@ export const plugins: Plugin[] = [
       isDocumentOwner,
     },
     carts: { cartsCollectionOverride: CartsCollection },
+    currencies: { defaultCurrency: RUPEES.code, supportedCurrencies: [RUPEES] },
     customers: {
       slug: "users",
     },
@@ -67,14 +76,24 @@ export const plugins: Plugin[] = [
     },
     products: {
       productsCollectionOverride: ProductsCollection,
-      variants: { variantsCollectionOverride: VariantsCollection },
+      variants: {
+        variantOptionsCollectionOverride: ChoicesCollection,
+        variantTypesCollectionOverride: ChoicesCollection,
+        variantsCollectionOverride: VariantsCollection,
+      },
     },
   }),
+  inRupeesPlugin,
+  recordChangesPlugin,
   // After the shop plugin, which brings the products: this one answers the SEO tab only of a list that is there.
   seoPlugin({
     generateTitle,
     generateURL,
   }),
+  wholeToPublishPlugin,
+  storagePlugin,
   keepReasonsPlugin,
+  refuseOldTabPlugin,
+  manyAtOncePlugin,
   withoutNulPlugin,
 ]

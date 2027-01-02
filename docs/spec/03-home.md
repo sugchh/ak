@@ -26,9 +26,9 @@ These come from the old store's open GitHub issues, named at the end of each rul
 
 These come from the review of the old store's interface on 31 December 2026, and from the design drawn from it. Interface gap 105 names one of its 255 gaps.
 
-- **HOM-11** The opening section says in one line how many products came, from where, and what the craft is: "7 pieces from Birbhum, West Bengal. Kantha is embroidery in simple running stitches." It has one button, "See all Kantha pieces" or "See all thread and bead jewellery", from the craft's own words for its pieces (CAT-2), and each of its four photographs opens its product. Interface gaps 121, 125.
+- **HOM-11** The opening section says in one line where the new products came from, and what the craft is: "From Birbhum, West Bengal. Kantha is embroidery in simple running stitches." It names no number of them (LST-44). It has one button, "See all Kantha pieces" or "See all thread and bead jewellery", from the craft's own words for its pieces (CAT-2), and each of its four photographs opens its product. Interface gaps 121, 125.
 - **HOM-12** The link of "Just in" reads "See all pieces" and stands on the heading's line. Each card gives the craft and the district, "Kantha, Birbhum". Interface gaps 122, 126, 201.
-- **HOM-13** 21 days after a batch arrived, its badge goes, and with it the chalk line and the word "new" on the home. Interface gap 127.
+- **HOM-13** 21 days after a batch arrived, the chalk line and the word "new" go from the home. Interface gap 127.
 
 ## The opening section
 
@@ -42,7 +42,7 @@ The store owner edits the opening section without code, by their request of 31 D
 "Just in at the stall" is one row of products. The store owner can add others, and choose what fills each, by their request of 31 December 2026.
 
 - **HOM-28** A row of products is a block of the home, and of any page in the admin panel. It holds a heading, how the products are chosen, how many show, which is 4, 6, 8 or 12, and a link with its own words and the list that it opens. From 1,024 px the products stand four across, by the store owner's choice of 1 January 2027, and a row of 6 stands six across. "Just in at the stall" starts with 4. The store owner adds as many rows as they like, and moves, copies or removes them.
-- **HOM-29** The products are chosen in one of the ways below. Each way but Featured can be narrowed to a craft, an item type, a category, an arrival batch or a highest price, so "Newest, Kantha, under ₹1,000" is a row.
+- **HOM-29** The products are chosen in one of the ways below. Each way but Featured can be narrowed to a craft, an item type, an arrival batch or a highest price, so "Newest, Kantha, under ₹1,000" is a row.
 
 | Choice         | Which products come first                                                             |
 | -------------- | ------------------------------------------------------------------------------------- |

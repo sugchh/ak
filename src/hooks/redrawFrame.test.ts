@@ -4,7 +4,7 @@ import { expect, it } from "vitest"
 
 import * as redraws from "./redrawFrame"
 
-// A page is kept for up to a day, so what it shows of a list or a setting stays old until the hooks of that one
+// A page is kept for up to an hour, so what it shows of a list or a setting stays old until the hooks of that one
 // have it drawn again (CAT-64). A new one fails here until it has them, or until it is said why it needs none.
 const NEEDS_NONE = {
   addresses: "a shopper's own, which no page that is kept shows",
@@ -12,9 +12,8 @@ const NEEDS_NONE = {
   orders: "a shopper's own",
   transactions: "a shopper's own",
   users: "a shopper's own",
-  // The product's page is drawn at each visit. Once a step keeps it, these two take the hooks (step 5).
-  variantOptions: "shown on the product's page alone",
-  variantTypes: "shown on the product's page alone",
+  changes: "read in the admin panel alone",
+  oldAddresses: "asked for at each visit to an address that no product has",
   "payload-kv": "Payload's own",
   "payload-locked-documents": "Payload's own",
   "payload-migrations": "Payload's own",

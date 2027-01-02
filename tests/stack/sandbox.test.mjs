@@ -65,6 +65,13 @@ test("each service has a made-up key, which says that it is one", async () => {
   }
 })
 
+// CAT-37
+test("photographs stay on the disk, whatever bucket the shell names", async () => {
+  const shell = { S3_BUCKET: "the-real-one", FILE_STORAGE: "the-real-one" }
+  const seen = await run(`console.log(JSON.stringify(process.env))`, shell)
+  assert.deepEqual([seen.FILE_STORAGE, seen.S3_BUCKET], ["local", KEYS.S3_BUCKET])
+})
+
 test("an environment file reads as missing, however it is asked for, and the example stays", async () => {
   const seen = await run(`
     import fs, { existsSync, readFileSync, statSync } from "node:fs"

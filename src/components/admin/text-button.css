@@ -1,0 +1,17 @@
+/* Payload's button without a look, as it stands among words: like the links there. */
+.text-button,
+.text-button .btn__content {
+  display: inline;
+}
+
+/* Its border is clear, and would push the words off the line of those around them. */
+.text-button .btn__content {
+  border: 0;
+}
+
+.text-button {
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}

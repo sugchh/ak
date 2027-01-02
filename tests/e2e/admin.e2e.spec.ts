@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto"
 
 import type { Request } from "@playwright/test"
+import sharp from "sharp"
 
-import { expect, type Page, test } from "./fixtures"
+import { expect, type Page, signIn, test } from "./fixtures"
 import { login } from "../helpers/login"
+import { addressOf, openForm, openPreview, saved } from "./panel"
 import { storeFaultsOf } from "./pages/checks"
 import { photograph } from "../stack/photograph.mjs"
+import { productCalled } from "../stack/product"
 import { heading, line, linkWith, richText, say } from "../stack/rich-text"
 import { KEYS } from "../stack/settings.mjs"
 
@@ -39,7 +42,8 @@ test.describe("Admin Panel", () => {
     await expect(editViewArtifact).toBeVisible()
   })
 
-  test("a photograph is uploaded, and the store serves it as it was", async ({ page }) => {
+  // The store writes it again, without what its file said of itself (CAT-36), so its bytes are others.
+  test("a photograph is uploaded, and the store serves it as it looked", async ({ page }) => {
     const [name, buffer] = [`${randomUUID()}.webp`, await photograph(200)]
     await page.goto("/admin/collections/media/create")
     await page.locator('input[type="file"]').setInputFiles({ name, buffer, mimeType: "image/webp" })
@@ -48,19 +52,46 @@ test.describe("Admin Panel", () => {
     await expect(page.getByText("Media successfully created")).toBeVisible()
     await expect(page).toHaveURL(/\/admin\/collections\/media\/\d+/)
 
-    const served = await page.request.get(`/api/media/file/${name}`)
-    expect(buffer.equals(await served.body())).toBe(true)
+    const served = await (await page.request.get(`/api/media/file/${name}`)).body()
+    expect(await sharp(served).metadata()).toMatchObject({
+      format: "webp",
+      width: 1200,
+      height: 1200,
+    })
+    const dotsOf = (file: Buffer) => sharp(file).removeAlpha().raw().toBuffer()
+    const [before, after] = [await dotsOf(buffer), await dotsOf(served)]
+    const apart = before.reduce((sum, dot, at) => sum + Math.abs(dot - after[at]!), 0)
+    expect(apart / before.length, "of 255, for each dot").toBeLessThan(4)
   })
 
   // Payload saves the first draft of these two while it draws the form, and Next.js refuses to have a page
   // drawn again from there (hooks/redrawFrame.ts).
-  for (const collection of ["pages", "products"]) {
+  for (const collection of ["pages", "crafts"]) {
     test(`the form of a new document opens, in ${collection}`, async ({ page }) => {
       await page.goto(`/admin/collections/${collection}/create`)
       await expect(page).toHaveURL(new RegExp(`/admin/collections/${collection}/\\d+$`))
       await expect(page.locator("input#field-title")).toBeVisible()
     })
   }
+
+  // CAT-61: after each save the form of a product says what shoppers see, and it asks before unsaved work is lost.
+  test("a product is saved on a press alone", async ({ page }) => {
+    const pressed = productCalled(`Pressed ${randomUUID()}`, { sku: null })
+    const { id } = await saved(page, "products", pressed)
+    await openForm(page, `collections/products/${id}`)
+    await page.locator("input#field-title").fill("Typed and not pressed")
+    await page.waitForTimeout(3_000)
+    const newest = async () =>
+      (await (await page.request.get(`/api/products/${id}?draft=true`)).json()).title
+    expect(await newest()).toMatch(/^Pressed/)
+    await page.locator("#action-save-draft").click()
+    await expect.poll(newest).toBe("Typed and not pressed")
+
+    await page.goto("/admin/collections/products/create")
+    await expect(page.locator("input#field-title")).toBeVisible()
+    await page.waitForTimeout(1_000)
+    await expect(page).toHaveURL(/\/products\/create$/)
+  })
 
   test("a page takes its address from its title, and the form says so", async ({ page }) => {
     await page.goto("/admin/collections/pages/create")
@@ -69,21 +100,17 @@ test.describe("Admin Panel", () => {
     await expect(page.getByText("such as /about-the-stall for About the stall")).toBeVisible()
   })
 
-  /** Opens the live preview of a page beside its form. The list of pages may hold it on a later page of its own. */
-  async function openPreview(page: Page, slug: string) {
-    const { doc, address } = await addressOf(page, "pages", slug)
-    await page.goto(`/admin/collections/pages/${doc.id}`)
-    const frame = page.locator("iframe#live-preview-iframe")
-    // The form stands in the page before its scripts run, and a press so early does nothing.
-    await expect(async () => {
-      if (!(await frame.isVisible()))
-        await page.getByRole("button", { name: "Live Preview" }).click()
-      await expect(frame).toBeVisible({ timeout: 2_000 })
-    }).toPass()
-    const preview = frame.contentFrame()
-    // A draft over the page may have another title.
-    await expect(preview.getByRole("heading", { level: 1 })).toBeVisible()
-    return { doc, address, preview }
+  /**
+   * Opens About as a visitor does after a save. Other cases save and open pages in this store too. So as this save ends,
+   * About may be being drawn for somebody who came before it, and Next.js gives each visit that comes meanwhile the same
+   * drawing, with the old words. One visit goes ahead and may be such a one. By its answer that drawing has ended, and a
+   * drawing that is still to come reads the store after the save. So the next visit is new, each time: this is no
+   * second try, and it fails where the store keeps an old drawing (src/lib/kept-pages.ts). kept-pages.e2e.spec.ts has
+   * the store to itself, and holds the very first visit to the new words.
+   */
+  async function openAfterSave(visitor: Page) {
+    await expect(await visitor.request.get("/about")).toBeOK()
+    return visitor.goto("/about")
   }
 
   // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
@@ -94,6 +121,87 @@ test.describe("Admin Panel", () => {
     await expect(preview.getByRole("heading", { name: "A draft about the stall" })).toBeVisible()
     await page.locator('input[name="hero.greeting"]').fill("Aaiye!")
     await expect(preview.getByText("Aaiye!")).toBeVisible()
+  })
+
+  // CAT-61 and CAT-64, all the way on the one real page that there is. No other case reads About's notice, whose words
+  // this one changes for shoppers and then brings back.
+  test("About is typed as a draft beside the real page, published, and brought back as it was", async ({
+    page,
+    admin,
+    browser,
+  }) => {
+    test.setTimeout(120_000)
+    const visitor = await (await browser.newContext()).newPage()
+    const old = "We answer every message ourselves, in the order they come."
+    const added = ` Also on Sundays, ${randomUUID().slice(0, 8)}.`
+    /** What a shopper reads in the notice at the next visit. */
+    const shown = async () => {
+      await openAfterSave(visitor)
+      return visitor.getByRole("main").getByRole("note").innerText()
+    }
+    expect(await shown()).toBe(old)
+    // Another case may have left a draft over About, which would be published with this one.
+    const { doc, address } = await addressOf(page, "pages", "about")
+    const published = await (await page.request.get(`${address}?depth=0`)).json()
+    await expect(await page.request.patch(`${address}?depth=0`, { data: published })).toBeOK()
+
+    const { preview } = await openPreview(page, "about")
+    const notice = preview.getByRole("main").getByRole("note")
+    const frame = page.locator("iframe#live-preview-iframe")
+    await page
+      .locator(".tabs-field__tab-button")
+      .filter({ hasText: /^Content/ })
+      .click()
+    const words = page.locator("#layout-row-3 .rich-text-lexical p").last()
+    await words.click()
+    await page.keyboard.press("End")
+    await page.keyboard.type(added)
+    // How long that takes is preview.e2e.spec.ts's.
+    await expect(notice).toContainText(added.trim())
+
+    for (const [device, width] of [
+      ["Phone", 390],
+      ["Laptop", 1280],
+    ] as const) {
+      await page.locator(".live-preview-toolbar-controls__breakpoint").click()
+      await page.getByRole("button", { name: device, exact: true }).click()
+      await expect
+        .poll(() => frame.evaluate((own: HTMLIFrameElement) => own.contentWindow!.innerWidth))
+        .toBe(width)
+      await expect(notice).toContainText(added.trim())
+    }
+
+    // Nobody but who is signed in to the panel sees it: no visitor, and not this browser once its session is gone.
+    expect(await shown()).toBe(old)
+    await page.context().clearCookies({ name: "payload-token" })
+    const same = await page.context().newPage()
+    await same.goto("/about")
+    await expect(same.getByRole("main").getByRole("note")).toHaveText(old)
+    await signIn(page, admin)
+    await same.reload()
+    await expect(same.getByRole("main").getByRole("note")).toContainText(added.trim())
+    await same.close()
+
+    await page.locator("#action-save").click()
+    await expect(page.getByText("successfully").first()).toBeVisible()
+    try {
+      expect(await shown()).toBe(`${old}${added}`)
+    } finally {
+      const { docs } = await (
+        await page.request.get(
+          `/api/pages/versions?where[parent][equals]=${doc.id}&sort=-updatedAt&depth=0&limit=10`
+        )
+      ).json()
+      const before = docs.find(
+        ({ version }: { version: object & { _status: string } }) =>
+          version._status === "published" && !JSON.stringify(version).includes("Also on Sundays")
+      )
+      await page.goto(`/admin/collections/pages/${doc.id}/versions/${before.id}`)
+      await page.getByRole("button", { name: /Restore this version/i }).click()
+      await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click()
+      await expect(page).toHaveURL(new RegExp(`/pages/${doc.id}$`))
+      expect(await shown()).toBe(old)
+    }
   })
 
   test("the live preview shows what is typed in a page's rich text", async ({ page }) => {
@@ -333,18 +441,36 @@ test.describe("Admin Panel", () => {
     await expect(stall).toHaveText(["About the stall", old])
     await page.goto("/admin/globals/footer")
 
-    expect(await save(changed, "/about?category=8")).toBe(200)
-    await visitor.goto("/about")
+    expect(await save(changed, "/products/apron")).toBe(200)
+    await openAfterSave(visitor)
     await expect(stall).toHaveText(["About the stall", changed])
-    await expect(stall.last()).toHaveAttribute("href", "/about?category=8")
+    await expect(stall.last()).toHaveAttribute("href", "/products/apron")
 
     // The form refuses an address that is no path of the store and no safe address, and says why.
     expect(await save(changed, "javascript:alert(1)")).toBe(400)
     await expect(page.getByText("Type a path of this store").first()).toBeVisible()
 
-    expect(await save(old, "/about?category=7")).toBe(200)
-    await visitor.goto("/about")
+    expect(await save(old, "/products/tray-7")).toBe(200)
+    await openAfterSave(visitor)
     await expect(stall).toHaveText(["About the stall", old])
+  })
+
+  // CAT-22: a form that was opened before the first save says so, and isn't taken for an old one. Its words stay as
+  // the store has them, since other cases read them.
+  test("a setting that nobody had saved is saved from its form, and saved again", async ({
+    page,
+  }) => {
+    await openForm(page, "globals/business")
+    const field = page.locator("input#field-legalName")
+    for (let press = 0; press < 2; press += 1) {
+      const words = await field.inputValue()
+      await field.fill(`${words} and more`)
+      await field.fill(words)
+      const answer = page.waitForResponse(/\/api\/globals\/business\?/)
+      await page.locator("#action-save").click()
+      expect((await answer).status()).toBe(200)
+      await expect(page.locator("#action-save")).toBeDisabled()
+    }
   })
 
   // FRM-9. Every page's name is in small letters, and a file keeps the name that it was uploaded with. This case
@@ -368,7 +494,7 @@ test.describe("Admin Panel", () => {
     const visitor = await (await browser.newContext()).newPage()
     try {
       await lead({ label: "Size chart", url: `/api/media/file/${name}` })
-      await visitor.goto("/about")
+      await openAfterSave(visitor)
       await visitor.getByRole("contentinfo").getByRole("link", { name: "Size chart" }).click()
       await expect(visitor).toHaveURL(`/api/media/file/${name}`)
       // The browser draws the file by itself, as its one picture.
@@ -379,7 +505,8 @@ test.describe("Admin Panel", () => {
   })
 
   test("a product's SEO tab shows the address that a shopper opens", async ({ page, baseURL }) => {
-    const slug = "test-product"
+    // No other case opens this one's form. Payload keeps a form locked for whoever else opened it last.
+    const slug = "sky-blue-floral-diary"
     const { doc } = await addressOf(page, "products", slug)
     await page.goto(`/admin/collections/products/${doc.id}`)
     await page.getByRole("button", { name: "SEO" }).click()
@@ -393,7 +520,7 @@ test.describe("Admin Panel", () => {
   }) => {
     const visitor = await (await browser.newContext()).newPage()
     const shown = async () => {
-      expect((await visitor.goto("/about"))?.status()).toBe(200)
+      expect((await openAfterSave(visitor))?.status()).toBe(200)
       const photographs = visitor.getByRole("main").getByRole("img")
       return photographs.evaluateAll((all) => all.map((each) => (each as HTMLImageElement).alt))
     }
@@ -462,12 +589,13 @@ test.describe("Admin Panel", () => {
     {
       what: "a collection",
       open: async (page: Page) => {
-        await page.goto("/admin/collections/categories")
-        await page.getByRole("link", { name: "Jewellery", exact: true }).click()
+        // The list opens on the newest, and other cases make item types meanwhile.
+        await page.goto("/admin/collections/itemTypes?search=Tray")
+        await page.getByRole("link", { name: "Tray", exact: true }).click()
       },
       field: "title",
       wrong: "",
-      right: "Jewellery",
+      right: "Tray",
       words: /^This field is required/,
     },
   ]) {
@@ -504,11 +632,5 @@ test.describe("Admin Panel", () => {
       await input.fill(right)
       await expect(reason).toBeHidden()
     })
-  }
-
-  const addressOf = async (page: Page, collection: string, slug: string) => {
-    const found = await page.request.get(`/api/${collection}?where[slug][equals]=${slug}&depth=1`)
-    const [doc] = (await found.json()).docs
-    return { doc, address: `/api/${collection}/${doc.id}` }
   }
 })

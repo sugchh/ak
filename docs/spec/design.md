@@ -7,9 +7,9 @@ The whole design of this store is drawn. The working store follows it closely. W
 **The canvas "The whole store, with the fixes": [claude.ai/artifact/2uYdQPAeSoqDvwBXjvE1oE](https://claude.ai/artifact/2uYdQPAeSoqDvwBXjvE1oE)**
 
 - It holds every page's layout, sizes, type, colours, words, states, components and movements, on a laptop and on a phone, and in some places on a tablet, on a phone held sideways and with large text.
-- It has 304 boards. 278 are screens of the store and 12 are live parts, which answer to a press as the store must. [The list below](#the-drawings-of-each-step) gives each one to its step. The others say where every interface gap is fixed, and show what the forms in the admin panel do.
+- It has 311 boards. 284 are screens of the store and 13 are live parts, which answer to a press as the store must. [The list below](#the-drawings-of-each-step) gives each one to its step. The others say where every interface gap is fixed, and show what the forms in the admin panel do.
 - It is private: it opens for the store owner's Claude account, and for whom they invite. A Claude session on that account reads a drawing as the file `project/<Drawing>.dc.html` of that artifact.
-- This list holds every drawing of version `1798807191-0536`, of 1 January 2027. A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
+- This list holds every drawing of version `1798839797-f973`, of 1 January 2027. A page follows the canvas as it is on the day it is built, since the store owner may still change a drawing. The list changes only when a drawing is added, renamed or taken away.
 - The festival homes are on a canvas of their own and wait for later, as [their rules](../later/festival-heroes.md) do.
 
 ## The rules
@@ -45,7 +45,7 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `MenuPhone`         | The menu, open on a phone                                      | 390 × 844     | –       |
 | `MenuSignedInPhone` | The menu of a signed-in shopper, on a phone                    | 390 × 844     | –       |
 | `NotFoundLaptop`    | Page not found, on a laptop                                    | 1,440 × 1,830 | –       |
-| `NotFoundPhone`     | Page not found, on a phone                                     | 390 × 2,203   | –       |
+| `NotFoundPhone`     | Page not found, on a phone                                     | 390 × 2,315   | –       |
 | `ErrorLaptop`       | The error page, on a laptop                                    | 1,440 × 1,172 | –       |
 | `ErrorPhone`        | The error page, on a phone                                     | 390 × 1,319   | –       |
 | `ErrorTryingPhone`  | The error page, trying a second time                           | 390 × 1,293   | –       |
@@ -57,8 +57,8 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `Foundations`       | The new finish: paper on cloth (a live part)                   | 1,440 × 2,303 | –       |
 | `Buttons`           | Buttons (a live part)                                          | 1,440 × 1,620 | –       |
 | `Fields`            | Fields (a live part)                                           | 1,440 × 2,171 | –       |
-| `Cards`             | Cards (a live part)                                            | 1,440 × 2,402 | –       |
-| `HeaderAndNav`      | Header and menu row (a live part)                              | 1,440 × 2,141 | –       |
+| `Cards`             | Cards (a live part)                                            | 1,440 × 2,430 | –       |
+| `HeaderAndNav`      | Header and menu row (a live part)                              | 1,440 × 2,169 | –       |
 | `Overlays`          | Overlays (a live part)                                         | 1,440 × 3,704 | –       |
 | `Messages`          | Messages (a live part)                                         | 1,440 × 1,680 | –       |
 | `Progress`          | Progress (a live part)                                         | 1,440 × 2,446 | –       |
@@ -81,38 +81,39 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | ---------------------- | ------------------------------------------------------ | ------------- | --------------------------------------- |
 | `TypesPhone`           | Shop by type, open on a phone                          | 390 × 844     | –                                       |
 | `TypesLaptop`          | Shop by type, open on a laptop                         | 1,440 × 900   | –                                       |
-| `ShopLaptop`           | All pieces, on a laptop                                | 1,440 × 2,411 | `/shop`                                 |
-| `ShopPhone`            | All pieces, on a phone                                 | 390 × 3,042   | `/shop`                                 |
-| `JewelleryLaptop`      | Jewellery, on a laptop                                 | 1,440 × 2,379 | `/shop/jewellery`                       |
-| `JewelleryPhone`       | Jewellery, on a phone                                  | 390 × 2,750   | `/shop/jewellery`                       |
-| `SareesPriceLaptop`    | Sarees from ₹3,000 to ₹9,999, on a laptop              | 1,440 × 2,302 | `/shop?type=saree&price=3000-9999`      |
-| `SareesPricePhone`     | Sarees from ₹3,000 to ₹9,999, on a phone               | 390 × 2,629   | `/shop?type=saree&price=3000-9999`      |
-| `BatchPhone`           | The new batch, on a phone                              | 390 × 2,549   | `/shop?batch=arrived-kantha-2026-12-21` |
+| `ShopLaptop`           | All pieces, on a laptop                                | 1,440 × 2,467 | `/shop`                                 |
+| `ShopPhone`            | All pieces, on a phone                                 | 390 × 3,119   | `/shop`                                 |
+| `SareesPriceLaptop`    | Sarees from ₹3,000 to ₹9,999, on a laptop              | 1,440 × 2,386 | `/shop?type=saree&price=3000-9999`      |
+| `SareesPricePhone`     | Sarees from ₹3,000 to ₹9,999, on a phone               | 390 × 2,741   | `/shop?type=saree&price=3000-9999`      |
+| `BatchPhone`           | The new batch, on a phone                              | 390 × 2,661   | `/shop?batch=arrived-kantha-2026-12-21` |
 | `FiltersPhone`         | Filters open, on a phone                               | 390 × 844     | –                                       |
 | `SortLaptop`           | Sort open, on a laptop                                 | 1,440 × 900   | –                                       |
 | `SortPhone`            | Sort open, on a phone                                  | 390 × 844     | –                                       |
-| `NoMatchLaptop`        | No piece matches the filters, on a laptop              | 1,440 × 1,975 | –                                       |
-| `NoMatchPhone`         | No piece matches the filters, on a phone               | 390 × 2,356   | –                                       |
+| `NoMatchLaptop`        | No piece matches the filters, on a laptop              | 1,440 × 2,003 | –                                       |
+| `NoMatchPhone`         | No piece matches the filters, on a phone               | 390 × 2,412   | –                                       |
 | `ShopTurningLaptop`    | Page 2 is on its way, on a laptop                      | 1,440 × 900   | –                                       |
 | `ShopTurningPhone`     | Page 2 is on its way, on a phone                       | 390 × 844     | –                                       |
 | `ShopFilteringLaptop`  | A filter is on its way, on a laptop                    | 1,440 × 900   | –                                       |
 | `ShopPageFailedPhone`  | The next page didn't come, on a phone                  | 390 × 844     | –                                       |
 | `SearchStartLaptop`    | Search, before a word, on a laptop                     | 1,440 × 1,674 | `/search`                               |
 | `SearchStartPhone`     | Search, before a word, on a phone                      | 390 × 844     | `/search`                               |
-| `SearchResultsLaptop`  | Search results for saree, on a laptop                  | 1,440 × 2,171 | `/search?q=saree`                       |
-| `SearchResultsPhone`   | Search results for saree, on a phone                   | 390 × 3,159   | `/search?q=saree`                       |
-| `SearchNoMatchLaptop`  | Search with no match, on a laptop                      | 1,440 × 2,125 | `/search?q=dupata`                      |
+| `SearchResultsLaptop`  | Search results for saree, on a laptop                  | 1,440 × 2,224 | `/search?q=saree`                       |
+| `SearchResultsPhone`   | Search results for saree, on a phone                   | 390 × 3,215   | `/search?q=saree`                       |
+| `SearchNoMatchLaptop`  | Search with no match, on a laptop                      | 1,440 × 2,097 | `/search?q=dupata`                      |
 | `SearchPartPhone`      | Search when one word finds nothing, on a phone         | 390 × 844     | –                                       |
-| `SearchNoMatchPhone`   | Search with no match, on a phone                       | 390 × 2,518   | `/search?q=dupata`                      |
+| `SearchNoMatchPhone`   | Search with no match, on a phone                       | 390 × 2,446   | `/search?q=dupata`                      |
 | `SearchFindingLaptop`  | The right word is on its way, on a laptop              | 1,440 × 900   | –                                       |
-| `SearchLargeText`      | Search with large text, on a phone                     | 390 × 1,887   | –                                       |
+| `SearchLargeText`      | Search with large text, on a phone                     | 390 × 1,823   | –                                       |
 | `SearchWordLargeText`  | A word in the search field with large text, on a phone | 390 × 844     | –                                       |
-| `SortLargeText`        | Filters and Sort with large text, on a phone           | 390 × 4,339   | –                                       |
+| `SortLargeText`        | Filters and Sort with large text, on a phone           | 390 × 4,391   | –                                       |
 | `FiltersSideways`      | Filters open on a phone held sideways                  | 844 × 390     | –                                       |
 | `ShopScrolled`         | All pieces on a laptop, scrolled                       | 1,440 × 900   | –                                       |
 | `TypesLargePhone`      | Shop by type, open on a large phone                    | 700 × 844     | –                                       |
 | `ShopPageTwoLaptop`    | All pieces, page 2, on a laptop                        | 1,440 × 1,959 | –                                       |
-| `ShopLastPageLaptop`   | All pieces, the last page, on a laptop                 | 1,440 × 2,081 | –                                       |
+| `ShopLastPageLaptop`   | All pieces, the last page, on a laptop                 | 1,440 × 2,608 | –                                       |
+| `ShopSoldPhone`        | Sold pieces at the end of the list, on a phone         | 390 × 1,322   | –                                       |
+| `CardTagsLaptop`       | The five tags on a card, on a laptop                   | 1,440 × 578   | –                                       |
+| `CardTagsPhone`        | The five tags on a card, on a phone                    | 390 × 1,204   | –                                       |
 | `FiltersOpeningPhone`  | Filters was tapped, on a slow phone                    | 390 × 844     | –                                       |
 | `FiltersCountingPhone` | Filters while it counts, on a phone                    | 390 × 844     | –                                       |
 | `FindingPhone`         | The pieces are on their way, on a phone                | 390 × 844     | –                                       |
@@ -121,15 +122,19 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 
 | Drawing                 | What it shows                                               | Size          | Address                                             |
 | ----------------------- | ----------------------------------------------------------- | ------------- | --------------------------------------------------- |
-| `SareeLaptop`           | A saree, on a laptop                                        | 1,440 × 2,540 | `/products/magenta-multicolour-floral-saree`        |
-| `SareePhone`            | A saree, on a phone                                         | 390 × 3,894   | `/products/magenta-multicolour-floral-saree`        |
+| `SareeLaptop`           | A saree, on a laptop                                        | 1,440 × 2,571 | `/products/magenta-multicolour-floral-saree`        |
+| `SareePhone`            | A saree, on a phone                                         | 390 × 3,927   | `/products/magenta-multicolour-floral-saree`        |
 | `SpectacleCaseLaptop`   | A spectacle case with a quantity, on a laptop               | 1,440 × 2,516 | `/products/pink-circle-petal-kantha-spectacle-case` |
 | `SpectacleCasePhone`    | A spectacle case with two chosen, on a phone                | 390 × 3,927   | `/products/pink-circle-petal-kantha-spectacle-case` |
 | `HairPinLaptop`         | A piece with two photographs, on a laptop                   | 1,440 × 2,516 | `/products/multicolour-cowrie-hair-pin-frame`       |
 | `PieceNoDayPhone`       | No day known, and a PIN code that starts with 0, on a phone | 390 × 844     | –                                                   |
-| `SoldPieceLaptop`       | A sold piece, on a laptop                                   | 1,440 × 2,228 | –                                                   |
-| `SoldPiecePhone`        | A sold piece, on a phone                                    | 390 × 3,334   | –                                                   |
+| `SoldPieceLaptop`       | A sold piece, on a laptop                                   | 1,440 × 2,233 | –                                                   |
+| `SoldPiecePhone`        | A sold piece, on a phone                                    | 390 × 3,331   | –                                                   |
 | `MadeToOrderPhone`      | A made-to-order piece, on a phone                           | 390 × 3,296   | –                                                   |
+| `AssortedLaptop`        | A piece of assorted design, on a laptop                     | 1,440 × 2,553 | –                                                   |
+| `AssortedPhone`         | A piece of assorted design, on a phone                      | 390 × 4,001   | –                                                   |
+| `OptionsLaptop`         | A piece with options, one of them sold out, on a laptop     | 1,440 × 2,630 | –                                                   |
+| `OptionsPhone`          | A piece with options, one of them sold out, on a phone      | 390 × 4,022   | –                                                   |
 | `FullScreenPhotoLaptop` | The full-screen photograph, on a laptop                     | 1,440 × 900   | –                                                   |
 | `FullScreenPhotoPhone`  | The full-screen photograph, on a phone                      | 390 × 844     | –                                                   |
 | `PieceAllInBagPhone`    | A piece whose last ones are in the bag, on a phone          | 390 × 844     | –                                                   |
@@ -141,7 +146,7 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `ShareCopiedLaptop`     | The link is copied, on a laptop                             | 1,440 × 900   | –                                                   |
 | `SharePhone`            | Share, pressed, on a phone                                  | 390 × 844     | –                                                   |
 | `PieceLargeText`        | A piece with large text, on a phone                         | 390 × 8,000   | –                                                   |
-| `PieceTablet`           | A piece on a tablet                                         | 768 × 3,786   | –                                                   |
+| `PieceTablet`           | A piece on a tablet                                         | 768 × 3,820   | –                                                   |
 | `PieceSideways`         | A piece on a phone held sideways                            | 844 × 390     | –                                                   |
 | `PhotoSideways`         | The full-screen photograph on a phone held sideways         | 844 × 390     | –                                                   |
 | `PieceScrolled`         | A piece on a laptop, scrolled                               | 1,280 × 800   | –                                                   |
@@ -153,14 +158,14 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | --------------------- | --------------------------------------------------- | ------------- | ----------------------------------- |
 | `CraftsLaptop`        | Crafts of India, on a laptop                        | 1,440 × 1,349 | `/crafts`                           |
 | `CraftsPhone`         | Crafts of India, on a phone                         | 390 × 1,941   | `/crafts`                           |
-| `KanthaLaptop`        | Kantha's page, on a laptop                          | 1,440 × 2,445 | `/crafts/kantha`                    |
-| `KanthaPhone`         | Kantha's page, on a phone                           | 390 × 3,058   | `/crafts/kantha`                    |
+| `KanthaLaptop`        | Kantha's page, on a laptop                          | 1,440 × 2,501 | `/crafts/kantha`                    |
+| `KanthaPhone`         | Kantha's page, on a phone                           | 390 × 3,170   | `/crafts/kantha`                    |
 | `ThreadAndBeadLaptop` | Thread and bead jewellery's page, on a laptop       | 1,440 × 2,394 | `/crafts/thread-and-bead-jewellery` |
-| `ThreadAndBeadPhone`  | Thread and bead jewellery's page, on a phone        | 390 × 2,712   | `/crafts/thread-and-bead-jewellery` |
+| `ThreadAndBeadPhone`  | Thread and bead jewellery's page, on a phone        | 390 × 2,684   | `/crafts/thread-and-bead-jewellery` |
 | `CraftsManyLaptop`    | Suppose twelve crafts: Crafts of India, on a laptop | 1,440 × 1,724 | –                                   |
 | `CraftsManyPhone`     | Suppose twelve crafts: Crafts of India, on a phone  | 390 × 2,623   | –                                   |
 | `KanthaStoryLaptop`   | Kantha's story, opened, on a laptop                 | 1,440 × 1,200 | –                                   |
-| `KanthaStoryPhone`    | Kantha's story, opened, on a phone                  | 390 × 2,100   | –                                   |
+| `KanthaStoryPhone`    | Kantha's story, opened, on a phone                  | 390 × 2,128   | –                                   |
 | `CraftsTablet`        | Crafts of India, on a tablet                        | 768 × 1,639   | –                                   |
 | `CraftNothingPhone`   | A craft with nothing for sale, on a phone           | 390 × 1,551   | –                                   |
 
@@ -226,7 +231,6 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `RegisterCodeElsewherePhone` | The code step, started again on another device, on a phone     | 390 × 1,425   | –                        |
 | `LinkExpiredPhone`           | A password link that has expired, on a phone                   | 390 × 1,425   | –                        |
 | `RegisterBackPhone`          | Create an account, back before the code is typed, on a phone   | 390 × 1,434   | –                        |
-| `AccountMenuLaptop`          | The account's menu, open on a laptop                           | 1,440 × 900   | –                        |
 | `AccountHintLaptop`          | The first time signed in, on a laptop                          | 1,440 × 900   | –                        |
 | `AccountHintPhone`           | The first time signed in, on a phone                           | 390 × 844     | –                        |
 | `AddressesLongWord`          | An address typed without spaces, on a phone                    | 390 × 1,703   | –                        |
@@ -252,9 +256,9 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `BagFromAccountPhone`       | The bag after signing in, on a phone                                         | 390 × 2,228   | –           |
 | `BagHasBothPhone`           | Both of the last two are in the bag, on a phone                              | 390 × 2,023   | –           |
 | `BagMadeToOrderPhone`       | A made-to-order piece beside another in the bag, on a phone                  | 390 × 2,268   | –           |
-| `BagEmptyLaptop`            | An empty bag, on a laptop                                                    | 1,440 × 1,763 | –           |
-| `BagEmptyPhone`             | An empty bag, on a phone                                                     | 390 × 2,019   | –           |
-| `BagEmptySignedOutPhone`    | An empty bag, signed out, on a phone                                         | 390 × 2,077   | –           |
+| `BagEmptyLaptop`            | An empty bag, on a laptop                                                    | 1,440 × 1,787 | –           |
+| `BagEmptyPhone`             | An empty bag, on a phone                                                     | 390 × 2,067   | –           |
+| `BagEmptySignedOutPhone`    | An empty bag, signed out, on a phone                                         | 390 × 2,125   | –           |
 | `BagChangedPhone`           | A bag that changed, on a phone                                               | 390 × 2,099   | –           |
 | `BagFewerPhone`             | Fewer in stock than the bag asks for, on a phone                             | 390 × 2,138   | –           |
 | `BagAddedLaptop`            | Added to your bag, on a laptop                                               | 1,440 × 900   | –           |
@@ -273,11 +277,11 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `CheckoutMinutesLeftPhone`  | Less than 2 minutes left to pay, on a phone                                  | 390 × 844     | –           |
 | `CheckoutSecondsLeftPhone`  | Less than 20 seconds left to pay, on a phone                                 | 390 × 844     | –           |
 | `CheckoutStoppedPhone`      | The checkout stopped, on a phone                                             | 390 × 1,355   | –           |
-| `WishlistLaptop`            | The wishlist, on a laptop                                                    | 1,440 × 1,779 | `/wishlist` |
-| `WishlistPhone`             | The wishlist, on a phone                                                     | 390 × 2,261   | `/wishlist` |
+| `WishlistLaptop`            | The wishlist, on a laptop                                                    | 1,440 × 1,815 | `/wishlist` |
+| `WishlistPhone`             | The wishlist, on a phone                                                     | 390 × 2,297   | `/wishlist` |
 | `WishlistSignedOutPhone`    | The wishlist, signed out, on a phone                                         | 390 × 1,447   | –           |
-| `WishlistEmptyLaptop`       | An empty wishlist, on a laptop                                               | 1,440 × 1,689 | –           |
-| `WishlistEmptyPhone`        | An empty wishlist, on a phone                                                | 390 × 2,055   | –           |
+| `WishlistEmptyLaptop`       | An empty wishlist, on a laptop                                               | 1,440 × 1,697 | –           |
+| `WishlistEmptyPhone`        | An empty wishlist, on a phone                                                | 390 × 2,058   | –           |
 | `WishlistSavedPhone`        | A piece just saved, on a phone                                               | 390 × 844     | –           |
 | `WishlistFullPhone`         | A full wishlist, on a phone                                                  | 390 × 844     | –           |
 | `WishlistRemovedPhone`      | Taken out of the wishlist, on a phone                                        | 390 × 844     | –           |
@@ -327,8 +331,10 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 | `OrderReturnedPhone`        | An order paid online that came back to the shop, on a phone   | 390 × 2,366   | –                             |
 | `OrderReturnedRefundPhone`  | An order that came back, once its refund has gone, on a phone | 390 × 2,448   | –                             |
 | `ReturnAskPhone`            | Asking to return a piece, on a phone                          | 390 × 2,122   | –                             |
-| `OrderReturnAskedPhone`     | A return asked for, on a phone                                | 390 × 2,615   | `/account/orders/order_1038`  |
+| `OrderReturnAskedPhone`     | A return asked for, on a phone                                | 390 × 2,673   | `/account/orders/order_1038`  |
+| `OrderPieceReturnedPhone`   | An order with one piece returned, on a phone                  | 390 × 2,794   | –                             |
 | `OrderCancelledCashPhone`   | A cancelled cash order, on a phone                            | 390 × 2,274   | `/account/orders/order_1031`  |
+| `OrderCancelledPaidPhone`   | A cancelled order that was paid online, on a phone            | 390 × 2,255   | –                             |
 | `OrderNotFoundPhone`        | An order that isn't in this account, on a phone               | 390 × 1,333   | –                             |
 | `OrdersWaitingPhone`        | Older orders are on their way, on a phone                     | 390 × 844     | –                             |
 | `AccountLaptop1280`         | Your orders on a small laptop                                 | 1,280 × 1,553 | –                             |
@@ -361,34 +367,35 @@ The product pages of step 5 show a craft without any review, so "What buyers sai
 
 ### Step 20: [Reviews from buyers](20-reviews.md)
 
-| Drawing                       | What it shows                                         | Size          | Address |
-| ----------------------------- | ----------------------------------------------------- | ------------- | ------- |
-| `ReviewsLaptop`               | What buyers said, on a laptop                         | 1,440 × 3,656 | –       |
-| `ReviewsPhone`                | What buyers said, on a phone                          | 390 × 5,545   | –       |
-| `ReviewWriteLaptop`           | Writing a review, on a laptop                         | 1,440 × 1,652 | –       |
-| `ReviewWritePhone`            | Writing a review, on a phone                          | 390 × 2,285   | –       |
-| `ReviewsOpenPhone`            | “Read the other 3” pressed, on a phone                | 390 × 5,955   | –       |
-| `ReviewsManyAllLaptop`        | Forty reviews, on a laptop                            | 1,440 × 3,893 | –       |
-| `ReviewsManyLaptop`           | Forty reviews, with “Loved it” pressed, on a laptop   | 1,440 × 3,820 | –       |
-| `ReviewsManyPhone`            | Forty reviews, on a phone                             | 390 × 6,265   | –       |
-| `ReviewsOneLaptop`            | One review, on a laptop                               | 1,440 × 3,383 | –       |
-| `ReviewsOnePhone`             | One review, on a phone                                | 390 × 5,030   | –       |
-| `ReviewsTwoLaptop`            | Two reviews, on a laptop                              | 1,440 × 3,383 | –       |
-| `ReviewsTwoPhone`             | Two reviews, on a phone                               | 390 × 5,410   | –       |
-| `ReviewsOtherPiecesLaptop`    | A saree nobody has reviewed yet, on a laptop          | 1,440 × 3,180 | –       |
-| `ReviewsOtherPiecesPhone`     | A saree nobody has reviewed yet, on a phone           | 390 × 4,464   | –       |
-| `ReviewPhotoLaptop`           | A buyer's photograph, opened, on a laptop             | 1,440 × 900   | –       |
-| `ReviewPhotoPhone`            | A buyer's photograph, opened, on a phone              | 390 × 844     | –       |
-| `ReviewPhotoLongLaptop`       | A long review over a buyer's photograph, on a laptop  | 1,440 × 900   | –       |
-| `ReviewPhotoLongPhone`        | A long review over a buyer's photograph, on a phone   | 390 × 844     | –       |
-| `ReviewWriteStartPhone`       | A review as it opens, on a phone                      | 390 × 2,281   | –       |
-| `ReviewWriteWrongPhone`       | A review that can't go yet, on a phone                | 390 × 2,787   | –       |
-| `ReviewWriteWrongLaptop`      | A review that can't go yet, on a laptop               | 1,440 × 2,069 | –       |
-| `ReviewWriteSendingLaptop`    | A review on its way, on a laptop                      | 1,440 × 1,652 | –       |
-| `ReviewWriteSendingPhone`     | A review on its way, on a phone                       | 390 × 2,285   | –       |
-| `ReviewSentLaptop`            | A review is sent, on a laptop                         | 1,440 × 1,522 | –       |
-| `ReviewSentPhone`             | A review is sent, on a phone                          | 390 × 1,899   | –       |
-| `ReviewKeptBackPhone`         | A review the shop kept back, on a phone               | 390 × 1,807   | –       |
-| `OrderDeliveredReviewLaptop`  | A delivered order, with its reviews, on a laptop      | 1,440 × 2,089 | –       |
-| `OrderDeliveredReviewPhone`   | A delivered order, with its reviews, on a phone       | 390 × 3,064   | –       |
-| `OrderDeliveredKeptBackPhone` | A delivered order with a review kept back, on a phone | 390 × 3,064   | –       |
+| Drawing                       | What it shows                                                | Size          | Address |
+| ----------------------------- | ------------------------------------------------------------ | ------------- | ------- |
+| `ReviewsLaptop`               | What buyers said, on a laptop                                | 1,440 × 3,765 | –       |
+| `ReviewsPhone`                | What buyers said, on a phone                                 | 390 × 5,548   | –       |
+| `ReviewWriteLaptop`           | Writing a review, on a laptop                                | 1,440 × 1,652 | –       |
+| `ReviewWritePhone`            | Writing a review, on a phone                                 | 390 × 2,285   | –       |
+| `ReviewsOpenPhone`            | “Read the other 3” pressed, on a phone                       | 390 × 6,010   | –       |
+| `ReviewsManyAllLaptop`        | Forty reviews, on a laptop                                   | 1,440 × 4,052 | –       |
+| `ReviewsManyLaptop`           | Forty reviews, with “Loved it” pressed, on a laptop          | 1,440 × 4,029 | –       |
+| `ReviewsManyPhone`            | Forty reviews, on a phone                                    | 390 × 6,391   | –       |
+| `ReviewsOneLaptop`            | One review, on a laptop                                      | 1,440 × 3,642 | –       |
+| `ReviewsOnePhone`             | One review, on a phone                                       | 390 × 5,028   | –       |
+| `ReviewsTwoLaptop`            | Two reviews, on a laptop                                     | 1,440 × 3,642 | –       |
+| `ReviewsTwoPhone`             | Two reviews, on a phone                                      | 390 × 5,413   | –       |
+| `ReviewsOtherPiecesLaptop`    | A saree nobody has reviewed yet, on a laptop                 | 1,440 × 3,289 | –       |
+| `ReviewsOtherPiecesPhone`     | A saree nobody has reviewed yet, on a phone                  | 390 × 4,706   | –       |
+| `ReviewPhotoLaptop`           | A buyer's photograph, opened, on a laptop                    | 1,440 × 900   | –       |
+| `ReviewPhotoPhone`            | A buyer's photograph, opened, on a phone                     | 390 × 844     | –       |
+| `ReviewPhotoLongLaptop`       | A long review over a buyer's photograph, on a laptop         | 1,440 × 900   | –       |
+| `ReviewPhotoLongPhone`        | A long review over a buyer's photograph, on a phone          | 390 × 844     | –       |
+| `ReviewWriteStartPhone`       | A review as it opens, on a phone                             | 390 × 2,281   | –       |
+| `ReviewWriteWrongPhone`       | A review that can't go yet, on a phone                       | 390 × 2,787   | –       |
+| `ReviewWriteWrongLaptop`      | A review that can't go yet, on a laptop                      | 1,440 × 2,069 | –       |
+| `ReviewWriteSendingLaptop`    | A review on its way, on a laptop                             | 1,440 × 1,652 | –       |
+| `ReviewWriteSendingPhone`     | A review on its way, on a phone                              | 390 × 2,285   | –       |
+| `ReviewSentLaptop`            | A review is sent, on a laptop                                | 1,440 × 1,522 | –       |
+| `ReviewSentPhone`             | A review is sent, on a phone                                 | 390 × 1,899   | –       |
+| `ReviewKeptBackPhone`         | A review the shop kept back, on a phone                      | 390 × 1,807   | –       |
+| `OrderDeliveredReviewLaptop`  | A delivered order, with its reviews, on a laptop             | 1,440 × 2,089 | –       |
+| `OrderDeliveredReviewPhone`   | A delivered order, with its reviews, on a phone              | 390 × 3,064   | –       |
+| `OrderDeliveredKeptBackPhone` | A delivered order with a review kept back, on a phone        | 390 × 3,064   | –       |
+| `ReviewsTryIt`                | Try it: a rating pressed, and “Back to all 40” (a live part) | 1,440 × 1,560 | –       |

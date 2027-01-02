@@ -78,7 +78,7 @@ These come from the old store's open GitHub issues, named at the end of each rul
 
 These come from the review of the old store's interface on 31 December 2026, and from the design drawn from it. Interface gap 105 names one of its 255 gaps.
 
-- **ACC-45** From 1,024 px the account's side menu, with the links of the header's (FRM-76) and Sign out, stands beside its pages. It stays while the next page comes, with that page marked at once. Interface gap 81.
+- **ACC-45** From 1,024 px the account's side menu, with the tabs of FRM-76 and Sign out, stands beside its pages. It stays while the next page comes, with that page marked at once. Interface gap 81.
 - **ACC-46** Once a code or a password link has gone, its page is headed "Check your email", in the browser's tab too. When none could be sent, the page says so and offers to send it, without a word about spam. The page of an old or a used link offers "Ask for a new link". Interface gaps 85, 179, 180.
 - **ACC-47** When Google can't join an account that has the same email, Sign in says that this account opens with a code or its password, and keeps the email filled in. Interface gap 93.
 - **ACC-48** On a laptop, Sign in and the pages of signing up hold the form alone, centred, with no photograph beside it.

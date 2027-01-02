@@ -26,14 +26,7 @@ export const ROWS = [
   { path: "/", script: 155, transfer: 900, photo: true, step: 3, waits: true },
   { path: "/shop", script: 155, transfer: 800, photo: true, step: 4, waits: true },
   { path: "/search?q=kantha", script: 155, transfer: 800, photo: true, step: 4, waits: true },
-  {
-    path: "/products/sky-blue-floral-diary",
-    script: 160,
-    transfer: 800,
-    photo: true,
-    step: 5,
-    waits: true,
-  },
+  { path: "/products/sky-blue-floral-diary", script: 160, transfer: 800, photo: true },
   { path: "/crafts/kantha", script: 155, transfer: 800, streams: true, step: 6, waits: true },
   { path: "/about", script: 155, transfer: 500, photo: true },
   {

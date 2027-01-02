@@ -10,6 +10,9 @@ export const DEVELOPMENT_POSTGRES_PORT = 5445
 /** Where the browser's store answers, beside the 3000 of `pnpm dev`. */
 export const STORE = "http://localhost:3200"
 
+/** The name of its database, on that server. Two stores can't share a port, so the port names it. */
+export const STORE_DATABASE = `ak_e2e_${new URL(STORE).port}`
+
 /** The port that the browser's store holds from its first step to its end, so that a second one stops. */
 export const STORE_LOCK_PORT = 3201
 
@@ -30,4 +33,14 @@ export const STAYS_HERE =
 export const KEYS = {
   PAYLOAD_SECRET: "payload-secret-not-for-production",
   PREVIEW_SECRET: "preview-secret-not-for-production",
+  // The store takes no bucket with "production" among its words (src/lib/photographs/bucket.ts).
+  S3_BUCKET: "ak-dev-not_for_production",
+  S3_ACCESS_KEY_ID: "access-key-not-for-production",
+  S3_SECRET_ACCESS_KEY: "secret-key-not-for-production",
 }
+
+/**
+ * What every test has beside the keys. The tests keep their photographs on the disk, whatever bucket is named (CAT-37).
+ * The one file that is about the bucket takes this away, and names the fake's address (tests/int/bucket.int.spec.ts).
+ */
+export const CHOICES = { FILE_STORAGE: "local" }

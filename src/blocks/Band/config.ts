@@ -6,6 +6,8 @@ import {
   lexicalEditor,
 } from "@payloadcms/richtext-lexical"
 
+import { shown } from "@/fields/shown"
+
 /** A band of cloth across the screen: one heading, with a few paragraphs beside it. */
 export const Band: Block = {
   slug: "band",
@@ -15,11 +17,10 @@ export const Band: Block = {
     {
       name: "heading",
       type: "text",
-      admin: {
-        description:
-          'The heading on the band, at the left on a laptop and over the words on a phone, such as "Who runs the stall". Up to 60 letters.',
-      },
-      maxLength: 60,
+      ...shown(
+        'Shown on the band, at the left on a laptop and over the words on a phone, such as "Who runs the stall".',
+        60
+      ),
       required: true,
     },
     {

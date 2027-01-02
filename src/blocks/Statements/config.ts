@@ -1,5 +1,7 @@
 import type { Block, Field } from "payload"
 
+import { shown } from "@/fields/shown"
+
 /** The rows of a neem band of statements. Step 3 gives the home the same ones (HOM-6). */
 const statements: Field = {
   name: "statements",
@@ -28,18 +30,13 @@ const statements: Field = {
     {
       name: "title",
       type: "text",
-      admin: {
-        description:
-          'The statement\'s name, in bold under the icon, such as "Wrapped and boxed". Up to 40 letters.',
-      },
-      maxLength: 40,
+      ...shown('Shown in bold under the icon, such as "Wrapped and boxed".', 40),
       required: true,
     },
     {
       name: "text",
       type: "textarea",
-      admin: { description: "A sentence or two under the name. Up to 200 letters." },
-      maxLength: 200,
+      ...shown("Shown under the statement's name: a sentence or two.", 200),
     },
   ],
 }
@@ -53,11 +50,10 @@ export const Statements: Block = {
     {
       name: "heading",
       type: "text",
-      admin: {
-        description:
-          'The heading on the green band, at the left on a laptop and over the statements on a phone, such as "How the stall works". Up to 60 letters.',
-      },
-      maxLength: 60,
+      ...shown(
+        'Shown on the green band, at the left on a laptop and over the statements on a phone, such as "How the stall works".',
+        60
+      ),
       required: true,
     },
     statements,

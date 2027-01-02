@@ -29,7 +29,7 @@ const push = (page: Page, address: string) =>
     address
   )
 
-// The store has no page but About yet, and it takes one with a category in its address for another page.
+// The links of a page to come lead to a product's page, which has a heading of its own (tests/stack/seed.ts).
 test.describe("a link to another page", () => {
   test("gives the focus to the page's main part, and a screen reader hears the page's own heading", async ({
     page,
@@ -37,12 +37,30 @@ test.describe("a link to another page", () => {
     await listen(page)
     await openAbout(page)
     await follow(page, main(page).getByRole("link", { name: "See what’s new" }))
-    await expect(page).toHaveURL("/about?category=1")
+    await expect(page).toHaveURL("/products/tray-1")
     await expect(main(page)).toBeFocused()
     await expect(main(page)).toHaveCSS("outline-style", "none")
-    await expect.poll(() => heard(page)).toEqual(["About the stall"])
+    await expect.poll(() => heard(page)).toEqual(["Tray 1"])
     await page.keyboard.press("Tab")
     await expect(main(page).getByRole("link").first()).toBeFocused()
+  })
+
+  // Two pages, each with a heading of its own.
+  test("has a screen reader hear the new page's heading and not the old one's, and the old one's at Back", async ({
+    page,
+  }) => {
+    await listen(page)
+    await page.goto("/products/sky-blue-floral-diary")
+    await waitForStillPage(page)
+    const footer = page.getByRole("contentinfo")
+    await follow(page, footer.getByRole("link", { name: "About the stall" }))
+    await expect(page).toHaveURL("/about")
+    await expect(main(page)).toBeFocused()
+    await expect.poll(() => heard(page)).toEqual(["About the stall"])
+    await page.goBack()
+    await expect(page).toHaveURL("/products/sky-blue-floral-diary")
+    await expect.poll(() => heard(page)).toEqual(["About the stall", "Sky Blue Floral Diary"])
+    await expect(page).toHaveTitle("Sky Blue Floral Diary | ArtisanKatha")
   })
 
   test("leaves the focus alone where only the query changes, as with a sort", async ({ page }) => {
@@ -61,9 +79,9 @@ test.describe("a link to another page", () => {
     await openAbout(page)
     const footer = page.getByRole("contentinfo")
     await follow(page, footer.getByRole("link", { name: "Where’s my order?" }))
-    await expect(page).toHaveURL("/about?category=5")
+    await expect(page).toHaveURL("/products/tray-5")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["About the stall"])
+    await expect.poll(() => heard(page)).toEqual(["Tray 5"])
     expect(await page.evaluate(() => scrollY)).toBe(0)
     await page.keyboard.press("Tab")
     await expect(main(page).getByRole("link").first()).toBeFocused()
@@ -146,28 +164,34 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
       await expect(page).toHaveURL(BEFORE)
     })
 
-    test("returns to the page that a link in the menu was pressed on, with no step between", async ({
-      page,
-      isMobile,
-    }) => {
-      test.skip(!isMobile, "it is a phone's")
-      await prepare(page)
-      await page.goto(BEFORE)
-      await page.goto("/about")
-      const [overlay, opener] = [menuOf(page), buttonIn(page, "Open menu")]
-      await opener.click()
-      await overlay.getByRole("link", { name: "Textiles" }).press("Enter")
-      await expect(page).toHaveURL("/about?category=2")
-      await expect(overlay).toBeHidden()
-      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    // The router holds About whole before the press, and asks the store for a product's page at it.
+    for (const [kind, start, name, opened] of [
+      ["was fetched ahead", "/products/tray-2", "About the stall", "/about"],
+      ["is drawn at each visit", "/about", "Crafts of India", "/products/tray-2"],
+    ] as const) {
+      test(`returns to the page that a link in the menu was pressed on, with no step between, where the link's page ${kind}`, async ({
+        page,
+        isMobile,
+      }) => {
+        test.skip(!isMobile, "it is a phone's")
+        await prepare(page)
+        await page.goto(BEFORE)
+        await page.goto(start)
+        const [overlay, opener] = [menuOf(page), buttonIn(page, "Open menu")]
+        await opener.click()
+        await overlay.getByRole("link", { name }).press("Enter")
+        await expect(page).toHaveURL(opened)
+        await expect(overlay).toBeHidden()
+        await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
 
-      await page.goBack()
-      await expect(page).toHaveURL("/about")
-      await expect(overlay).toBeHidden()
-      await expect(opener).toBeVisible()
-      await page.goBack()
-      await expect(page).toHaveURL(BEFORE)
-    })
+        await page.goBack()
+        await expect(page).toHaveURL(start)
+        await expect(overlay).toBeHidden()
+        await expect(opener).toBeVisible()
+        await page.goBack()
+        await expect(page).toHaveURL(BEFORE)
+      })
+    }
 
     test("gives the focus to the page that a link in the menu led to, and keeps the shopper's place", async ({
       page,
@@ -184,11 +208,11 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
       // For 0.4 s after a key opened it, the same key does nothing (FRM-66).
       await expect(menu).toBeVisible()
       await page.waitForTimeout(400)
-      await menu.getByRole("link", { name: "Textiles" }).press("Enter")
-      await expect(page).toHaveURL("/about?category=2")
+      await menu.getByRole("link", { name: "Crafts of India" }).press("Enter")
+      await expect(page).toHaveURL("/products/tray-2")
       await expect(menu).toHaveCount(0)
       await expect(main(page)).toBeFocused()
-      expect(await heard(page)).toEqual(["About the stall"])
+      expect(await heard(page)).toEqual(["Tray 2"])
       expect(await page.evaluate(() => scrollY)).toBe(0)
       await page.keyboard.press("Tab")
       await expect(main(page).locator(":focus")).toHaveCount(1)
@@ -217,11 +241,11 @@ test.describe("Back, by a history step", () => {
     await page.goto(BEFORE)
     await openAbout(page)
     // Nobody fetched these two ahead, and the first one's answer comes late.
-    await page.route("**/about?category=8&_rsc=*", async (route) => {
+    await page.route("**/products/apron?_rsc=*", async (route) => {
       await new Promise((answer) => setTimeout(answer, 1_000))
       await route.continue()
     })
-    for (const address of ["/about?category=8", "/about?category=9"]) {
+    for (const address of ["/products/apron", "/products/test-product"]) {
       await openMenu(page)
       await menuOf(page)
         .getByRole("button", { name: "Close menu" })
@@ -384,7 +408,7 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
       // From then on it counts.
       await pass(page, 100)
       await press(page, isMobile, link)
-      await expect(page).toHaveURL("/about?category=1")
+      await expect(page).toHaveURL("/products/tray-1")
     })
 
     test("a second press on a link doesn't say that the line is cut either", async ({
@@ -458,7 +482,7 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
       await pass(page, 20)
       await menu(page).getByRole("link", { name: "All pieces" }).focus()
       await page.keyboard.press("Enter")
-      await expect(page).toHaveURL("/about?category=1")
+      await expect(page).toHaveURL("/products/tray-1")
     })
 
     // Interface gap 222. The first key opens the menu, and the second lands on the button that closes it.
@@ -488,7 +512,7 @@ for (const way of ["a history step", "a CloseWatcher"] as const) {
 
         await menu(page).getByRole("link", { name: "All pieces" }).focus()
         await page.keyboard.press("Enter")
-        await expect(page).toHaveURL("/about?category=1")
+        await expect(page).toHaveURL("/products/tray-1")
       })
     }
 
@@ -678,10 +702,10 @@ test.describe("an address with capital letters", () => {
   }) => {
     await listen(page)
     await openAbout(page)
-    await push(page, "/About?category=1")
-    await expect(page).toHaveURL("/about?category=1")
+    await push(page, "/Products/Tray-1")
+    await expect(page).toHaveURL("/products/tray-1")
     await expect(main(page)).toBeFocused()
-    await expect.poll(() => heard(page)).toEqual(["About the stall"])
+    await expect.poll(() => heard(page)).toEqual(["Tray 1"])
     await page.goBack()
     await expect(page).toHaveURL("/about")
   })
@@ -700,4 +724,11 @@ test.describe("an address with capital letters", () => {
       expect(answer.status(), address).not.toBe(308)
     }
   })
+})
+
+test("a product's page opens from an address with capital letters", async ({ page }) => {
+  const answer = await page.goto("/Products/Sky-Blue-Floral-Diary")
+  expect(answer?.status()).toBe(200)
+  await expect(page).toHaveURL("/products/sky-blue-floral-diary")
+  await expect(main(page).getByRole("heading", { level: 1 })).toHaveText("Sky Blue Floral Diary")
 })

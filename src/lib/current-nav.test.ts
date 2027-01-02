@@ -16,11 +16,9 @@ const current = (address: string) => {
 describe("currentNavItem", () => {
   it("marks the item whose page this is", () => {
     expect(current("/shop")).toBe("All pieces")
-    expect(current("/shop/textiles")).toBe("Textiles")
-    expect(current("/shop/home-and-living")).toBe("Home and living")
-    expect(current("/shop/art")).toBe("Art")
-    expect(current("/shop/jewellery")).toBe("Jewellery")
     expect(current("/crafts")).toBe("Crafts of India")
+    expect(current("/about")).toBe("About the stall")
+    expect(current("/policies/delivery-and-returns")).toBe("Delivery and returns")
   })
 
   it("tells Gifts under ₹1,000 from All pieces by the price band, whatever else the address holds", () => {
@@ -30,8 +28,9 @@ describe("currentNavItem", () => {
     expect(current("/shop?sort=price_asc")).toBe("All pieces")
   })
 
-  it("keeps a category's own item when the category is filtered by price", () => {
-    expect(current("/shop/textiles?price=under-1000")).toBe("Textiles")
+  it("keeps an item when its own page, or one of its section, is filtered by price", () => {
+    expect(current("/crafts?price=under-1000")).toBe("Crafts of India")
+    expect(current("/crafts/kantha?price=under-1000")).toBe("Crafts of India")
   })
 
   it("gives a craft's page to Crafts of India", () => {

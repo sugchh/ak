@@ -11,6 +11,7 @@ import { CallToAction } from "@/blocks/CallToAction/config"
 import { Content } from "@/blocks/Content/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { hero } from "@/fields/hero"
+import { shown } from "@/fields/shown"
 import { nameInAddress } from "@/fields/slug"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import {
@@ -21,6 +22,7 @@ import {
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
 import { redrawLinks, redrawLinksWithout } from "@/hooks/redrawFrame"
+import { savesItself } from "../versions"
 import { revalidatePage, revalidateDelete } from "./hooks/revalidatePage"
 
 export const Pages: CollectionConfig = {
@@ -29,6 +31,8 @@ export const Pages: CollectionConfig = {
     create: adminOnly,
     delete: adminOnly,
     read: adminOrPublishedStatus,
+    // Without a rule for them, Payload shows each version to whoever has signed in, a shopper included.
+    readVersions: adminOnly,
     update: adminOnly,
   },
   admin: {
@@ -54,10 +58,11 @@ export const Pages: CollectionConfig = {
     {
       name: "title",
       type: "text",
-      admin: {
-        description:
-          "The page's name in the browser's tab and in the way back over the page. It is the page's heading too, where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.",
-      },
+      custom: { isHeading: true },
+      ...shown(
+        "Shown in the browser's tab, in the way back over the page, and as its heading where its opening has none. A new page gets its address from it, such as /about-the-stall for About the stall. You can change that under Slug.",
+        80
+      ),
       required: true,
     },
     {
@@ -137,10 +142,5 @@ export const Pages: CollectionConfig = {
     afterChange: [revalidatePage, redrawLinks],
     afterDelete: [revalidateDelete, redrawLinksWithout],
   },
-  versions: {
-    drafts: {
-      autosave: true,
-    },
-    maxPerDoc: 50,
-  },
+  versions: savesItself,
 }

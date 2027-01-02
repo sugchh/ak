@@ -42,15 +42,15 @@ const cutLastLink = (page: Page) =>
 
 const box = async (part: Locator) => (await part.boundingBox())!
 
-// The settings' links, as the seed writes them, but for the shop and a category, which have no page yet.
+// The settings' links, as the seed writes them, but for the shop and an item type, which have no page yet.
 const SHOP_LINKS = [
-  ["All pieces", "/about?category=1"],
-  ["Textiles", "/about?category=2"],
-  ["Home and living", "/about?category=3"],
-  ["Jewellery", "/about?category=4"],
+  ["All pieces", "/products/tray-1"],
+  ["Crafts of India", "/products/tray-2"],
+  ["Gifts under ₹1,000", "/products/tray-3"],
+  ["Sarees", "/products/tray-4"],
   ["About the stall", "/about"],
 ]
-const ORDER_LINK = ["Where’s my order?", "/about?category=5"]
+const ORDER_LINK = ["Where’s my order?", "/products/tray-5"]
 
 test.describe("the frame's links", () => {
   test("are the settings', each only while its page exists, with All pieces first", async ({
@@ -72,7 +72,7 @@ test.describe("the frame's links", () => {
     const footer = page.getByRole("contentinfo")
     expect(await linksIn(footer.getByRole("navigation", { name: "Help" }))).toEqual([ORDER_LINK])
     expect(await linksIn(footer.getByRole("navigation", { name: "Legal" }))).toEqual([
-      ["Terms of sale", "/about?category=6"],
+      ["Terms of sale", "/products/tray-6"],
     ])
     // A column goes with its last link.
     await expect(footer.getByRole("navigation", { name: "The fair" })).toHaveCount(0)
@@ -93,9 +93,7 @@ test.describe("the frame's links", () => {
     page.on("request", (request) => {
       const { "next-router-prefetch": ahead, "next-router-segment-prefetch": part } =
         request.headers()
-      const { pathname, searchParams } = new URL(request.url())
-      const address = `${pathname}?${searchParams.get("category") ?? ""}`
-      if (ahead) asked.push(`${address}, ${part ?? "whole"}`)
+      if (ahead) asked.push(`${new URL(request.url()).pathname}, ${part ?? "whole"}`)
     })
     await openAbout(page)
     // A link is fetched ahead once it is on the screen, and Next.js asks again as the pointer reaches it.
@@ -141,7 +139,7 @@ test.describe("the page shown", () => {
     await expect(marked).toHaveCSS("font-weight", "700")
     await expect(marked).toHaveCSS("text-decoration-line", "underline")
     await expect(marked).toHaveCSS("text-decoration-thickness", "3px")
-    const other = rows.getByRole("link", { name: "Textiles" })
+    const other = rows.getByRole("link", { name: "Crafts of India" })
     await expect(other).toHaveCSS("font-weight", "600")
     await expect(other).toHaveCSS("text-decoration-line", "none")
   })
@@ -215,7 +213,7 @@ test.describe("the phone menu", () => {
     expect(help.y + help.height).toBeCloseTo(panel.y + panel.height, 0)
     expect([help.x, help.width]).toEqual([panel.x, panel.width])
 
-    const row = menu.getByRole("link", { name: "Textiles" })
+    const row = menu.getByRole("link", { name: "Crafts of India" })
     await row.hover()
     await page.mouse.down()
     await expect(row).toHaveCSS("background-color", "rgb(244, 233, 214)")
@@ -258,7 +256,7 @@ test.describe("the phone menu", () => {
     const LONG = "Handembroidered sarees"
     await page.route("/about", async (route) => {
       const answer = await route.fetch()
-      const body = (await answer.text()).replaceAll("Jewellery", LONG)
+      const body = (await answer.text()).replaceAll("Sarees", LONG)
       await route.fulfill({ response: answer, body })
     })
     await openAbout(page)
@@ -405,7 +403,7 @@ test.describe("the navigation's row", () => {
     // The mark stands over the strip's end, on the screen's edge.
     const mark = await box(edges())
     expect(mark.x + mark.width).toBeCloseTo(await page.evaluate(() => document.body.clientWidth), 0)
-    await nav(page).getByRole("link", { name: "Home and living" }).focus()
+    await nav(page).getByRole("link", { name: "Gifts under ₹1,000" }).focus()
     await nav(page)
       .locator("ul")
       .evaluate((list) => (list.parentElement!.parentElement!.scrollLeft = 200))
@@ -423,7 +421,7 @@ test.describe("the navigation's row", () => {
   test("draws a line under the word that a pointer reaches", async ({ page, isMobile }) => {
     test.skip(isMobile, "a finger has no pointer")
     await openAbout(page)
-    const link = nav(page).getByRole("link", { name: "Textiles" })
+    const link = nav(page).getByRole("link", { name: "Crafts of India" })
     const line = () =>
       link.evaluate((each) => {
         const { scale, borderTopWidth, bottom, left, right } = getComputedStyle(each, "::before")
@@ -1107,8 +1105,9 @@ test("Skip to content comes first, and takes the keyboard past the header", asyn
   ).toBeFocused()
 })
 
-// The footer's year is the one that the page was drawn in, so no copy is kept longer than a day.
-test("the page is drawn again after a day at the latest", async ({ page }) => {
+// The footer's year is the one that the page was drawn in, and what changes with time alone is worked out again every
+// hour (CAT-64).
+test("the page is drawn again after an hour at the latest", async ({ page }) => {
   const answer = await page.goto("/about")
-  expect(answer!.headers()["cache-control"]).toMatch(/s-maxage=86400/)
+  expect(answer!.headers()["cache-control"]).toMatch(/s-maxage=3600/)
 })

@@ -16,6 +16,7 @@ export const CallToAction: Block = {
     {
       name: "richText",
       type: "richText",
+      admin: { description: "Shown in a panel across the page, over its buttons." },
       editor: lexicalEditor({
         features: ({ rootFeatures }) => {
           return [
@@ -31,6 +32,7 @@ export const CallToAction: Block = {
     linkGroup({
       appearances: ["default", "outline"],
       overrides: {
+        admin: { description: "Shown under those words, as buttons: two at most." },
         maxRows: 2,
       },
     }),

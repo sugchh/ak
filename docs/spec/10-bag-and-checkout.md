@@ -98,7 +98,7 @@ The store owner asked for a wishlist on 31 December 2026, and the old store has 
 
 ### Saving
 
-- **WSH-1** Every product's card has a heart at the right end of its price's row, never on the photograph. It takes a press on 44 × 44 px of its own, apart from the card's link. A product's page has an outline button beside Add to bag, "Save", which becomes "Saved".
+- **WSH-1** Every product's card has a heart at the right end of its price's row, never on the photograph. It takes a press on 44 × 44 px of its own, apart from the card's link. On a product's page, Save is the same heart: on a laptop and a tablet, a round button on the photograph, under Share (PRD-22), and on a phone, in the bar with Add to bag.
 - **WSH-2** The heart is a kajal outline at rest, and filled in rani once saved. Its name for a screen reader says which product it is and whether it is saved, so the colour is never the only sign. `DESIGN.md` adds the heart to what rani is for.
 - **WSH-3** One press saves, and never asks for a sign-in. The heart changes at once, before the store has answered. Quick presses end as the last one asked, and a repeated or a late one changes nothing more, as in BAG-1.
 - **WSH-4** When a save fails, or gets no answer in 10 seconds, the heart goes back to what the store holds, and a message says "We couldn't save that. Try again."
@@ -107,7 +107,7 @@ The store owner asked for a wishlist on 31 December 2026, and the old store has 
 ### The page
 
 - **WSH-6** `/wishlist` is headed "Wishlist", with the count, and under it "Saving doesn't hold a piece: someone else can still buy it." The products stand on the cards every list has, the last saved first, with today's prices and stock. Search engines are told not to list the page.
-- **WSH-7** A sold product stays until the shopper takes it out, unlike in any other list (LST-29). Its photograph fades, "Sold out" stands beside its price, and "See similar" stands where "Move to bag" was. From two of them on, "Remove sold pieces" takes them all out. A product that the store has hidden isn't shown or counted, and is back when the store shows it again.
+- **WSH-7** A sold product stays until the shopper takes it out, unlike in any other list but All pieces (LST-29). Its photograph fades, "Sold out" stands beside its price, and "See similar" stands where "Move to bag" was. From two of them on, "Remove sold pieces" takes them all out. A product that the store has hidden isn't shown or counted, and is back when the store shows it again.
 - **WSH-8** An empty wishlist shows a stitched heart, "Nothing saved yet", "Press the heart on a piece to keep it here.", one button, "See all pieces", and a row of the newest products.
 - **WSH-9** Signed out, the list is kept on the device alone, for 90 days after its last change, and the store's database holds nothing of it. The page says "Your wishlist is kept on this phone. Sign in to see it everywhere.", with "this laptop" where it is one. Check Safari, which clears what a page's script stores after 7 days without a visit.
 - **WSH-10** A wishlist holds at most 100 products. One more is refused: "Your wishlist is full. Take a piece out to save another."

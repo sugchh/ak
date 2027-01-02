@@ -1,10 +1,11 @@
 import configPromise from "@payload-config"
-import { draftMode } from "next/headers"
 import { getPayload, type Payload } from "payload"
 import { cache } from "react"
 
 import type { Page } from "@/payload-types"
-import { isObject } from "@/utilities/deepMerge"
+import { isObject } from "@/utilities/is-object"
+
+import { isDraftShown } from "./draft-shown"
 
 type LinkToPage = { relationTo: "pages"; value: { id: number } }
 const isLinkToPage = (field: unknown): field is LinkToPage =>
@@ -41,7 +42,7 @@ async function withPublishedLinks(payload: Payload, page: Page): Promise<Page> {
  * admin panel's preview the draft.
  */
 export const readPage = cache(async (slug: string) => {
-  const { isEnabled: draft } = await draftMode()
+  const draft = await isDraftShown()
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: "pages",

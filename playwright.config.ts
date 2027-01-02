@@ -7,15 +7,27 @@ import { FAKES, STAYS_HERE, STORE } from "./tests/stack/settings.mjs"
 
 /**
  * The projects of one run. GitHub runs them in groups, each a job with a store of its own, and
- * E2E_PROJECTS names a job's group, such as "journeys admin". Unset, every project runs, as on your
+ * E2E_PROJECTS names a job's group, such as "journeys admin alone". Unset, every project runs, as on your
  * Mac. tests/e2e/groups.test.mjs proves that the groups hold every test.
  */
 function projectsOfGroup(projects: PlaywrightTestProject[]) {
   const names = process.env.E2E_PROJECTS?.split(" ").filter(Boolean) ?? []
-  if (names.length === 0) return projects
+  if (names.length === 0) return lastAlone(projects)
   const unknown = names.filter((name) => !projects.some((project) => project.name === name))
   if (unknown.length > 0) throw new Error(`E2E_PROJECTS names no project ${unknown.join(", ")}`)
-  return projects.filter((project) => names.includes(project.name ?? ""))
+  return lastAlone(projects.filter((project) => names.includes(project.name ?? "")))
+}
+
+/**
+ * Has the project `alone` wait for every other one of its run, since it needs the store to itself. For a case that is
+ * named with -g it waits for none: Playwright would run all of theirs first.
+ */
+function lastAlone(projects: PlaywrightTestProject[]) {
+  if (process.argv.some((word) => /^(-g|--grep$|--grep=)/.test(word))) return projects
+  const others = projects.flatMap(({ name = "" }) => (name === "alone" ? [] : name))
+  return projects.map((project) =>
+    project.name === "alone" ? { ...project, dependencies: others } : project
+  )
 }
 
 const LAPTOP = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } }
@@ -45,7 +57,21 @@ export default defineConfig({
     { name: "laptop", testMatch: "pages/**/*.e2e.spec.ts", use: LAPTOP },
     // What shoppers and the store owner do, each at the width of the one who does it most.
     { name: "journeys", testMatch: "frontend.e2e.spec.ts", use: LAPTOP },
-    { name: "admin", testMatch: "admin.e2e.spec.ts", use: LAPTOP },
+    {
+      name: "admin",
+      testMatch: ["admin*", "editing", "verdict", "product-form", "leave"].map(
+        (name) => `${name}.e2e.spec.ts`
+      ),
+      use: LAPTOP,
+    },
+    // What a visitor is sent after a save, which holds the store's drawings and changes what every page shows, and how
+    // soon the preview follows, which the other cases would slow down.
+    {
+      name: "alone",
+      testMatch: ["kept-pages.e2e.spec.ts", "preview.e2e.spec.ts"],
+      workers: 1,
+      use: LAPTOP,
+    },
   ]),
   // Playwright starts both, and stops them after the tests. An address that answers already stops the
   // run, so it never tests another store.

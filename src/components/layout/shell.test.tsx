@@ -55,6 +55,8 @@ const FRAME: Frame = {
     policy("Privacy", "privacy"),
     policy("Grievance redressal", "grievance"),
   ],
+  signOff: "Phir milenge!",
+  lastSentence: "Prices in rupees.",
   business: {
     projectOf: "Nanritam",
     legalName: "SPECTRA",
@@ -137,12 +139,10 @@ describe("the shell", () => {
     expect(nav).toMatch(/^<nav aria-label="Primary" class="hidden [^"]*md:block[^"]*"/)
     expect([...nav.matchAll(/data-label="([^"]*)"/g)].map((link) => link[1])).toEqual([
       "All pieces",
-      "Textiles",
-      "Home and living",
-      "Art",
-      "Jewellery",
       "Crafts of India",
       "Gifts under ₹1,000",
+      "About the stall",
+      "Delivery and returns",
     ])
     // The home is no item of the navigation, so nothing is marked there.
     expect(nav).not.toContain("aria-current")

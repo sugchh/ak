@@ -1,13 +1,10 @@
 import type { PreviewSearchParams } from "@/app/(store)/next/preview/route"
-import type { CollectionSlug, PayloadRequest } from "payload"
+import type { PayloadRequest } from "payload"
 
-const collectionPrefixMap = {
-  pages: "",
-  products: "/products",
-} satisfies Partial<Record<CollectionSlug, string>>
+import { addressIn, type Moving } from "@/lib/folders"
 
 type Props = {
-  collection: keyof typeof collectionPrefixMap
+  collection: "pages" | Moving
   /** As the form holds it, so it may be missing. */
   slug: unknown
   req: PayloadRequest
@@ -22,7 +19,7 @@ export const generatePreviewPath = ({ collection, slug }: Props) => {
   const encodedSlug = encodeURIComponent(slug)
 
   const encodedParams = new URLSearchParams({
-    path: `${collectionPrefixMap[collection]}/${encodedSlug}`,
+    path: collection === "pages" ? `/${encodedSlug}` : addressIn(collection, encodedSlug),
     previewSecret: process.env.PREVIEW_SECRET || "",
   } satisfies PreviewSearchParams)
 

@@ -222,7 +222,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        projects: [phone, laptop, journeys admin]
+        projects: [phone, laptop, journeys admin alone]
     env:
       E2E_PROJECTS: ${{ matrix.projects }}
     steps:

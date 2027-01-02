@@ -1,11 +1,6 @@
 import type { NavItem } from "./navigation"
 
 // The frame's links as the store owner's settings give them once every step has built its pages.
-const shop = (label: string, category: string): NavItem => ({
-  label,
-  href: { pathname: `/shop/${category}` },
-})
-
 export const CRAFTS_OF_INDIA: NavItem = {
   label: "Crafts of India",
   href: { pathname: "/crafts" },
@@ -14,12 +9,10 @@ export const CRAFTS_OF_INDIA: NavItem = {
 
 export const HEADER_LINKS: readonly NavItem[] = [
   { label: "All pieces", href: { pathname: "/shop" } },
-  shop("Textiles", "textiles"),
-  shop("Home and living", "home-and-living"),
-  shop("Art", "art"),
-  shop("Jewellery", "jewellery"),
   CRAFTS_OF_INDIA,
   { label: "Gifts under ₹1,000", href: { pathname: "/shop", query: { price: "under-1000" } } },
+  { label: "About the stall", href: { pathname: "/about" } },
+  { label: "Delivery and returns", href: { pathname: "/policies/delivery-and-returns" } },
 ]
 
 export const HELP_LINKS = [

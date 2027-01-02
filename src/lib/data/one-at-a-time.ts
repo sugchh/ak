@@ -1,0 +1,73 @@
+import { sql } from "@payloadcms/db-postgres"
+import { APIError, type PayloadRequest } from "payload"
+
+import { numberOf } from "@/utilities/number-of"
+
+import { tableOf, transactionOf } from "./postgres"
+
+// Payload reads a document, and then writes the whole of it back. So what stands between two changes that come at one
+// moment is a lock in Postgres, which a change takes in its own transaction and gives back as that one ends.
+
+type Statement = ReturnType<typeof sql>
+
+const STILL_AT_WORK = "Another save of this is still at work. Wait a moment, then try again."
+/** What Postgres answers once a lock hasn't come in time. */
+const NO_LOCK = "55P03"
+/** Whether a change was given up because the one before it didn't end. */
+const isStillWaiting = (error: unknown): boolean =>
+  error instanceof Error &&
+  (("code" in error && error.code === NO_LOCK) || isStillWaiting(error.cause))
+
+/**
+ * Runs it in the change's own transaction, which Payload has opened. A change that waits keeps one of the store's ten
+ * connections to the database. So it is refused after a while, which ends its transaction, or changes sent one upon
+ * the other could keep them all. It says so in plain words, wherever it was pressed.
+ */
+async function lock(req: PayloadRequest, statement: Statement) {
+  const transaction = await transactionOf(req.payload, req.transactionID)
+  await transaction?.execute(sql`set local lock_timeout = '3s'`)
+  await transaction?.execute(statement).catch((error: unknown) => {
+    throw isStillWaiting(error) ? new APIError(STILL_AT_WORK, 409, null, true) : error
+  })
+}
+
+/** The row of a document. What no number names is for Payload to answer. */
+const rowOf = (slug: string, id: number) =>
+  sql`select id from ${sql.identifier(tableOf(slug))} where id = ${id}`
+const listOf = (slug: string) => sql`hashtext(${`list ${slug}`})`
+
+/**
+ * Has a change to a document of a list wait until the one before it is saved. Many such changes go on side by side, and
+ * none beside a change to the list as a whole. That one is asked first, here and wherever a document is locked, or the
+ * two could each hold what the other waits for.
+ */
+export async function waitForDocument(req: PayloadRequest, slug: string, id: unknown) {
+  const number = numberOf(id)
+  if (number === undefined) return
+  await lock(req, sql`select pg_advisory_xact_lock_shared(${listOf(slug)})`)
+  await lock(req, sql`${rowOf(slug, number)} for no key update`)
+}
+
+/**
+ * The same for a change to many documents of a list, such as a bulk edit. Payload reads them all before it writes the
+ * first, so whoever saves one of them meanwhile would lose it.
+ */
+export const waitForList = (req: PayloadRequest, slug: string) =>
+  lock(req, sql`select pg_advisory_xact_lock(${listOf(slug)})`)
+
+/** The same for a document that is about to go, which waits for each change that names it as well. */
+export async function waitToDelete(req: PayloadRequest, slug: string, id: unknown) {
+  const number = numberOf(id)
+  if (number !== undefined) await lock(req, sql`${rowOf(slug, number)} for update`)
+}
+
+/** The same for a setting, which has no row to lock before its first save. */
+export const waitForSetting = (req: PayloadRequest, slug: string) =>
+  lock(req, sql`select pg_advisory_xact_lock(hashtext(${`setting ${slug}`}))`)
+
+/**
+ * The same for a save that asks whether something else has a name already, such as a SKU or an address. No row says
+ * that a name is free, so of two that ask for one name at one moment each would find it free.
+ */
+export const waitForNames = (req: PayloadRequest) =>
+  lock(req, sql`select pg_advisory_xact_lock(hashtext('names'))`)

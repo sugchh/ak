@@ -5,6 +5,8 @@ import type { NextRequest } from "next/server"
 import { getPayload } from "payload"
 import { getSafeRedirect } from "payload/shared"
 
+import { checkRole } from "@/access/utilities"
+
 /** What the admin panel's preview asks for (utilities/generatePreviewPath.ts). */
 export type PreviewSearchParams = {
   path: string
@@ -14,7 +16,7 @@ export type PreviewSearchParams = {
 const refuse = (words: string, status: number) => new Response(words, { status })
 const NOT_ALLOWED = "You are not allowed to preview this page"
 
-/** Opens a page as its newest draft, for whoever is signed in and comes from the admin panel. */
+/** Opens a page as its newest draft, for the store owner who comes from the admin panel. No shopper sees one. */
 export async function GET(request: NextRequest): Promise<Response> {
   const payload = await getPayload({ config: configPromise })
   const { searchParams } = request.nextUrl
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const draft = await draftMode()
   try {
     const { user } = await payload.auth({ headers: request.headers })
-    if (!user) {
+    if (!checkRole(["admin"], user)) {
       draft.disable()
       return refuse(NOT_ALLOWED, 403)
     }
