@@ -1,10 +1,17 @@
 "use client"
 
-import { useDocumentInfo, useFormModified, useFormSubmitted, useWatchForm } from "@payloadcms/ui"
+import {
+  useDocumentInfo,
+  useFormFields,
+  useFormModified,
+  useFormSubmitted,
+  useWatchForm,
+} from "@payloadcms/ui"
 import { useState, useSyncExternalStore } from "react"
 
 import {
   addressOfForm,
+  draftReasonsAt,
   isNoted,
   markedIn,
   onReasons,
@@ -36,16 +43,29 @@ function useMarks(fields: Fields) {
 }
 
 const none = reasonsAt("")
+/** What the store refused of the form round this part, in one of the ways to save it. */
+const useReasons = (reasonsOf: typeof reasonsAt) => {
+  const address = useFormAddress()
+  return useSyncExternalStore(
+    onReasons,
+    () => reasonsOf(address),
+    () => none
+  )
+}
+
+/** Why the store refused a draft for what this field holds, or undefined. */
+export function useRefusedInDraft(path: string) {
+  const reasons = useReasons(draftReasonsAt)
+  const field = useFormFields(([fields]) => fields[path])
+  return reasonsNow(reasons, { [path]: field }).find((reason) => reason.path === path)?.message
+}
+
 /** The fields that the store refused in the form round this part, and that hold what it refused (lib/refused-fields.ts). */
 export function useRefused() {
   const address = useFormAddress()
   // Not useAllFormFields(), whose fields come a render later than whether the save was refused.
   const { fields } = useWatchForm()
-  const reasons = useSyncExternalStore(
-    onReasons,
-    () => reasonsAt(address),
-    () => none
-  )
+  const reasons = useReasons(reasonsAt)
   const marks = useMarks(fields)
   return isNoted(address) ? reasonsNow(reasons, fields) : marks
 }

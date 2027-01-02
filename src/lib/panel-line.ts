@@ -6,7 +6,7 @@ import { NEVER, OPENED_AT } from "@/lib/opened-at"
 import { isStoreAway } from "@/lib/patience"
 import { isPageUnsaved } from "@/lib/unsaved"
 import { fieldsIn, refusalIn } from "@/lib/panel-checks"
-import { heardRefusal } from "@/lib/refused-fields"
+import { heardDraftRefusal, heardRefusal } from "@/lib/refused-fields"
 import { isObject } from "@/utilities/is-object"
 
 export const NOT_REACHED = "The store wasn’t reached. Check your connection, then try again."
@@ -115,11 +115,13 @@ async function savedAt(response: Response) {
  * Keeps which fields the store refused, before the form hears of it (lib/refused-fields.ts). They hold until what was
  * asked for is done: a draft that is saved meanwhile isn't published.
  */
-async function noteRefused({ url, form, isItself }: Asked, response: Response) {
-  if (!form || isItself || form["_status"] === "draft") return
+async function noteRefused({ url: { pathname }, form }: Asked, response: Response) {
+  if (!form) return
   const refused = response.ok ? [] : fieldsIn(await bodyOf(response))
-  const isDone = response.ok && (await docIn(response))["_status"] !== "draft"
-  if (isDone || refused.length > 0) heardRefusal(url.pathname, refused)
+  if (!response.ok && refused.length === 0) return
+  if (response.ok || form["_status"] === "draft") heardDraftRefusal(pathname, refused, form)
+  const isDraft = (response.ok ? await docIn(response) : form)["_status"] === "draft"
+  if (!isDraft) heardRefusal(pathname, refused)
 }
 
 /** The router waits for a page. Its own page, given again, lets that one go (lib/offline.ts). */

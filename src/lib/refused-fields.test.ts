@@ -1,6 +1,14 @@
 import { afterEach, expect, it } from "vitest"
 
-import { heardAnswer, heardRefusal, noteFields, reasonsAt, reasonsNow } from "./refused-fields"
+import {
+  draftReasonsAt,
+  heardAnswer,
+  heardDraftRefusal,
+  heardRefusal,
+  noteFields,
+  reasonsAt,
+  reasonsNow,
+} from "./refused-fields"
 
 // What is wrong in a form, as the store last said it of the words that the form holds now.
 const PAGE = "/api/pages/5"
@@ -60,4 +68,17 @@ it("forgets what was wrong in a form that is closed", () => {
   heardRefusal(PAGE, [TITLE])
   noteFields(PAGE, undefined)
   expect(reasonsAt(PAGE)).toEqual([])
+})
+
+// A draft saves itself while somebody types on, so the refusal is about what was sent.
+it("keeps why a draft was refused apart, with what the draft held", () => {
+  noteFields(PAGE, form("Jar two", "/nowhere"))
+  heardDraftRefusal(PAGE, [TITLE, LINK], { title: "Jar", link: { url: "/nowhere" } })
+  const now = (title: string) =>
+    reasonsNow(draftReasonsAt(PAGE), form(title, "/nowhere")).map(({ path }) => path)
+  expect(now("Jar")).toEqual(["title", "link.url"])
+  expect(now("Jar two")).toEqual(["link.url"])
+  expect(reasonsAt(PAGE), "the form names what a publish needs").toEqual([])
+  heardDraftRefusal(PAGE, [], {})
+  expect(now("Jar")).toEqual([])
 })

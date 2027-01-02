@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { OPENED_AT } from "./opened-at"
 import { guardPanel, noteForm, NOT_REACHED, SIGNED_OUT } from "./panel-line"
-import { noteFields, reasonsAt } from "./refused-fields"
+import { draftReasonsAt, noteFields, reasonsAt } from "./refused-fields"
 import { keepTyped, noteTyped } from "./unsaved"
 
 // CAT-33 and CAT-22: what stands between the admin panel and the store. Payload's own forms and lists read each answer,
@@ -392,10 +392,15 @@ describe("which fields the store refused", () => {
     expect(named()).toEqual([])
   })
 
-  it("isn't asked of a draft, which the form saves with whatever nobody has filled in yet", async () => {
-    answerWith({ "/api/pages/5": refuse })
-    await save({ title: "", _status: "draft" }, "?autosave=true&draft=true")
-    await save({ title: "", _status: "draft" }, "?draft=true")
-    expect(named()).toEqual([])
+  it("is known apart for a draft, until a draft is saved", async () => {
+    const ofDraft = () => draftReasonsAt("/api/pages/5").map(({ path }) => path)
+    for (const asked of ["?autosave=true&draft=true", "?draft=true"]) {
+      answerWith({ "/api/pages/5": refuse })
+      await save({ title: "", _status: "draft" }, asked)
+      expect([named(), ofDraft()]).toEqual([[], ["title"]])
+      answerWith({ "/api/pages/5": draft })
+      await save({ title: "A", _status: "draft" }, asked)
+      expect(ofDraft()).toEqual([])
+    }
   })
 })

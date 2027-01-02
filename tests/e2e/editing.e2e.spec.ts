@@ -208,9 +208,14 @@ test("a version that is brought back says which address shoppers would find it a
   const { docs } = await (
     await page.request.get(`/api/products/versions?where[parent][equals]=${id}&sort=createdAt`)
   ).json()
+  // It asks where shoppers find the product now, and where they would.
   const question = async (version: number) => {
     await page.goto(`/admin/collections/products/${id}/versions/${docs[version].id}`)
+    const answers = [id, `versions/${docs[version].id}`].map((of) =>
+      page.waitForResponse((answer) => new URL(answer.url()).pathname === `/api/products/${of}`)
+    )
     await page.getByRole("button", { name: /Restore this version/i }).click()
+    for (const answer of await Promise.all(answers)) await answer.finished()
     return page.getByRole("dialog").filter({ hasText: "You are about to restore" })
   }
   const first = await question(0)
@@ -224,7 +229,7 @@ test("a version that is brought back says which address shoppers would find it a
   // One that was published at the address of today says nothing of it.
   const same = await question(1)
   await expect(same).toBeVisible()
-  await page.waitForLoadState("networkidle")
+  await page.waitForTimeout(500)
   await expect(same).not.toContainText("/products/")
 })
 
@@ -754,9 +759,8 @@ test("a row that a press opens stays open, whatever answer comes late", async ({
   await page.request.delete(`/api/pages/${id}`)
 })
 
-// The form asks a moment after each change, and until a save was refused it asks for no check. So an answer that was on
-// its way then takes every field for a right one, and a busy browser draws the form once for both.
-test("what is missing is named when an older answer comes with the refusal", async ({ page }) => {
+/** Gives what has the browser draw nothing for a while, as a busy one does. Call it before a page is opened. */
+async function busyBrowser(page: Page) {
   // React draws when its turn comes, by setImmediate where a browser has one. A timer waits its turn too.
   await page.addInitScript(() => {
     const waiting: (() => void)[] = []
@@ -779,11 +783,17 @@ test("what is missing is named when an older answer comes with the refusal", asy
       },
     })
   })
-  const setBusy = (isBusy: boolean) =>
+  return (isBusy: boolean) =>
     page.evaluate(
       (now) => (window as unknown as { setBusy: (now: boolean) => void }).setBusy(now),
       isBusy
     )
+}
+
+// The form asks a moment after each change, and until a save was refused it asks for no check. So an answer that was on
+// its way then takes every field for a right one, and a busy browser draws the form once for both.
+test("what is missing is named when an older answer comes with the refusal", async ({ page }) => {
+  const setBusy = await busyBrowser(page)
   const { id } = await saved(page, "itemTypes", {
     title: `Jar ${word()}`,
     plural: "Jars",
@@ -806,6 +816,28 @@ test("what is missing is named when an older answer comes with the refusal", asy
   // Over the form and beside the field.
   await expect(page.getByText("This field is required.")).toHaveCount(2)
   await page.request.delete(`/api/itemTypes/${id}`)
+})
+
+// CAT-52: the same of a draft, which saves itself and says nothing over the form.
+test("why a draft is refused stands under its field when an older answer comes with the refusal", async ({
+  page,
+}) => {
+  const setBusy = await busyBrowser(page)
+  const [name, letters] = [word(), ownCode()]
+  await saved(page, "crafts?draft=true", { title: `Owner ${name}`, skuWord: `W${letters}` })
+  const { id } = await saved(page, "crafts?draft=true", { title: `Later ${name}` })
+  await openForm(page, `collections/crafts/${id}`)
+  const question = await holdAnswer(page)
+  const refusal = await holdAnswer(page, (request) => request.method() === "PATCH")
+  await page.locator("input#field-skuWord").fill(`w${letters}`)
+  await question.asked
+  await refusal.asked
+
+  await setBusy(true)
+  await refusal.handOver()
+  await question.handOver()
+  await setBusy(false)
+  await expect(page.getByText(`“Owner ${name}” has this word already. Type another.`)).toBeVisible()
 })
 
 test("what was mended is named no more, whatever answer comes late", async ({ page }) => {
