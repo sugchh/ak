@@ -176,7 +176,7 @@ test("an option's form says under each empty field what holds, as it is emptied 
   const field = (name: string) =>
     page
       .locator(".field-type")
-      .filter({ has: page.locator(`[id="field-${name}"]`) })
+      .filter({ has: page.locator(`label[for="field-${name}"]`) })
       .last()
   const grams = page.locator("#field-parcel__grams")
   await openForm(page, `collections/variants/${small}`)
@@ -237,9 +237,9 @@ test("a product takes one kind of choice, and says what options are for where it
   const words = "The options of a product differ in one thing alone, such as Size."
   await expect(page.getByText(words).first()).toBeVisible()
   // Nothing that was chosen is gone, and the product is saved once one of the two is taken away.
-  await expect(kinds.locator(".multi-value")).toHaveCount(2)
-  await kinds.locator(".multi-value").last().getByRole("button").last().click()
-  await expect(kinds.locator(".multi-value")).toHaveCount(1)
+  await expect(kinds.locator(".rs__multi-value")).toHaveCount(2)
+  await kinds.locator(".rs__multi-value").last().locator(".multi-value-remove").click()
+  await expect(kinds.locator(".rs__multi-value")).toHaveCount(1)
   await publish(page)
   await expect(page.getByText("Saved. This product is on sale")).toBeVisible()
 })

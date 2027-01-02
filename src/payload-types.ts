@@ -763,6 +763,8 @@ export interface MakingMethod {
   createdAt: string;
 }
 /**
+ * The same piece in another size, or with and without something. What you leave empty takes the product's.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "variants".
  */

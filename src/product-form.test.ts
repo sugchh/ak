@@ -96,6 +96,10 @@ it("the store owner reads of options, and of no variant, in a product's form and
     "What its options differ in",
     "Options",
   ])
-  const { labels } = collections.find(({ slug }) => slug === "variants")!
+  const { admin, labels } = collections.find(({ slug }) => slug === "variants")!
   expect(labels).toEqual({ singular: "Option", plural: "Options" })
+  // The plugin's own words offer a colour, which is a product of its own (CAT-69).
+  expect(admin.description).toBe(
+    "The same piece in another size, or with and without something. What you leave empty takes the product's."
+  )
 })

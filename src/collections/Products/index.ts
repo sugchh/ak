@@ -65,6 +65,11 @@ const withProductsOwn = (
 export const VariantsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   labels: { singular: "Option", plural: "Options" },
+  admin: {
+    ...defaultCollection.admin,
+    description:
+      "The same piece in another size, or with and without something. What you leave empty takes the product's.",
+  },
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
