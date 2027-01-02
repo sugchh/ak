@@ -267,6 +267,148 @@ describe("an option", () => {
   })
 })
 
+// CAT-70 and CAT-71
+describe("what an option leaves to its product", () => {
+  const parcel = { grams: 400, length: 30, width: 20, height: 5 }
+  const NEITHER = "missing, and the product has none either"
+  const judged = (own: Partial<Product>, ...docs: Parameters<typeof withOptions>) => {
+    const { state, needs, notes } = verdictOf({ ...withOptions(...docs), ...own })
+    return { state, needs: needs.map(short), notes: notes.map(short) }
+  }
+  const fine = { state: "shown", needs: [], notes: [] }
+
+  it("is asked of neither while one of the two has it", () => {
+    const own = { parcel, sizes: whole.sizes!, included: whole.included! }
+    const bare = { parcel: {}, sizes: null, included: null }
+    expect(judged({}, option(1, "Small"), option(2, "Large"))).toEqual(fine)
+    expect(judged(bare, option(1, "Small", own), option(2, "Large", own))).toEqual(fine)
+  })
+
+  it("hides the product where both lack it, and the reason names the option and leads to its form", () => {
+    const some = { grams: 620, length: null, width: 20 }
+    const own = option(1, "Small", { parcel: { length: 30 }, included: whole.included! })
+    expect(judged({ parcel: some, included: null }, own, option(2, "Large"))).toMatchObject({
+      state: "hidden",
+      needs: [
+        ["Option Large: included", NEITHER],
+        ["Option Large: parcel.length", NEITHER],
+        ["Option Small: parcel.height", NEITHER],
+        ["Option Large: parcel.height", NEITHER],
+      ],
+    })
+    const { needs } = verdictOf({ ...withOptions(option(2, "Large")), included: null })
+    expect(needs[0]?.at).toEqual({ list: "variants", id: 2, path: "included" })
+  })
+
+  // CAT-8
+  it("is never a 0, which counts as missing in either form", () => {
+    const zero = option(1, "Small", { parcel: { grams: 0 } })
+    expect(judged({}, zero)).toMatchObject({
+      state: "hidden",
+      needs: [["Option Small: parcel.grams", ZERO]],
+    })
+    const weightless = { parcel: { ...parcel, grams: 0 } }
+    expect(judged(weightless, option(1, "Small")).needs).toEqual([
+      ["Option Small: parcel.grams", NEITHER],
+    ])
+    expect(judged(weightless, option(1, "Small", { parcel: { grams: 300 } }))).toEqual(fine)
+  })
+
+  it("is what's included together with what isn't", () => {
+    expect(judged({}, option(1, "Without", { notIncluded: ["fall"] })).needs).toEqual([
+      ["Option Without: included", "missing"],
+    ])
+  })
+
+  // CAT-14
+  it("has its weight looked at where somebody typed it", () => {
+    const light = "This is very light. Is the weight in grams?"
+    const own = option(1, "Small", { parcel: { grams: 0.4 } })
+    expect(judged({}, own, option(2, "Large")).notes).toEqual([
+      ["Option Small: parcel.grams", light],
+    ])
+    const ofProduct = { parcel: { ...parcel, grams: 5 } }
+    expect(judged(ofProduct, own).notes).toEqual([["Option Small: parcel.grams", light]])
+    expect(judged(ofProduct, option(1, "Small"), option(2, "Large")).notes).toEqual([
+      ["parcel.grams", light],
+    ])
+  })
+
+  it("is asked about where some options have measurements of their own and others don't", () => {
+    const sizes = [{ measure: "diameter" as const, centimetres: 26 }]
+    const large = option(2, "Large", { sizes })
+    expect(judged({}, option(1, "Small"), large, option(3, "Tiny"))).toEqual({
+      ...fine,
+      notes: ["Small", "Tiny"].map((label) => [
+        `Option ${label}: sizes`,
+        "the product’s, while another option has its own. Are they right for this one too?",
+      ]),
+    })
+    expect(judged({}, option(1, "Small", { sizes }), large)).toEqual(fine)
+    // No option that shoppers can't see is compared with another.
+    expect(judged({}, option(1, "Small"), { ...large, _status: "draft" }).notes).toEqual([
+      ["Option Large: options", "a draft, so shoppers don’t see it"],
+    ])
+  })
+
+  it("hides nothing for a measurement that is missing or 0, and the form notes it", () => {
+    const sizes = [{ measure: "diameter" as const, centimetres: 0 }]
+    const small = option(1, "Small", { sizes })
+    expect(judged({ sizes: null }, small, option(2, "Large"))).toEqual({
+      ...fine,
+      notes: [
+        ["Option Large: sizes", NEITHER],
+        ["Option Small, Size 1: sizes.0.centimetres", ZERO],
+      ],
+    })
+  })
+
+  // CAT-54
+  it("claims only what the product's facts back, in each of its words", () => {
+    const own = {
+      sizes: [{ measure: "length" as const, centimetres: 30, of: "bamboo lid" }],
+      included: [{ quantity: 1, item: "basket", note: "of pure silk" }],
+    }
+    // The name of the choice is read with it, as in "Blouse piece: Included".
+    const values = option(2, "Brass clasp").options
+    expect(judged({}, option(1, "Small", own), option(2, "Large", { options: values }))).toEqual({
+      state: "hidden",
+      needs: [
+        ["Option Small, Size 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
+        ["Option Small, Item 1: included.0.note", "says “pure silk”, which needs a silk material"],
+        ["Option Brass clasp: options", "says “Brass”, which needs the material brass"],
+      ],
+      notes: [
+        [
+          "Option Brass clasp: sizes",
+          "the product’s, while another option has its own. Are they right for this one too?",
+        ],
+      ],
+    })
+  })
+
+  it("is read no more in the product once every option has its own", () => {
+    const claiming = {
+      sizes: [{ measure: "length" as const, centimetres: 30, of: "bamboo lid" }],
+      included: [{ quantity: 1, item: "silk saree" }],
+    }
+    const own = { sizes: whole.sizes!, included: whole.included! }
+    expect(judged(claiming, option(1, "Small", own))).toEqual(fine)
+    expect(judged(claiming, option(1, "Small", own), option(2, "Large")).needs).toEqual([
+      ["Size 1: sizes.0.of", "says “bamboo”, which needs the material bamboo"],
+      ["Item 1: included.0.item", "says “silk”, which needs a silk material"],
+    ])
+  })
+
+  // It may still have them itself: nobody knows before there is one.
+  it("is asked of the product until an option is published", () => {
+    expect(judged({ included: null, parcel: {} }).needs.map(([path]) => path)).toEqual([
+      ...["included", "variants"],
+      ...["parcel.grams", "parcel.length", "parcel.width", "parcel.height"],
+    ])
+  })
+})
+
 describe("a claim", () => {
   it("that no fact backs hides the product, wherever shoppers would read it", () => {
     const photographs = [{ image: photo(1, "A handmade saree") }, ...whole.photographs!.slice(1)]

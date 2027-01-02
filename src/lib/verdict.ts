@@ -1,7 +1,17 @@
 import { addressProblem } from "@/lib/product-address"
 import { lintClaims, type Backing } from "@/lib/claims"
 import { amountProblem } from "@/lib/money"
-import { isRead, offerOf, shownPhotographs } from "@/lib/product"
+import {
+  choiceOf,
+  isRead,
+  leftByOption,
+  offerOf,
+  optionsOf,
+  PARCEL,
+  shownPhotographs,
+  type Left,
+  type Own,
+} from "@/lib/product"
 import { skuProblem, skuStart } from "@/lib/sku"
 import type { MakingMethod, Material, Product, Variant } from "@/payload-types"
 
@@ -136,39 +146,104 @@ function judgePhotographs(product: Product, by: Backing): Finding[] {
   ]
 }
 
-/** The size of the product's own. Without one it is on sale all the same, by the store owner's word (CAT-8). */
-function judgeSizes({ id, sizes }: Product, by: Backing): Finding[] {
-  if (!sizes?.length) return formOf("products", id).notes("sizes", MISSING)
-  return sizes.flatMap(({ centimetres, of }, at) => {
-    const { needs, notes } = formOf("products", id, `Size ${at + 1}`)
-    return [
-      ...notes(`sizes.${at}.centimetres`, numberProblem(centimetres)),
-      ...needs(`sizes.${at}.of`, ...claimsIn(of, by)),
-    ]
+/** What an option is called in its product's form, by its values as they are now. */
+const nameOf = ({ options, title, id }: Variant) => {
+  const values = options.filter(isRead).map(({ label }) => label)
+  return `Option ${values.join(", ") || title?.trim() || id}`
+}
+
+/** Of a field that an option leaves to its product, which has nothing there. */
+const NEITHER = "missing, and the product has none either"
+/** Of the measurements that an option leaves to its product, while another has its own (CAT-71). */
+const ARE_RIGHT =
+  "the product’s, while another option has its own. Are they right for this one too?"
+
+/** What is wrong with a field, by what stands in the form that has it. */
+type ProblemIn = (own: Own) => Says
+
+/**
+ * Asks for a field of all that shoppers may buy: of the product itself, or of each option, which may leave it to the
+ * product. What both lack is missing for the option, and the reason names that one (CAT-71).
+ */
+function ask(product: Product, as: "needs" | "notes", path: Left, problemIn: ProblemIn): Finding[] {
+  const options = optionsOf(product)
+  if (options.length === 0) return formOf("products", product.id)[as](path, problemIn(product))
+  return options.flatMap((option) => {
+    const says = leftByOption(option).has(path) ? problemIn(product) && NEITHER : problemIn(option)
+    return formOf("variants", option.id, nameOf(option))[as](path, says)
   })
 }
 
+/** A form of the admin panel: what it holds, and how what is found in it is named, by its row if it is in a list. */
+type Form = Readonly<{ has: Own; found: (row?: string) => ReturnType<typeof formOf> }>
+
 /**
- * The other facts and what's included, whose words claim as much as a description does (CAT-54). What the parcel
- * doesn't hold is no part of the product, so nobody reads a claim there.
+ * The forms of which a field holds for something that shoppers may buy: the product's while it is sold as itself or an
+ * option leaves the field to it, and that of each option which has its own.
  */
-function judgeRows({ id, otherFacts, included }: Product, by: Backing): Finding[] {
-  const facts = (otherFacts ?? []).flatMap(({ name, value }, at) =>
+function formsWith(product: Product, path: Left): Form[] {
+  const options = optionsOf(product)
+  const own = options.filter((option) => !leftByOption(option).has(path))
+  const isLeft = options.length === 0 || own.length < options.length
+  const ofProduct: Form = {
+    has: product,
+    found: (row) => formOf("products", product.id, row),
+  }
+  const ofOption = (option: Variant): Form => ({
+    has: option,
+    found: (row) => formOf("variants", option.id, [nameOf(option), row].filter(Boolean).join(", ")),
+  })
+  return [...(isLeft ? [ofProduct] : []), ...own.map(ofOption)]
+}
+
+/**
+ * Its measurements. Without one it is on sale all the same, by the store owner's word (CAT-8). Where some options have
+ * their own, the product's may be wrong for the others, and nobody but the store owner knows (CAT-71).
+ */
+function judgeSizes(product: Product, by: Backing): Finding[] {
+  const options = optionsOf(product)
+  const leaving = options.filter((option) => leftByOption(option).has("sizes"))
+  const isMixed = leaving.length < options.length && Boolean(product.sizes?.length)
+  return [
+    ...ask(product, "notes", "sizes", ({ sizes }) => !sizes?.length && MISSING),
+    ...(isMixed ? leaving : []).flatMap((option) =>
+      formOf("variants", option.id, nameOf(option)).notes("sizes", ARE_RIGHT)
+    ),
+    ...formsWith(product, "sizes").flatMap(({ has, found }) =>
+      (has.sizes ?? []).flatMap(({ centimetres, of }, at) => {
+        const { needs, notes } = found(`Size ${at + 1}`)
+        return [
+          ...notes(`sizes.${at}.centimetres`, numberProblem(centimetres)),
+          ...needs(`sizes.${at}.of`, ...claimsIn(of, by)),
+        ]
+      })
+    ),
+  ]
+}
+
+/** The other facts, whose words claim as much as a description does (CAT-54). */
+const judgeFacts = ({ id, otherFacts }: Product, by: Backing): Finding[] =>
+  (otherFacts ?? []).flatMap(({ name, value }, at) =>
     // A shopper reads the two as one, such as "Seal: Silk Mark".
     formOf("products", id, `Fact ${at + 1}`).needs(
       `otherFacts.${at}.value`,
       ...claimsIn(`${name} ${value}`, by)
     )
   )
-  const items = (included ?? []).flatMap(({ item, note }, at) => {
-    const { needs } = formOf("products", id, `Item ${at + 1}`)
-    return [
-      ...needs(`included.${at}.item`, ...claimsIn(item, by)),
-      ...needs(`included.${at}.note`, ...claimsIn(note, by)),
-    ]
-  })
-  return [...facts, ...items]
-}
+
+/** What the parcel holds. What it doesn't hold is no part of the product, so nobody reads a claim there. */
+const judgeIncluded = (product: Product, by: Backing): Finding[] => [
+  ...ask(product, "needs", "included", ({ included }) => !included?.length && MISSING),
+  ...formsWith(product, "included").flatMap(({ has, found }) =>
+    (has.included ?? []).flatMap(({ item, note }, at) => {
+      const { needs } = found(`Item ${at + 1}`)
+      return [
+        ...needs(`included.${at}.item`, ...claimsIn(item, by)),
+        ...needs(`included.${at}.note`, ...claimsIn(note, by)),
+      ]
+    })
+  ),
+]
 
 /** What a product's stock nature asks for besides (CAT-3). */
 function judgeNature(product: Product, by: Backing): Finding[] {
@@ -192,14 +267,8 @@ function judgeNature(product: Product, by: Backing): Finding[] {
 
 const SINGLE = "and one of a kind is a single piece"
 
-/** What an option is called in its product's form, by its values as they are now. */
-const nameOf = ({ options, title, id }: Variant) => {
-  const values = options.filter(isRead).map(({ label }) => label)
-  return `Option ${values.join(", ") || title?.trim() || id}`
-}
-
 /** What a shopper buys: the product itself, or each of its options that is published, with its price, count and SKU. */
-function judgeSold(product: Product): Finding[] {
+function judgeSold(product: Product, by: Backing): Finding[] {
   const { craft, itemType, enableVariants, stockNature } = product
   const isSingle = stockNature === "one_of_a_kind"
   // A draft's word may change until it is published, and the craft is asked for by itself then.
@@ -217,7 +286,7 @@ function judgeSold(product: Product): Finding[] {
   if (!enableVariants) return judge(own, product)
 
   const all = (product.variants?.docs ?? []).filter(isRead)
-  const published = all.filter(({ _status }) => _status === "published")
+  const published = optionsOf(product)
   if (published.length === 0)
     return own.needs("variants", all.length === 0 ? MISSING : "none is published")
   const each = all.flatMap((option) => {
@@ -226,7 +295,11 @@ function judgeSold(product: Product): Finding[] {
       return form.notes("options", "a draft, so shoppers don’t see it")
     // A value that was deleted leaves the option without the words that a shopper chooses it by.
     return [
-      ...form.needs("options", !option.options.some(isRead) && MISSING),
+      ...form.needs(
+        "options",
+        !option.options.some(isRead) && MISSING,
+        ...choiceOf(option, product).flatMap(({ term, words }) => claimsIn(`${term} ${words}`, by))
+      ),
       ...judge(form, option),
     ]
   })
@@ -250,16 +323,18 @@ function skuWords(sku: string | null | undefined, start: string | null): string 
 }
 
 /** What the invoice and the courier need of it. */
-function judgeSelling({ id, gstClass, hsCode, parcel }: Product): Finding[] {
-  const { needs, notes } = formOf("products", id)
+function judgeSelling(product: Product): Finding[] {
+  const { needs } = formOf("products", product.id)
+  const light = formsWith(product, "parcel.grams").flatMap(({ has, found }) =>
+    found().notes("parcel.grams", isVeryLight(has.parcel?.grams) && VERY_LIGHT)
+  )
   return [
-    needs("gstClass", !gstClass && MISSING),
-    needs("hsCode", wordsProblem(hsCode)),
-    needs("parcel.grams", numberProblem(parcel?.grams)),
-    notes("parcel.grams", isVeryLight(parcel?.grams) && VERY_LIGHT),
-    needs("parcel.length", numberProblem(parcel?.length)),
-    needs("parcel.width", numberProblem(parcel?.width)),
-    needs("parcel.height", numberProblem(parcel?.height)),
+    needs("gstClass", !product.gstClass && MISSING),
+    needs("hsCode", wordsProblem(product.hsCode)),
+    ...PARCEL.map((number) =>
+      ask(product, "needs", `parcel.${number}`, ({ parcel }) => numberProblem(parcel?.[number]))
+    ),
+    light,
   ].flat()
 }
 
@@ -295,12 +370,12 @@ function judge(product: Product): Finding[] {
           ? "a power loom, and a handwoven product is woven on a handloom"
           : "no loom, which a handwoven product has to name, such as Loom: Pit loom")
     ),
-    needs("included", !product.included?.length && MISSING),
-    judgeRows(product, by),
+    judgeFacts(product, by),
+    judgeIncluded(product, by),
     needs("care", ...claimsIn(product.care, by, { isOfOtherThings: true })),
     judgeNature(product, by),
     notes("arrivedOn", !product.arrivedOn && "missing, so the product is in no arrival batch"),
-    judgeSold(product),
+    judgeSold(product, by),
     judgeSelling(product),
     needs("craft", choiceProblem(product.craft)),
     needs("itemType", choiceProblem(product.itemType) ?? codeProblem(product.itemType)),

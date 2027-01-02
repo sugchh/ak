@@ -80,7 +80,7 @@ export const offerOf = (product: Sold & WithOptions): Offer =>
   asOffer(product.enableVariants ? (optionShown(product) ?? {}) : product)
 
 /** What a shopper gets with what they buy, and how it is packed. An option may have each of its own (CAT-70). */
-type Own = Pick<Partial<Product>, "sizes" | "included" | "notIncluded" | "parcel">
+export type Own = Pick<Partial<Product>, "sizes" | "included" | "notIncluded" | "parcel">
 
 /** The numbers of a parcel, in the order of the form. */
 export const PARCEL = ["grams", "length", "width", "height"] as const
@@ -147,22 +147,17 @@ function includedWords({ included, notIncluded }: Own) {
   return clauses.flatMap((clause) => (clause ? fullStop(capitalise(clause)) : [])).join(" ")
 }
 
-/** What holds for what the page shows: the product itself, or one option of it. */
-function heldNow(product: Own & WithOptions): Own {
-  const option = optionShown(product)
-  return option ? heldBy(option, product) : product
-}
-
 export type Fact = Readonly<{ term: string; words: string }>
 
-/** What is chosen of a product with options, by the name of the choice: "Blouse piece: Not included" (PRD-40). */
-function chosenIn(product: WithOptions & Pick<Partial<Product>, "variantTypes">): Fact[] {
-  const kinds = (product.variantTypes ?? []).filter(isRead)
-  return (optionShown(product)?.options ?? []).filter(isRead).flatMap(({ label, variantType }) => {
-    const kind = kinds.find(({ id }) => id === numberOf(variantType))
+/** What an option is, by the name of the choice: "Blouse piece: Not included" (PRD-40). */
+export const choiceOf = (
+  { options }: Pick<Variant, "options">,
+  { variantTypes }: Pick<Partial<Product>, "variantTypes">
+): Fact[] =>
+  options.filter(isRead).flatMap(({ label, variantType }) => {
+    const kind = (variantTypes ?? []).filter(isRead).find(({ id }) => id === numberOf(variantType))
     return kind ? { term: kind.label, words: label } : []
   })
-}
 
 type Facts = Own &
   WithOptions &
@@ -174,14 +169,15 @@ const sameName = (one: string, other: string) =>
 /** The rows under "About this piece": what it is made of, how, its sizes, what comes with it, and its care. */
 export function factsOf(product: Facts): Fact[] {
   const { materials, makingMethod, otherFacts, care } = product
-  const held = heldNow(product)
-  const chosen = chosenIn(product)
+  const option = optionShown(product)
+  const { sizes, ...contents } = option ? heldBy(option, product) : product
+  const chosen = option ? choiceOf(option, product) : []
   const isChosen = ({ name }: { name: string }) => chosen.some(({ term }) => sameName(term, name))
   const made = (materials ?? []).filter(isRead).map(({ title }) => title.toLowerCase())
   const rows: Fact[] = [
     { term: FACTS.material, words: capitalise(listInWords(made)) },
     { term: FACTS.method, words: isRead(makingMethod) ? makingMethod.title : "" },
-    ...(held.sizes ?? []).map(({ measure, centimetres, of }) => ({
+    ...(sizes ?? []).map(({ measure, centimetres, of }) => ({
       term: MEASURES[measure],
       words: centimetres ? [of?.trim(), inCentimetres(centimetres)].filter(Boolean).join(" ") : "",
     })),
@@ -189,7 +185,7 @@ export function factsOf(product: Facts): Fact[] {
     ...(otherFacts ?? [])
       .filter((fact) => !isChosen(fact))
       .map(({ name, value }) => ({ term: name, words: value })),
-    { term: FACTS.included, words: includedWords(held) },
+    { term: FACTS.included, words: includedWords(contents) },
     { term: FACTS.care, words: care ?? "" },
   ]
   return rows.filter(({ words }) => words.trim() !== "")
@@ -197,7 +193,8 @@ export function factsOf(product: Facts): Fact[] {
 
 /** How many pieces a shopper receives, as the law on packed goods asks: "1 piece". */
 export function netQuantity(product: Own & WithOptions): string | null {
-  const { included } = heldNow(product)
+  const option = optionShown(product)
+  const { included } = option ? heldBy(option, product) : product
   const count = (included ?? []).reduce((sum, { quantity }) => sum + quantity, 0)
   return count > 0 ? pieces(count) : null
 }
