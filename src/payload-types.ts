@@ -379,11 +379,11 @@ export interface Product {
    */
   makingMethod?: (number | null) | MakingMethod;
   /**
-   * Shown among the product's facts: its own sizes, without its parcel.
+   * Shown among the product's facts: its own sizes, without its parcel. Take each on the piece itself, and not on the person who wears it.
    */
   sizes?:
     | {
-        measure: 'length' | 'width' | 'height' | 'diameter';
+        measure: 'length' | 'width' | 'height' | 'diameter' | 'chest' | 'waist' | 'shoulder' | 'sleeve';
         centimetres?: number | null;
         /**
          * Shown with the size, only where the product has several parts, such as: each basket. Up to 40 letters.

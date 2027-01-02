@@ -18,6 +18,10 @@ export const MEASURES = {
   width: "Width",
   height: "Height",
   diameter: "Diameter",
+  chest: "Chest",
+  waist: "Waist",
+  shoulder: "Shoulder",
+  sleeve: "Sleeve",
 } as const
 export const NOT_INCLUDED = "not included"
 export const inCentimetres = (size: number) => `${size} cm`

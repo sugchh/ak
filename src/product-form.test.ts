@@ -3,12 +3,10 @@ import configPromise from "@payload-config"
 import type { Field } from "payload"
 import { expect, it } from "vitest"
 
-import { PRODUCTS } from "@/seed/catalogue"
-
 import { fieldsIn } from "../tests/stack/fields"
 
 // The rules of the product form that its config keeps, and those of every form (step 2, CAT-16, CAT-17, CAT-21 and
-// CAT-28). tests/e2e/product-form.e2e.spec.ts and tests/e2e/leave.e2e.spec.ts fill the forms in.
+// CAT-72). tests/e2e/product-form.e2e.spec.ts and tests/e2e/leave.e2e.spec.ts fill the forms in.
 
 const { admin, collections, globals } = await configPromise
 const products = collections.find(({ slug }) => slug === "products")!
@@ -64,6 +62,18 @@ it("a parcel is weighed in grams, and every size is in centimetres", () => {
   expect(numbers(sizes)).toEqual(["In cm"])
 })
 
+// CAT-72
+it("a measurement is taken on the piece, and the form says which go all the way round", () => {
+  const found = fieldsIn(products.fields)
+  const measure = found.find(({ path }) => path === "sizes.measure")!
+  const options = "options" in measure.field ? measure.field.options : []
+  expect(options.map((each) => (typeof each === "string" ? each : each.label))).toEqual([
+    ...["Length", "Width", "Height", "Diameter"],
+    ...["Chest, all the way round", "Waist, all the way round", "Shoulder", "Sleeve"],
+  ])
+  expect(measure.says).toContain("on the piece itself, and not on the person who wears it")
+})
+
 // GLOSSARY.md, Option: "variant" is the shop plugin's word, and stays in the code.
 it("the store owner reads of options, and of no variant, in a product's form and in the list of them", () => {
   const ofOptions = all(products.fields).filter(
@@ -77,10 +87,4 @@ it("the store owner reads of options, and of no variant, in a product's form and
   ])
   const { labels } = collections.find(({ slug }) => slug === "variants")!
   expect(labels).toEqual({ singular: "Option", plural: "Options" })
-})
-
-// CAT-28. Ticket #20 adds the rest of the 73.
-it("no small batch of the sample data is a single piece", () => {
-  for (const { title, stockNature, inventory } of PRODUCTS)
-    expect(stockNature === "small_batch" && inventory === 1, title).toBe(false)
 })

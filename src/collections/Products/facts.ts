@@ -1,8 +1,83 @@
-import type { Field } from "payload"
+import type { ArrayField, Field, TextField } from "payload"
 
 import { numberFrom } from "@/fields/number-from"
 import { shown } from "@/fields/shown"
 import { STATES } from "@/lib/india"
+
+/** Its measurements (CAT-72). The form says how each is taken, so that the numbers of two pieces can be compared. */
+export const sizes: ArrayField = {
+  name: "sizes",
+  type: "array",
+  labels: { singular: "Size", plural: "Sizes" },
+  admin: {
+    description:
+      "Shown among the product's facts: its own sizes, without its parcel. Take each on the piece itself, and not on the person who wears it.",
+  },
+  fields: [
+    {
+      type: "row",
+      fields: [
+        {
+          name: "measure",
+          type: "select",
+          options: [
+            { label: "Length", value: "length" },
+            { label: "Width", value: "width" },
+            { label: "Height", value: "height" },
+            { label: "Diameter", value: "diameter" },
+            { label: "Chest, all the way round", value: "chest" },
+            { label: "Waist, all the way round", value: "waist" },
+            { label: "Shoulder", value: "shoulder" },
+            { label: "Sleeve", value: "sleeve" },
+          ],
+          required: true,
+        },
+        numberFrom(0, { name: "centimetres", label: "In cm" }),
+        {
+          name: "of",
+          type: "text",
+          label: "Of which part",
+          ...shown(
+            "Shown with the size, only where the product has several parts, such as: each basket.",
+            40
+          ),
+        },
+      ],
+    },
+  ],
+}
+
+/** What a shopper receives, and then what they don't. The two go together (CAT-70). */
+export const included: ArrayField = {
+  name: "included",
+  type: "array",
+  label: "What's included",
+  labels: { singular: "Item", plural: "Items" },
+  admin: {
+    description:
+      "Shown on the product's page: what a shopper receives, as it reads after its number: 2, earrings.",
+  },
+  fields: [
+    {
+      type: "row",
+      fields: [
+        numberFrom(1, { name: "quantity", defaultValue: 1, required: true }),
+        { name: "item", type: "text", ...shown("Shown after the number.", 120), required: true },
+        { name: "note", type: "text", ...shown("Shown after the item.", 200) },
+      ],
+    },
+  ],
+}
+export const notIncluded: TextField = {
+  name: "notIncluded",
+  type: "text",
+  label: "Not included",
+  ...shown(
+    "Shown after what's included: what the photographs show and the parcel doesn't hold.",
+    120
+  ),
+  hasMany: true,
+}
 
 /** What the store states of the product: where it is from, what it is made of, its sizes, and what comes with it. */
 export const facts: Field[] = [
@@ -41,42 +116,7 @@ export const facts: Field[] = [
     admin: { description: "Shown among the product's facts.", sortOptions: "title" },
     relationTo: "makingMethods",
   },
-  {
-    name: "sizes",
-    type: "array",
-    labels: { singular: "Size", plural: "Sizes" },
-    admin: {
-      description: "Shown among the product's facts: its own sizes, without its parcel.",
-    },
-    fields: [
-      {
-        type: "row",
-        fields: [
-          {
-            name: "measure",
-            type: "select",
-            options: [
-              { label: "Length", value: "length" },
-              { label: "Width", value: "width" },
-              { label: "Height", value: "height" },
-              { label: "Diameter", value: "diameter" },
-            ],
-            required: true,
-          },
-          numberFrom(0, { name: "centimetres", label: "In cm" }),
-          {
-            name: "of",
-            type: "text",
-            label: "Of which part",
-            ...shown(
-              "Shown with the size, only where the product has several parts, such as: each basket.",
-              40
-            ),
-          },
-        ],
-      },
-    ],
-  },
+  sizes,
   {
     name: "otherFacts",
     type: "array",
@@ -96,36 +136,8 @@ export const facts: Field[] = [
       },
     ],
   },
-  {
-    name: "included",
-    type: "array",
-    label: "What's included",
-    labels: { singular: "Item", plural: "Items" },
-    admin: {
-      description:
-        "Shown on the product's page: what a shopper receives, as it reads after its number: 2, earrings.",
-    },
-    fields: [
-      {
-        type: "row",
-        fields: [
-          numberFrom(1, { name: "quantity", defaultValue: 1, required: true }),
-          { name: "item", type: "text", ...shown("Shown after the number.", 120), required: true },
-          { name: "note", type: "text", ...shown("Shown after the item.", 200) },
-        ],
-      },
-    ],
-  },
-  {
-    name: "notIncluded",
-    type: "text",
-    label: "Not included",
-    ...shown(
-      "Shown after what's included: what the photographs show and the parcel doesn't hold.",
-      120
-    ),
-    hasMany: true,
-  },
+  included,
+  notIncluded,
   {
     name: "care",
     type: "textarea",

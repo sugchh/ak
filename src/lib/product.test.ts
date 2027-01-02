@@ -75,6 +75,19 @@ describe("the facts of a product", () => {
     ])
   })
 
+  // CAT-72: the first four are of any product, and the others of clothes.
+  it("name what each measurement is of", () => {
+    const measures = [
+      ...(["length", "width", "height", "diameter"] as const),
+      ...(["chest", "waist", "shoulder", "sleeve"] as const),
+    ]
+    const sizes = measures.map((measure, at) => ({ measure, centimetres: 40 + at }))
+    expect(factsOf({ sizes }).map(({ term, words }) => `${term} ${words}`)).toEqual([
+      ...["Length 40 cm", "Width 41 cm", "Height 42 cm", "Diameter 43 cm"],
+      ...["Chest 44 cm", "Waist 45 cm", "Shoulder 46 cm", "Sleeve 47 cm"],
+    ])
+  })
+
   // PRD-37 brings the words for a size that is missing. The page never says "0 cm".
   it("leave out what nobody has filled in, and a size of 0", () => {
     expect(factsOf({})).toEqual([])
