@@ -35,13 +35,14 @@ function show(field: Element) {
   if (taker instanceof HTMLElement) taker.focus({ preventScroll: true })
 }
 
-/** The ids that Payload gives the rows that hold a field, from the outside in: layout-row-1 for layout.1.heading. */
-const rowsOver = (path: string) =>
-  path
-    .split(".")
-    .flatMap((part, at, parts) =>
-      /^\d+$/.test(part) ? [`${parts.slice(0, at).join("-")}-row-${part}`] : []
-    )
+/** The id that Payload gives what holds fields: layout-row-1 for the row layout.1, and a field's own for a list or a group. */
+function holderId(parts: readonly string[]) {
+  const row = parts.at(-1) ?? ""
+  return /^\d+$/.test(row) ? `${parts.slice(0, -1).join("-")}-row-${row}` : fieldId(parts.join("."))
+}
+/** The ids of all that holds a field, from the outside in. */
+const holdersOf = (path: string) =>
+  path.split(".").flatMap((_, at, parts) => (at > 0 ? [holderId(parts.slice(0, at))] : []))
 
 /** Gives what opens a field of the form that it is called in, whichever tab and row hold it. */
 export function useOpenField() {
@@ -56,18 +57,24 @@ export function useOpenField() {
     if (activeTab !== undefined) dispatchFields({ type: "UPDATE", path: `_index-${at}`, activeTab })
 
     const until = Date.now() + PATIENCE
+    const find = (id: string) => form?.querySelector(`[id="${id}"]`)
+    const holders = holdersOf(path)
     // Payload draws what a closed row holds only once it is opened.
-    const closed = new Set(rowsOver(path))
+    const closed = new Set(holders.filter((id) => /-row-\d+$/.test(id)))
     const look = () => {
       for (const id of closed) {
-        const fold = form?.querySelector<HTMLElement>(`[id="${id}"] .collapsible__toggle`)
+        const fold = find(id)?.querySelector<HTMLElement>(".collapsible__toggle")
         if (!fold) break
         closed.delete(id)
         if (fold.matches(".collapsible__toggle--collapsed")) fold.click()
       }
-      const field = form?.querySelector(`[id="${fieldId(path)}"]`)
+      const field = find(fieldId(path))
       if (field) show(field)
-      else if (Date.now() < until) requestAnimationFrame(look)
+      else if (Date.now() < until) {
+        // It draws what is far below the screen only as that comes near, so the innermost that is there goes first.
+        holders.map(find).findLast(Boolean)?.scrollIntoView({ block: "nearest" })
+        requestAnimationFrame(look)
+      }
     }
     look()
   }

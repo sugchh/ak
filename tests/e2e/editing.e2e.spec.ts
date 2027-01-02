@@ -682,6 +682,31 @@ test.describe("a press that fails", () => {
   })
 })
 
+/** What the form names over itself, once a page isn't published. */
+const missingIn = (page: Page) =>
+  page.locator(".banner").filter({ hasText: "isn’t published yet" }).getByRole("listitem")
+/** A part of a page, with a link that leads nowhere in a row that is closed. */
+const partWithBadLink = {
+  blockType: "content",
+  columns: [{ enableLink: true, link: { type: "custom", label: "Here", url: "/nowhere" } }],
+}
+
+// CAT-67. Payload draws only what is near the screen, and the last part of a long page is far below it.
+test("a press on what is missing opens its field at the end of a long page too", async ({
+  page,
+}) => {
+  const { id } = await saved(page, "pages?draft=true", {
+    title: `Long ${word()}`,
+    hero: { type: "none" },
+    layout: [...Array.from({ length: 11 }, () => ({ blockType: "content" })), partWithBadLink],
+  })
+  await openForm(page, `collections/pages/${id}`)
+  await publish(page).click()
+  await missingIn(page).getByRole("button").click()
+  await expect(page.locator("#field-layout__11__columns__0__link__url")).toBeFocused()
+  await page.request.delete(`/api/pages/${id}`)
+})
+
 // CAT-67
 test("a page that can't be published says what is missing, and a press on it opens the field", async ({
   page,
