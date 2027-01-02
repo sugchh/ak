@@ -1,20 +1,49 @@
+import type { Request } from "@playwright/test"
+
 import { expect, signIn, test, type Page } from "./fixtures"
 import { answerAbout, notice, openForm, saved, success, title, word } from "./panel"
 
 // The question before a form of the admin panel is left with something unsaved (CAT-21), by each way out of it. Each
 // case has documents of its own.
 
-test.beforeEach(({ page, admin }) => signIn(page, admin))
+/** What each page has asked for and not been given yet. */
+const asked = new WeakMap<Page, Set<Request>>()
+test.beforeEach(({ page, admin }) => {
+  const open = new Set<Request>()
+  asked.set(page, open)
+  page.on("request", (request) => open.add(request))
+  page.on("requestfinished", (request) => open.delete(request))
+  page.on("requestfailed", (request) => open.delete(request))
+  return signIn(page, admin)
+})
 
 type Owner = Readonly<{ email: string; password: string }>
 const question = (page: Page) =>
   page.getByRole("dialog").filter({ hasText: "Your changes have not been saved" })
 const stay = (page: Page) => question(page).getByRole("button", { name: "Stay on this page" })
 const leave = (page: Page) => question(page).getByRole("button", { name: "Leave anyway" })
-/** Payload shows a page at Back as it was left, and reads it again, which takes what is typed in the first moment. */
-const isReadAgain = (page: Page) => page.waitForLoadState("networkidle")
+/**
+ * Payload shows a page at Back as it was left, and reads it again, which takes what is typed in the first moment. It is
+ * done once the page has asked for nothing for half a second. Playwright's own "networkidle" says so of a page that was
+ * idle once, whatever it asks for after that.
+ */
+async function isReadAgain(page: Page) {
+  let last = Date.now()
+  const idle = () => {
+    if (asked.get(page)!.size > 0) last = Date.now()
+    return Date.now() - last
+  }
+  await expect.poll(idle, { intervals: [50] }).toBeGreaterThan(500)
+}
 /** A step in the tab's history, as its button takes it. Playwright's own waits for a page that may not come. */
 const step = (page: Page, by: -1 | 1) => page.evaluate((way) => history.go(way), by)
+
+/** Types a title, and waits until the store has locked the form for whoever types, which it does as the form asks. */
+async function typeTitle(page: Page, words: string) {
+  const answer = answerAbout(page, words)
+  await title(page).fill(words)
+  await answer
+}
 
 /** Presses the link over every form that leads to the dashboard. */
 const goHome = (page: Page) => page.locator('a[href="/admin"]').first().click()
@@ -302,19 +331,14 @@ test.describe("a form that was kept as the session ended is still its owner's on
     await page.locator("#action-save-draft").click()
     await expect(success(page)).toBeVisible()
     // Payload answers each change, and by the second answer it has shown what the first one said.
-    for (const words of ["Typed after it", "Typed after it, twice"]) {
-      const answer = answerAbout(page, words)
-      await title(page).fill(words)
-      await answer
-    }
+    for (const words of ["Typed after it", "Typed after it, twice"]) await typeTitle(page, words)
     await expect(page.getByText("Document locked")).toBeHidden()
     await expect(title(page)).toHaveValue("Typed after it, twice")
   }
 
   test("after a sign-out in another tab", async ({ page, admin }) => {
     await openFromList(page)
-    await title(page).fill("Typed before it ended")
-    await isReadAgain(page)
+    await typeTitle(page, "Typed before it ended")
     const other = await signOutElsewhere(page)
     await expect(notice(page, "You’ve been signed out.")).toBeVisible()
     await comeBack(page, other, admin)
@@ -324,8 +348,7 @@ test.describe("a form that was kept as the session ended is still its owner's on
   test("after its time ran out", async ({ page, context, admin }) => {
     await page.clock.install()
     await openFromList(page)
-    await title(page).fill("Typed before it ended")
-    await isReadAgain(page)
+    await typeTitle(page, "Typed before it ended")
     await page.clock.fastForward(15 * 24 * 60 * 60 * 1000)
     await expect(notice(page, "You’ve been signed out.")).toBeVisible()
     // The store's own clock stood still meanwhile, and the next session is counted by it.
@@ -359,8 +382,7 @@ test.describe("a form that somebody else comes back to", () => {
   }) => {
     const name = await openFromList(page)
     const route = `products/${page.url().split("/").at(-1)}`
-    await title(page).fill("Typed by the first")
-    await isReadAgain(page)
+    await typeTitle(page, "Typed by the first")
     await unlock(page)
     const other = await signOutElsewhere(page)
     await expect(notice(page, "You’ve been signed out.")).toBeVisible()
@@ -388,7 +410,7 @@ test.describe("a form that somebody else comes back to", () => {
     })
     await openForm(page, `collections/pages/${id}`)
     await page.route(/autosave=true/, (route) => route.abort())
-    await title(page).fill("Typed by the first")
+    await typeTitle(page, "Typed by the first")
     await expect(notice(page, "The store wasn’t reached.")).toBeVisible()
     await unlock(page)
     const other = await signOutElsewhere(page)
@@ -427,8 +449,7 @@ test.describe("a form that somebody else comes back to", () => {
     colleague,
   }) => {
     await openFromList(page)
-    await title(page).fill("Typed by the first")
-    await isReadAgain(page)
+    await typeTitle(page, "Typed by the first")
     await expect(await page.request.post("/api/users/logout")).toBeOK()
     await signIn(page, colleague)
     await page.evaluate(() => window.dispatchEvent(new Event("focus")))

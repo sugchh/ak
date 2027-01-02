@@ -536,9 +536,16 @@ test("the verdict and the store's own fields stand at the top, and no number of 
     for (const first of [".verdict", "#field-craft", "#field-itemType"])
       await expect(page.locator(first), first).toBeInViewport({ ratio: 1 })
     const places: Record<string, number> = {}
+    // What the store says of the product stands over them, and is as high as it will be once the store has said it.
     const look = async (...fields: string[]) => {
-      for (const field of fields)
-        places[field] = (await page.locator(`#field-${field}`).first().boundingBox())!.y
+      const seen = await page.waitForFunction(
+        (names) =>
+          document.querySelector(".verdict")?.getAttribute("aria-busy") === "false" &&
+          names.map((name) => document.querySelector(`#field-${name}`)!.getBoundingClientRect().y),
+        fields
+      )
+      const tops = (await seen.jsonValue()) as number[]
+      fields.forEach((field, at) => (places[field] = tops[at]!))
     }
     await look("craft", "itemType", "sku", "slug")
     await tab(page, "Facts")
