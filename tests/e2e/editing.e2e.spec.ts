@@ -1,5 +1,7 @@
 import type { Locator, Request } from "@playwright/test"
 
+import { line, richText, say } from "../stack/rich-text"
+import { picture } from "../stack/uploads"
 import { diaryOf, expect, type Page, signIn, test } from "./fixtures"
 import { isQuestion, notice, openForm, ownCode, saved, success, title, word } from "./panel"
 
@@ -1006,6 +1008,43 @@ test.describe("what somebody does while the store still answers stays done", () 
         await question.handOver()
         await expect.poll(() => held(page)).toEqual(left)
       })
+})
+
+// It asks again about what was changed while the store answered. Were a field never the same as in the form's own question,
+// it would ask at each answer, for as long as the form is open.
+test("a form asks the store about a change, and then no more", async ({ page }) => {
+  const rows = [11, 22].map((centimetres) => ({ measure: "length", centimetres }))
+  const ofProduct = await product(page, `Asks ${word()}`, { sizes: rows })
+  const ofPage = await saved(page, "pages?draft=true", {
+    title: `Asks ${word()}`,
+    layout: [{ blockType: "content", columns: [{ richText: richText(line(say("Words."))) }] }],
+  })
+  const buffer = await picture().webp().toBuffer()
+  const file = { name: `${word()}.webp`, mimeType: "image/webp", buffer }
+  const retitle = () => title(page).fill(`Changed ${word()}`)
+  let [asked, answered, last] = [0, 0, 0]
+  const note = (request: Request) => {
+    if (!isQuestion(request)) return
+    answered += 1
+    last = Date.now()
+  }
+  page.on("request", (request) => (asked += Number(isQuestion(request))))
+  page.on("requestfinished", note)
+  page.on("requestfailed", note)
+  for (const [form, change] of [
+    [`products/${ofProduct.id}`, retitle],
+    // It asks about what it has saved by itself too.
+    [`pages/${ofPage.id}`, retitle],
+    ["media/create", () => page.locator('input[type="file"]').setInputFiles(file)],
+  ] as const) {
+    await openForm(page, `collections/${form}`)
+    asked = answered = 0
+    await change()
+    // A form asks within a quarter of a second of an answer, if it does.
+    const isSilent = () => asked > 0 && asked === answered && Date.now() - last > 1_000
+    await expect.poll(isSilent, form).toBe(true)
+  }
+  await page.request.delete(`/api/pages/${ofPage.id}`)
 })
 
 // CAT-67
