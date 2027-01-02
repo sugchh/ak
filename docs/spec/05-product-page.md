@@ -67,3 +67,9 @@ These come from the review of the old store's interface on 31 December 2026, and
 - **PRD-35** The craft line gives the product's own district: "Kantha from Birbhum, West Bengal." The craft's own place stands on its page alone. Interface gap 114.
 - **PRD-36** The preview that a chat or an email draws of a product's address shows its first photograph, its title and its price. The address of a hidden product draws none.
 - **PRD-37** A product without its own size, or with a size of 0, says "Ask us for the measurements" in its Size row. The words are a link that opens WhatsApp with the product's name and address filled in, as in PRD-22. The page never says "0 cm", and search engines are told no size.
+
+## Options
+
+- **PRD-40** All that an option changes follows it at once: its measurements and what's included (CAT-70), the net quantity that is counted from that, the delivery charge, the cash line, and the day for a PIN code that is already typed, since its price and its parcel can differ. Among the facts, a row with the name of the choice says what is chosen, as in "Blouse piece: Not included", in place of a typed fact of the same name (PRD-11). An option that has no measurements, in a product without them, says "Ask us for the measurements" (PRD-37), and the message names the option too. Where the choice itself is called Size, that row is called Measurements, so that no two rows are called Size.
+
+Until ticket #16 brings the choice, the page shows one option, the first that is left (`offerOf`). So only this much of PRD-40 holds now: the measurements, what's included, the net quantity and the row with the choice's name are those of that option.
