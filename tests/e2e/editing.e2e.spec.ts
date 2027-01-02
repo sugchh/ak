@@ -759,6 +759,80 @@ test("a row that a press opens stays open, whatever answer comes late", async ({
   await page.request.delete(`/api/pages/${id}`)
 })
 
+// The form asks a moment after each change, and until a save was refused it asks for no check. So an answer that was on
+// its way then takes every field for a right one, and a busy browser draws the form once for both.
+test("what is missing is named when an older answer comes with the refusal", async ({ page }) => {
+  // React draws when its turn comes, by setImmediate where a browser has one. A timer waits its turn too.
+  await page.addInitScript(() => {
+    const waiting: (() => void)[] = []
+    let isBusy = false
+    const later = window.setTimeout.bind(window)
+    const inTurn =
+      (run: TimerHandler, ...given: unknown[]) =>
+      () => {
+        const go = () => typeof run === "function" && run(...given)
+        if (isBusy) waiting.push(go)
+        else go()
+      }
+    Object.assign(window, {
+      setImmediate: (run: () => void) => later(inTurn(run)),
+      setTimeout: (run: TimerHandler, wait?: number, ...given: unknown[]) =>
+        later(inTurn(run, ...given), wait),
+      setBusy(now: boolean) {
+        isBusy = now
+        if (!isBusy) waiting.splice(0).forEach((run) => later(run))
+      },
+    })
+  })
+  const setBusy = (isBusy: boolean) =>
+    page.evaluate(
+      (now) => (window as unknown as { setBusy: (now: boolean) => void }).setBusy(now),
+      isBusy
+    )
+  const { id } = await saved(page, "itemTypes", {
+    title: `Jar ${word()}`,
+    plural: "Jars",
+    skuCode: ownCode(),
+  })
+  await openForm(page, `collections/itemTypes/${id}`)
+  const question = await holdAnswer(page)
+  await title(page).fill("")
+  await question.asked
+  const refusal = await holdAnswer(page, (request) => request.method() === "PATCH")
+  await publish(page).click()
+  await refusal.asked
+
+  await setBusy(true)
+  await refusal.handOver()
+  await question.handOver()
+  await setBusy(false)
+  const named = page.locator(".banner").filter({ hasText: "isn’t saved yet" })
+  await expect(named.getByRole("listitem")).toHaveText(["Name: This field is required."])
+  // Over the form and beside the field.
+  await expect(page.getByText("This field is required.")).toHaveCount(2)
+  await page.request.delete(`/api/itemTypes/${id}`)
+})
+
+test("what was mended is named no more, whatever answer comes late", async ({ page }) => {
+  const { id } = await saved(page, "pages?draft=true", {
+    title: `Unfinished ${word()}`,
+    hero: { type: "none" },
+    layout: [partWithBadLink],
+  })
+  await openForm(page, `collections/pages/${id}`)
+  await title(page).fill("")
+  await publish(page).click()
+  await expect(missingIn(page)).toHaveCount(2)
+  // The form asks about a title of a space alone, and its answer comes once a new one is typed.
+  const question = await holdAnswer(page)
+  await title(page).fill(" ")
+  await question.asked
+  await title(page).fill(`Finished ${word()}`)
+  await question.handOver()
+  await expect(missingIn(page)).toHaveCount(1)
+  await page.request.delete(`/api/pages/${id}`)
+})
+
 // CAT-67
 test("a page that can't be published says what is missing, and a press on it opens the field", async ({
   page,

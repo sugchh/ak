@@ -105,7 +105,9 @@ Take these before you draw a part of your own. Each file says at its top what it
 - The count in the list of products is saved by an address of its own, `/api/products/:id/count`. A plain `PATCH` of a product with a newer draft writes that draft over what shoppers see, and hides the product. So does one of a page or a craft.
 - Payload hands an error's words to its message as they are, and waits for ever for the form's own preferences once they fail. `lib/panel-line.ts` stands before both. Throw an `APIError` with `isPublic` true for words that the store owner should read.
 - `components/admin/refused-list.tsx` names each refused field over the form, and opens one at a press by `useOpenField()` of `open-field.tsx`.
-- After a refused publish a form that saves itself forgets Payload's own marks at the next pause. The list over the form keeps a reason until its field is changed.
+- **What is wrong in a form is kept as the store says it, with the value that it says it of** (`lib/refused-fields.ts`), and a part asks for it by `useRefused()`. Payload keeps only a mark on the field. A form that saves itself forgets the marks at the next pause, and an answer to an older question wipes them, or puts one on a field that was mended meanwhile.
+- **Payload takes each answer about a form as if nothing had changed since the form asked.** `panel-guard.tsx` has each one in its hands first. So it takes out what such an answer says of closed rows (`lib/form-answers.ts`), or a row that was just opened would close again. A test holds such an answer back by `holdAnswer` in `editing.e2e.spec.ts`.
+- Payload draws a part of a form only once it comes within 1,000 px of the screen, so a field far down isn't in the page yet. `useOpenField()` brings what holds it into view first.
 
 ## Photographs
 

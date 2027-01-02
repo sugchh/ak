@@ -152,6 +152,26 @@ test("a photograph that the store refuses keeps its reason on the form", async (
   await expect(page.getByText(/This photograph can’t be opened/).first()).toBeVisible()
 })
 
+test("of several photographs at once, the one that the store refuses stays, and its form says why", async ({
+  page,
+}) => {
+  await page.goto("/admin/collections/media")
+  await page.getByRole("button", { name: "Bulk Upload" }).click()
+  const whole = await picture(400, 400).jpeg().toBuffer()
+  const files = [whole, whole.subarray(0, 400)].map((buffer, at) => ({
+    name: `${at}.jpg`,
+    mimeType: "image/jpeg",
+    buffer,
+  }))
+  const asked = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Select a file" }).click()
+  await (await asked).setFiles(files)
+  await expect(page.getByText(/2 files to upload/i).first()).toBeVisible()
+  await page.getByRole("button", { name: /^Save/ }).first().click()
+  await expect(page.getByText(/1 file to upload/i).first()).toBeVisible()
+  await expect(page.locator(".banner").getByText(/This photograph can’t be opened/)).toBeVisible()
+})
+
 // CAT-56
 test("the store owner marks the point that stays in view, and the small copy is cut round it", async ({
   page,

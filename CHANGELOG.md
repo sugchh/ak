@@ -65,3 +65,4 @@ The store moved here from `sugchh/ak-labs` on 1 January 2027, without the exampl
 ### Fixed
 
 - A page shows your newest words, photographs and links from the first visit after a save, also when somebody opened it at the very moment of the save. Before, such a page could stay old for up to an hour. Whoever comes while the page is still being drawn for that visitor may read the old words once.
+- A press on what a page still needs opens its field at the end of a long page too, and the row that it opens stays open. The list over the form always comes with a refused publish or save, and no longer names a field that you have mended.

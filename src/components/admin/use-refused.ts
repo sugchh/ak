@@ -1,0 +1,51 @@
+"use client"
+
+import { useDocumentInfo, useFormModified, useFormSubmitted, useWatchForm } from "@payloadcms/ui"
+import { useState, useSyncExternalStore } from "react"
+
+import {
+  addressOfForm,
+  isNoted,
+  markedIn,
+  onReasons,
+  reasonsAt,
+  reasonsNow,
+  type Fields,
+  type Reason,
+} from "@/lib/refused-fields"
+
+/** The address of what the form round this part saves. */
+export function useFormAddress() {
+  const { collectionSlug, globalSlug, id } = useDocumentInfo()
+  return addressOfForm({ collectionSlug, globalSlug, id })
+}
+
+/**
+ * What Payload's own marks said of the form last. It forgets them, so each is kept until its field is changed or the form
+ * is saved.
+ */
+function useMarks(fields: Fields) {
+  const isRefused = useFormSubmitted()
+  const isModified = useFormModified()
+  const [kept, setKept] = useState<readonly Reason[]>([])
+  const marks = isRefused ? markedIn(fields) : []
+  const isSaved = !isRefused && !isModified
+  const reasons = marks.length > 0 || isSaved ? marks : reasonsNow(kept, fields)
+  if (JSON.stringify(reasons) !== JSON.stringify(kept)) setKept(reasons)
+  return reasons
+}
+
+const none = reasonsAt("")
+/** The fields that the store refused in the form round this part, and that hold what it refused (lib/refused-fields.ts). */
+export function useRefused() {
+  const address = useFormAddress()
+  // Not useAllFormFields(), whose fields come a render later than whether the save was refused.
+  const { fields } = useWatchForm()
+  const reasons = useSyncExternalStore(
+    onReasons,
+    () => reasonsAt(address),
+    () => none
+  )
+  const marks = useMarks(fields)
+  return isNoted(address) ? reasonsNow(reasons, fields) : marks
+}

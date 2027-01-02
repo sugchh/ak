@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { OPENED_AT } from "./opened-at"
 import { guardPanel, noteForm, NOT_REACHED, SIGNED_OUT } from "./panel-line"
+import { noteFields, reasonsAt } from "./refused-fields"
 import { keepTyped, noteTyped } from "./unsaved"
 
 // CAT-33 and CAT-22: what stands between the admin panel and the store. Payload's own forms and lists read each answer,
@@ -366,4 +367,35 @@ describe("a page of the panel", () => {
       keepTyped(() => false)
     }
   )
+})
+
+describe("which fields the store refused", () => {
+  const TITLE = { path: "title", message: "Type the title." }
+  const refuse = () => json({ errors: [{ data: { errors: [TITLE] }, message: "Invalid" }] }, 400)
+  const named = () => reasonsAt("/api/pages/5").map(({ path }) => path)
+  const draft = () => json({ doc: { _status: "draft" } })
+  beforeEach(() => noteFields("/api/pages/5", { title: { value: "" } }))
+  afterEach(() => noteFields("/api/pages/5", undefined))
+
+  it("is known from a refused publish until the page is published", async () => {
+    answerWith({ "/api/pages/5": refuse })
+    await save({ title: "", _status: "published" })
+    expect(named()).toEqual(["title"])
+    answerWith({ "/api/pages/5": draft })
+    await save({ title: "", _status: "draft" }, "?autosave=true&draft=true")
+    expect(named(), "a draft that saves itself").toEqual(["title"])
+    answerWith({ "/api/pages/5": () => json({ errors: [{ message: "Wait a moment" }] }, 409) })
+    await save({ title: "", _status: "published" })
+    expect(named(), "a refusal that names no field").toEqual(["title"])
+    answerWith({ "/api/pages/5": () => json({ doc: { _status: "published" } }) })
+    await save({ title: "A", _status: "published" })
+    expect(named()).toEqual([])
+  })
+
+  it("isn't asked of a draft, which the form saves with whatever nobody has filled in yet", async () => {
+    answerWith({ "/api/pages/5": refuse })
+    await save({ title: "", _status: "draft" }, "?autosave=true&draft=true")
+    await save({ title: "", _status: "draft" }, "?draft=true")
+    expect(named()).toEqual([])
+  })
 })
