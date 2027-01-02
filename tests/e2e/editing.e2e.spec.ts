@@ -1,3 +1,5 @@
+import type { Request } from "@playwright/test"
+
 import { diaryOf, expect, type Page, signIn, test } from "./fixtures"
 import { notice, openForm, ownCode, saved, success, title, word } from "./panel"
 
@@ -704,6 +706,56 @@ test("a press on what is missing opens its field at the end of a long page too",
   await publish(page).click()
   await missingIn(page).getByRole("button").click()
   await expect(page.locator("#field-layout__11__columns__0__link__url")).toBeFocused()
+  await page.request.delete(`/api/pages/${id}`)
+})
+
+/** Whether the form asks the store about its fields, as it does a moment after each change. */
+const isQuestion = (request: Request) =>
+  request.method() === "POST" && Boolean(request.postData()?.includes('"form-state"'))
+/**
+ * Keeps back the store's answer to the next question of the form, or to another request, and gives what hands it over:
+ * it ends a moment after the form has it.
+ */
+async function holdAnswer(page: Page, isHeld = isQuestion) {
+  const { promise: isLetGo, resolve: letGo } = Promise.withResolvers<void>()
+  const asked = page.waitForRequest(isHeld)
+  let isTaken = false
+  await page.route("**", async (route, request) => {
+    if (isTaken || !isHeld(request)) return route.fallback()
+    isTaken = true
+    const answer = await route.fetch()
+    await isLetGo
+    await route.fulfill({ response: answer })
+  })
+  return {
+    asked,
+    handOver: async () => {
+      letGo()
+      await (await (await asked).response())?.finished()
+      await page.waitForTimeout(500)
+    },
+  }
+}
+
+// Each answer says of each row whether it was closed when the form asked.
+test("a row that a press opens stays open, whatever answer comes late", async ({ page }) => {
+  const { id } = await saved(page, "pages?draft=true", {
+    title: `Folded ${word()}`,
+    hero: { type: "none" },
+    layout: [partWithBadLink],
+  })
+  await openForm(page, `collections/pages/${id}`)
+  await publish(page).click()
+  await expect(missingIn(page)).toHaveCount(1)
+  const question = await holdAnswer(page)
+  await title(page).fill(`Unfolded ${word()}`)
+  await question.asked
+  await missingIn(page).getByRole("button").click()
+  const field = page.locator("#field-layout__0__columns__0__link__url")
+  await expect(field).toBeFocused()
+
+  await question.handOver()
+  await expect(field).toBeFocused()
   await page.request.delete(`/api/pages/${id}`)
 })
 

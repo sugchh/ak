@@ -4,6 +4,7 @@ import { ServerFunctionsProvider, toast, useServerFunctions } from "@payloadcms/
 import type { ServerFunctionClient } from "payload"
 import { useCallback, useEffect, useEffectEvent, useRef, type ReactNode } from "react"
 
+import { withoutFolds } from "@/lib/form-answers"
 import { guardPanel, NOT_REACHED, SIGNED_OUT, type PanelLine } from "@/lib/panel-line"
 
 import { useWhoseWords } from "./whose-words"
@@ -38,7 +39,8 @@ export function PanelGuard({ children }: Readonly<{ children?: ReactNode }>) {
       // what they typed. The store refuses the save instead, and the form keeps it (CAT-22).
       const asked = name === "form-state" ? { ...args, checkForStaleData: false } : args
       try {
-        return await serverFunction({ name, args: asked })
+        const answer = await serverFunction({ name, args: asked })
+        return name === "form-state" ? withoutFolds(args["formState"], answer) : answer
       } catch (error) {
         const account = await line.current?.accountNow()
         say(
