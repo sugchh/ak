@@ -1,6 +1,6 @@
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
-import { choose, openForm, ownCode, saved, success, title, word } from "./panel"
+import { answerAbout, choose, openForm, ownCode, saved, success, title, word } from "./panel"
 
 // How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
 // CAT-27, CAT-28, CAT-52 and CAT-53). Each case has products of its own.
@@ -241,8 +241,12 @@ test("a SKU that another product has is refused under its field, which names the
     ).toBeVisible()
   }
   // The form asks the store about its fields again after the next change, and each of them can be checked there.
-  await title(page).fill(`Later ${word()}`)
-  await page.waitForResponse((answer) => answer.request().method() === "POST")
+  const later = `Later ${word()}`
+  const answered = answerAbout(page, later)
+  await title(page).fill(later)
+  const answer = await answered
+  expect(answer.request().postData(), "it asks for the checks").toContain('"skipValidation":false')
+  expect(await answer.text()).not.toContain("Error validating")
   await expect(page.getByText("Error validating")).toHaveCount(0)
   await field.getByRole("button", { name: `Use ${start}-002` }).click()
   await publish(page)
