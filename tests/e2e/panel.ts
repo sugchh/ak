@@ -19,6 +19,15 @@ export async function saved(page: Page, route: string, data: object): Promise<Ke
   return body.doc ?? body.result
 }
 
+/** A kind of choice that a product's options differ in, such as Size, and the numbers of its values in their order. */
+export async function kindOf(page: Page, label: string, ...values: string[]) {
+  const { id } = await saved(page, "variantTypes", { label, name: `kind-${word()}` })
+  const made: number[] = []
+  for (const value of values)
+    made.push((await saved(page, "variantOptions", { label: value, value, variantType: id })).id)
+  return { id, values: made }
+}
+
 /** Opens a form of the admin panel, once its scripts run: a press before that does nothing. */
 export async function openForm(page: Page, address: string) {
   await page.goto(`/admin/${address}`)

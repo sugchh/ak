@@ -3,6 +3,7 @@ import type { Locator } from "@playwright/test"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "../fixtures"
 import { photograph } from "../../stack/photograph.mjs"
 import { KEYS } from "../../stack/settings.mjs"
+import { kindOf, saved } from "../panel"
 import { faultsOf, heard, listen, storeFaultsOf, waitForStillPage } from "./checks"
 
 // A product's page as the drawings of a saree and of the sold diary have it, with the diary of the store's own sample
@@ -404,30 +405,24 @@ test("a product with options has the price of the first that is left, and never 
 }) => {
   const owner = await (await browser.newContext()).newPage()
   await signIn(owner, admin)
-  const save = async (list: string, data: object): Promise<number> => {
-    const saved = await owner.request.post(`/api/${list}`, { data })
-    await expect(saved).toBeOK()
-    return (await saved.json()).doc.id
-  }
   const slug = `with-options-${test.info().project.name}`
-  const variantType = await save("variantTypes", { name: slug, label: "Blouse piece" })
-  const product = await save("products", {
+  const piece = await kindOf(owner, "Blouse piece", "Included", "Not included")
+  const { id: product } = await saved(owner, "products", {
     ...(await diaryOf(owner.request)),
     title: "A saree with options",
     slug,
     enableVariants: true,
-    variantTypes: [variantType],
+    variantTypes: [piece.id],
     inventory: 9,
     priceInINR: 500000,
     _status: "published",
   })
-  for (const [label, inventory, priceInINR] of [
-    ["Included", 0, 380000],
-    ["Not included", 2, 330000],
+  for (const [option, inventory, priceInINR] of [
+    [piece.values[0], 0, 380000],
+    [piece.values[1], 2, 330000],
   ] as const) {
-    const option = await save("variantOptions", { label, value: label, variantType })
     const sold = { inventory, priceInINR, sku: await ownSku(owner.request), _status: "published" }
-    await save("variants", { product, options: [option], ...sold })
+    await saved(owner, "variants", { product, options: [option], ...sold })
   }
   await page.goto(`/products/${slug}`)
   await expect(main(page).getByText("₹3,300", { exact: true }).first()).toBeVisible()
@@ -444,18 +439,13 @@ test("a product with options says what the one that it shows is, measures and in
 }) => {
   const owner = await (await browser.newContext()).newPage()
   await signIn(owner, admin)
-  const save = async (list: string, data: object): Promise<number> => {
-    const saved = await owner.request.post(`/api/${list}`, { data })
-    await expect(saved).toBeOK()
-    return (await saved.json()).doc.id
-  }
   const slug = `with-its-blouse-${test.info().project.name}`
-  const variantType = await save("variantTypes", { name: slug, label: "Blouse piece" })
-  const product = await save("products", {
+  const piece = await kindOf(owner, "Blouse piece", "Not included", "Included")
+  const { id: product } = await saved(owner, "products", {
     ...(await diaryOf(owner.request)),
     title: "A saree with its blouse piece",
     slug,
-    ...{ enableVariants: true, variantTypes: [variantType], _status: "published" },
+    ...{ enableVariants: true, variantTypes: [piece.id], _status: "published" },
     sizes: [{ measure: "length", centimetres: 550 }],
     otherFacts: [
       { name: "Pattern", value: "Floral stripes" },
@@ -466,13 +456,13 @@ test("a product with options says what the one that it shows is, measures and in
   })
   const parcel = { grams: 4217 }
   const both = { included: [...["saree", "blouse piece"].map((item) => ({ quantity: 1, item }))] }
-  for (const [label, inventory, own] of [
-    ["Not included", 0, {}],
-    ["Included", 2, { ...both, parcel }],
+  for (const [option, inventory, own] of [
+    [piece.values[0], 0, {}],
+    [piece.values[1], 2, { ...both, parcel }],
   ] as const) {
-    const option = await save("variantOptions", { label, value: label, variantType })
     const sold = { inventory, priceInINR: 380000, sku: await ownSku(owner.request) }
-    await save("variants", { product, options: [option], ...sold, ...own, _status: "published" })
+    const held = { ...sold, ...own, _status: "published" }
+    await saved(owner, "variants", { product, options: [option], ...held })
   }
   const answer = await page.goto(`/products/${slug}`)
   const facts = main(page).locator("dl").first().locator(":scope > div")

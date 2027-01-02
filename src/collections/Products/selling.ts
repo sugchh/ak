@@ -7,13 +7,13 @@ import { numberFrom } from "@/fields/number-from"
 const access = { read: adminOnlyFieldAccess }
 
 /**
- * A parcel's weight and size, of a product as it is packed or of an option of it (CAT-70). `under` is what the form says
- * under each of its numbers besides.
+ * A parcel's weight and size, of a product as it is packed or of an option of it (CAT-70). `under` is a part that
+ * the form draws under each of its numbers.
  */
-export const parcelOf = (description: string, ...under: string[]): GroupField => {
-  const number = (name: string, label: string, ...own: string[]): NumberField => ({
+export const parcelOf = (description: string, under?: string): GroupField => {
+  const number = (name: string, label: string, own?: string): NumberField => ({
     ...numberFrom(0, { name, label }),
-    admin: { components: { afterInput: [...own, ...under] } },
+    admin: { components: { afterInput: [own, under].filter((part) => part !== undefined) } },
   })
   return {
     name: "parcel",

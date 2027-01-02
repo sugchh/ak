@@ -5,7 +5,7 @@ import type { Product, Variant } from "@/payload-types"
 import {
   factsOf,
   heldBy,
-  leftWords,
+  inheritedWords,
   netQuantity,
   offerOf,
   provenanceOf,
@@ -247,10 +247,11 @@ describe("what holds for an option", () => {
   })
 
   it("is each number of its parcel by itself, a 0 that somebody typed too", () => {
-    const own = { grams: 620, height: 0, width: null }
-    expect(heldBy({ parcel: own }, saree).parcel).toEqual({
-      ...{ grams: 620, length: 30, width: 20, height: 0 },
+    expect(heldBy({ parcel: { grams: 620, width: null } }, saree).parcel).toEqual({
+      ...{ grams: 620, length: 30, width: 20, height: 5 },
     })
+    const none = { grams: 0, length: 0, width: 0, height: 0 }
+    expect(heldBy({ parcel: none }, saree).parcel).toEqual(none)
   })
 
   it("is what it includes together with what it doesn't, or both of the product's", () => {
@@ -276,7 +277,7 @@ describe("what a product has for an option that leaves a field to it", () => {
       notIncluded: ["cloth", "fruit"],
       parcel: { grams: 450, length: 30, width: 20.5, height: 5 },
     }
-    expect(leftWords(basket)).toEqual({
+    expect(inheritedWords(basket)).toEqual({
       sizes: "Diameter 26 cm, Height lid 9.5 cm",
       included: "One basket and one lid (of cane).",
       notIncluded: "cloth and fruit",
@@ -291,9 +292,11 @@ describe("what a product has for an option that leaves a field to it", () => {
       ...{ "parcel.grams": null, "parcel.length": null },
       ...{ "parcel.width": null, "parcel.height": null },
     }
-    expect(leftWords({})).toEqual(none)
+    expect(inheritedWords({})).toEqual(none)
     const sizes = [{ measure: "height" as const, centimetres: 0 }]
-    expect(leftWords({ sizes, included: [], notIncluded: [], parcel: { grams: 0 } })).toEqual(none)
+    expect(inheritedWords({ sizes, included: [], notIncluded: [], parcel: { grams: 0 } })).toEqual(
+      none
+    )
   })
 })
 
@@ -357,7 +360,12 @@ describe("the facts of a product with options", () => {
       { name: "blouse piece ", value: "Included, unstitched" },
     ]
     const saree = { ...inTwo("Blouse piece", option(1, "Not included")), otherFacts }
-    expect(lines(saree).slice(1, 3)).toEqual(["Blouse piece: Not included", "Pattern: Stripes"])
+    expect(lines(saree)).toEqual([
+      "Length: 550 cm",
+      "Blouse piece: Not included",
+      "Pattern: Stripes",
+      "What’s included: One saree. Blouse piece not included.",
+    ])
     expect(lines({ ...saree, enableVariants: false })).toContain(
       "blouse piece : Included, unstitched"
     )

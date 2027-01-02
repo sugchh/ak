@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
-import { listsFor, optionOf, productCalled } from "../stack/product"
+import { kindOf, listsFor, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
@@ -97,20 +97,11 @@ describe("a SKU", () => {
 
   it("is offered for an option by its product, past the numbers of the other options", async () => {
     const dokra = await chosenFrom("Dokra", "DOKRA", "Figure", "FIG")
-    const size = await payload.create({
-      collection: "variantTypes",
-      data: { name: "size", label: "Size" },
-      context,
-    })
-    const small = await payload.create({
-      collection: "variantOptions",
-      data: { label: "Small", value: "small", variantType: size.id },
-      context,
-    })
+    const size = await kindOf(payload, "Size", "Small")
     const more = { ...dokra, enableVariants: true, variantTypes: [size.id], sku: null }
     const { id: product } = await create("Owl in sizes", more)
     expect(await offered({ product })).toMatchObject({ sku: "DOKRA-FIG-001" })
-    const data = optionOf(product, [small.id], { sku: "DOKRA-FIG-001" })
+    const data = optionOf(product, size.values, { sku: "DOKRA-FIG-001" })
     await payload.create({ collection: "variants", data, context })
     expect(await offered({ product })).toMatchObject({ sku: "DOKRA-FIG-002" })
   })

@@ -1,6 +1,6 @@
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
-import { choose, openForm, ownCode, saved, success, title, word } from "./panel"
+import { choose, kindOf, openForm, ownCode, saved, success, title, word } from "./panel"
 
 // How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
 // CAT-27, CAT-28, CAT-52 and CAT-53). Each case has products of its own.
@@ -149,7 +149,7 @@ test("a new option has the next SKU of its product's craft and item type, and as
 
 /** A whole product that is sold in two sizes, the second with `own`. It gives the number of each. */
 async function inTwoSizes(page: Page, own: object) {
-  const size = await saved(page, "variantTypes", { name: `size-${word()}`, label: "Size" })
+  const size = await kindOf(page, "Size", "Small", "Large")
   const title = `Basket ${word()}`
   const { id: product } = await saved(page, "products", {
     ...(await diaryOf(page.request)),
@@ -157,10 +157,10 @@ async function inTwoSizes(page: Page, own: object) {
     ...{ enableVariants: true, variantTypes: [size.id] },
   })
   const made: number[] = []
-  for (const [label, more] of Object.entries({ Small: {}, Large: own })) {
-    const value = await saved(page, "variantOptions", { label, value: label, variantType: size.id })
+  for (const [at, value] of size.values.entries()) {
     const sold = { inventory: 2, priceInINR: 50000, sku: await ownSku(page.request) }
-    const option = { product, options: [value.id], ...sold, ...more, _status: "published" }
+    const held = { ...sold, ...(at === 1 && own) }
+    const option = { product, options: [value], ...held, _status: "published" }
     made.push((await saved(page, "variants", option)).id)
   }
   const [small = 0, large = 0] = made
@@ -234,12 +234,13 @@ test("a product takes one kind of choice, and says what options are for where it
   page,
 }) => {
   const { product } = await inTwoSizes(page, {})
-  const lid = await saved(page, "variantTypes", { name: `lid-${word()}`, label: `Lid ${word()}` })
+  const label = `Lid ${word()}`
+  await kindOf(page, label)
   await openForm(page, `collections/products/${product}`)
   await tab(page, "Price, stock and parcel")
   await expect(page.getByText("another colour or pattern is a product of its own")).toBeVisible()
   const kinds = page.locator("#field-variantTypes")
-  await choose(page, "variantTypes", String(lid["label"]))
+  await choose(page, "variantTypes", label)
   await publish(page)
   const words = "The options of a product differ in one thing alone, such as Size."
   await expect(page.getByText(words).first()).toBeVisible()

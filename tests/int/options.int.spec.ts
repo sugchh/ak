@@ -8,7 +8,7 @@ import { WITHOUT_SIZE } from "@/lib/field-address"
 import { readProduct } from "@/lib/data/products"
 import { factsOf, netQuantity } from "@/lib/product"
 
-import { listsFor, optionOf, productCalled } from "../stack/product"
+import { kindOf, listsFor, optionOf, productCalled } from "../stack/product"
 import { STORE } from "../stack/settings.mjs"
 import { call } from "./call"
 import { openStore, type Store } from "./owner"
@@ -30,26 +30,19 @@ beforeAll(async () => {
   lists = await listsFor(payload)
 })
 
-/** A kind of choice, such as Size, with its values by their names. */
-async function kindOf(label: string, ...values: string[]) {
-  const kind = await owner.save("variantTypes", { name: label.toLowerCase(), label })
-  const ids: number[] = []
-  for (const value of values)
-    ids.push((await owner.save("variantOptions", { label: value, value, variantType: kind.id })).id)
-  return { id: kind.id, values: ids }
-}
+const remove = (kind: number) => payload.delete({ collection: "variantTypes", id: kind, context })
 
 /** A whole product that is sold in sizes, an option for each of `own`, with what that one has of its own. */
 async function basketIn(title: string, own: object[], more: object = {}) {
-  const size = await kindOf("Size", ...own.map((_, at) => `Size ${at + 1}`))
+  const size = await kindOf(payload, "Size", ...own.map((_, at) => `Size ${at + 1}`))
   const product = await owner.save(
     "products",
     productCalled(title, { ...lists, enableVariants: true, variantTypes: [size.id], ...more })
   )
   const options: number[] = []
-  for (const [at, more] of own.entries())
+  for (const [at, ofIt] of own.entries())
     options.push(
-      (await owner.save("variants", { ...optionOf(product.id, [size.values[at]!]), ...more })).id
+      (await owner.save("variants", { ...optionOf(product.id, [size.values[at]!]), ...ofIt })).id
     )
   return { id: product.id, slug: product.slug, size, options }
 }
@@ -64,7 +57,7 @@ describe("what the options of a product differ in", () => {
   }
 
   it("is one thing, and a product with two is refused as it is published", async () => {
-    const [size, piece] = [await kindOf("Size"), await kindOf("Blouse piece")]
+    const [size, piece] = [await kindOf(payload, "Size"), await kindOf(payload, "Blouse piece")]
     const inTwo = {
       ...productCalled("Saree by two things", lists),
       ...{ enableVariants: true, variantTypes: [size.id, piece.id] },
@@ -81,7 +74,7 @@ describe("what the options of a product differ in", () => {
 
   it("says so in a product that has two from before, which loses nothing by a save", async () => {
     const { id, size, options } = await basketIn("Basket from before", [{}, {}])
-    const lid = await kindOf("Lid", "With", "Without")
+    const lid = await kindOf(payload, "Lid", "With", "Without")
     const both = [size.id, lid.id]
     // As it was saved while the field took any number of them.
     const { flattenedFields } = payload.collections.products.config
@@ -104,6 +97,29 @@ describe("what the options of a product differ in", () => {
     expect(await kindsOf(id)).toEqual(["Basket, renamed", [lid.id], 2])
     await owner.save(`variants/${options[0]}`, { inventory: 4 })
   })
+})
+
+// CAT-69, CAT-12 and CAT-52. The plugin's field keeps the value of a kind that the product had before.
+it("an option without a value of its product's kind hides the product, and is named by the one that it has", async () => {
+  const { id, size, options } = await basketIn("Basket of another kind", [{}])
+  const [option] = options as [number]
+  const lid = await kindOf(payload, "Lid", "With its lid")
+  const isSeen = async () => (await call(GET, `products/${id}`)).status === 200
+  expect(await isSeen()).toBe(true)
+  for (const variantTypes of [[lid.id], []]) {
+    await owner.save(`products/${id}`, { variantTypes })
+    expect(await isSeen(), JSON.stringify(variantTypes)).toBe(false)
+  }
+  await owner.save(`products/${id}`, { variantTypes: [lid.id] })
+  const both = [...size.values, ...lid.values]
+  const { sku } = await owner.save(`variants/${option}`, { options: both })
+  const same = productCalled("Same code", { sku: String(sku) })
+  expect(await isSeen()).toBe(true)
+  expect(await owner.wrong(POST, "products", same)).toEqual({
+    sku: "“Basket of another kind” has this SKU already, for its option With its lid. Type another.",
+  })
+  await remove(lid.id)
+  expect(await isSeen(), "once the kind is deleted").toBe(false)
 })
 
 // CAT-70
@@ -259,6 +275,9 @@ it("the list narrows to the products of which something is sold without a size, 
     basketIn("Left without one", [{ sizes }, {}], { sizes: none }),
     basketIn("With a size of 0", [{ sizes: zero }, {}]),
     basketIn("Left with a 0", [{ sizes }, {}], { sizes: zero }),
+    basketIn("Sold as itself again, without one", [{ sizes }], {
+      ...{ enableVariants: false, sizes: none },
+    }),
     basketIn("Of no option yet", [{ sizes, _status: "draft" }], { sizes: none }),
   ]
   const others = [

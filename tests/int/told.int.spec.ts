@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 import type { Named, ToldOfProduct } from "@/lib/told"
 
-import { listsFor, optionOf, productCalled } from "../stack/product"
+import { kindOf, listsFor, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
@@ -74,15 +74,13 @@ describe("the message of a save", () => {
   })
 
   it("is the product's own after an option of it is saved too, and names the option", async () => {
-    const size = await save(POST, "variantTypes", { name: "size", label: "Size" })
-    const value = { label: "Small", value: "small", variantType: size.doc.id }
-    const small = (await save(POST, "variantOptions", value)).doc.id
+    const size = await kindOf(payload, "Size", "Small")
     const product = await create("Tray in sizes", {
       enableVariants: true,
-      variantTypes: [size.doc.id],
+      variantTypes: [size.id],
     })
     expect(product.message).toBe("Saved, but shoppers can’t see this product: “Options”: missing")
-    const option = await save(POST, "variants", optionOf(product.doc.id, [small]))
+    const option = await save(POST, "variants", optionOf(product.doc.id, size.values))
     expect(option.message).toBe("Saved. This product is on sale")
     const route = `variants/${option.doc.id}`
     expect((await save(PATCH, route, { priceInINR: 0 })).message).toBe(
@@ -98,14 +96,12 @@ describe("the message of a save", () => {
 
   // CAT-71 and CAT-12
   it("names the option that lacks what its product hasn't either, by the labels of the option's form", async () => {
-    const size = await save(POST, "variantTypes", { name: "size", label: "Size" })
-    const value = { label: "Large", value: "large", variantType: size.doc.id }
-    const large = (await save(POST, "variantOptions", value)).doc.id
+    const size = await kindOf(payload, "Size", "Large")
     const product = await create("Tray without a weight", {
-      ...{ enableVariants: true, variantTypes: [size.doc.id] },
+      ...{ enableVariants: true, variantTypes: [size.id] },
       ...{ parcel: { grams: 0, length: 35, width: 25, height: 5 }, included: [] },
     })
-    const option = await save(POST, "variants", optionOf(product.doc.id, [large]))
+    const option = await save(POST, "variants", optionOf(product.doc.id, size.values))
     expect(option.message).toBe(
       "Saved, but shoppers can’t see this product: Option Large, “What's included”: missing, and the product has none either; Option Large, “Weight in grams”: missing, and the product has none either"
     )
@@ -204,17 +200,17 @@ describe("the form's panel", () => {
   })
 
   // CAT-71: what stands in the product's own form, as its newest draft has it.
-  it("is told what the product has for an option that leaves a field to it", async () => {
+  it("is told what the product has for an option that takes it from there", async () => {
     const { doc } = await create("Tray to take from", { notIncluded: [] })
-    const left = {
+    const inherited = {
       ...{ sizes: "Length 30 cm", included: "One tray.", notIncluded: null },
       ...{ "parcel.grams": "450 g", "parcel.length": "35 cm" },
       ...{ "parcel.width": "25 cm", "parcel.height": "5 cm" },
     }
-    expect((await ask(doc.id)).left).toEqual(left)
+    expect((await ask(doc.id)).inherited).toEqual(inherited)
     await save(PATCH, `products/${doc.id}?draft=true`, { parcel: { grams: 500, width: null } })
-    expect((await ask(doc.id)).left).toEqual({
-      ...left,
+    expect((await ask(doc.id)).inherited).toEqual({
+      ...inherited,
       ...{ "parcel.grams": "500 g", "parcel.width": null },
     })
   })

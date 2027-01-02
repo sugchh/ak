@@ -1,7 +1,7 @@
 import type { PayloadRequest } from "payload"
 
 import type { Saved } from "@/lib/panel-checks"
-import { isRead, leftWords } from "@/lib/product"
+import { inheritedWords, isRead } from "@/lib/product"
 import {
   afterDraftOfOption,
   afterSave,
@@ -28,7 +28,7 @@ const FORMS: Readonly<Record<Exclude<Place["list"], "products">, string>> = {
 /** Gives each reason the names of the admin panel that is asked for. */
 export const namesIn =
   (req: PayloadRequest) =>
-  ({ of, at, says }: Reason): Named => {
+  ({ of, row, at, says }: Reason): Named => {
     const { fields } = req.payload.collections[at.list].config
     const way = wayTo(fields, at.path) ?? []
     const wordsOf = (label: unknown) => labelIn(label, req)
@@ -43,6 +43,7 @@ export const namesIn =
     )
     return {
       of: of ?? (inLine(rows) || null),
+      ...(row && { row }),
       label: names.at(-1) ?? at.path,
       where: at.list === "products" ? inLine(names.slice(0, -1)) : FORMS[at.list],
       at,
@@ -78,7 +79,7 @@ export async function toldOf(req: PayloadRequest, id: number): Promise<ToldOfPro
   const newest = await newestOf(req, id)
   if (!newest) return null
   const now = await known(req, id, newest.verdict)
-  return { ...told(now, namesIn(req)), left: leftWords(newest.product) }
+  return { ...told(now, namesIn(req)), inherited: inheritedWords(newest.product) }
 }
 
 /** What the admin panel says once a product, or an option of one, is saved. */

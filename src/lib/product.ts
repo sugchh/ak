@@ -87,13 +87,13 @@ function optionShown(product: WithOptions): Variant | undefined {
 export const offerOf = (product: Sold & WithOptions): Offer =>
   asOffer(product.enableVariants ? (optionShown(product) ?? {}) : product)
 
-/** What a shopper gets with what they buy, and how it is packed. An option may have each of its own (CAT-70). */
-export type Own = Pick<Partial<Product>, "sizes" | "included" | "notIncluded" | "parcel">
+/** What a shopper gets with what they buy, and how it is packed: of a product, or of an option of it (CAT-70). */
+export type Held = Pick<Partial<Product>, "sizes" | "included" | "notIncluded" | "parcel">
 
 /** The numbers of a parcel, in the order of the form. */
 export const PARCEL = ["grams", "length", "width", "height"] as const
-/** What an option may leave to its product, each by its path in the form. */
-export const LEAVABLE = [
+/** What an option may take from its product, each by its path in the form. */
+export const INHERITABLE = [
   "sizes",
   "included",
   "notIncluded",
@@ -102,7 +102,7 @@ export const LEAVABLE = [
   "parcel.width",
   "parcel.height",
 ] as const
-export type Left = (typeof LEAVABLE)[number]
+export type Inheritable = (typeof INHERITABLE)[number]
 
 /** As much of an option as says which fields are empty, which its form knows before it is saved. */
 type Filled = Readonly<{
@@ -113,13 +113,18 @@ type Filled = Readonly<{
 }>
 
 /**
- * The fields that an option leaves to its product, since it has nothing there (CAT-70): its measurements as one list,
+ * The fields that an option takes from its product, since it has nothing there (CAT-70): its measurements as one list,
  * each number of its parcel by itself, and what's included together with what isn't. A 0 is something: it counts as
- * missing where it stands (CAT-8).
+ * missing where it stands (CAT-8). The page, the verdict and the option's form all ask here which of the two holds.
  */
-export function leftByOption({ sizes, included, notIncluded, parcel }: Filled): ReadonlySet<Left> {
+export function inheritedBy({
+  sizes,
+  included,
+  notIncluded,
+  parcel,
+}: Filled): ReadonlySet<Inheritable> {
   const isNothingIncluded = !included?.length && !notIncluded?.length
-  const isLeft: Readonly<Record<Left, boolean>> = {
+  const isInherited: Readonly<Record<Inheritable, boolean>> = {
     sizes: !sizes?.length,
     included: isNothingIncluded,
     notIncluded: isNothingIncluded,
@@ -128,27 +133,30 @@ export function leftByOption({ sizes, included, notIncluded, parcel }: Filled): 
     "parcel.width": parcel?.width == null,
     "parcel.height": parcel?.height == null,
   }
-  return new Set(LEAVABLE.filter((path) => isLeft[path]))
+  return new Set(INHERITABLE.filter((path) => isInherited[path]))
 }
 
-/**
- * What holds for an option: its own, or the product's where it leaves that to it. Whoever needs to know asks here: the
- * page, the verdict, and the option's form.
- */
-export function heldBy(option: Own, product: Own) {
-  const left = leftByOption(option)
-  const from = (path: Left) => (left.has(path) ? product : option)
+/** What holds for an option: each of these as it has it, or as its product does, by `inheritedBy`. */
+export function heldBy(option: Held, product: Held) {
+  const inherited = inheritedBy(option)
+  const holderOf = (path: Inheritable) => (inherited.has(path) ? product : option)
   return {
-    sizes: from("sizes").sizes ?? null,
-    included: from("included").included ?? null,
-    notIncluded: from("notIncluded").notIncluded ?? null,
+    sizes: holderOf("sizes").sizes ?? null,
+    included: holderOf("included").included ?? null,
+    notIncluded: holderOf("notIncluded").notIncluded ?? null,
     parcel: {
-      grams: from("parcel.grams").parcel?.grams ?? null,
-      length: from("parcel.length").parcel?.length ?? null,
-      width: from("parcel.width").parcel?.width ?? null,
-      height: from("parcel.height").parcel?.height ?? null,
+      grams: holderOf("parcel.grams").parcel?.grams ?? null,
+      length: holderOf("parcel.length").parcel?.length ?? null,
+      width: holderOf("parcel.width").parcel?.width ?? null,
+      height: holderOf("parcel.height").parcel?.height ?? null,
     },
   }
+}
+
+/** What holds for what the page shows: the product itself, or an option of it. */
+function heldByShown(product: Held & WithOptions): Held {
+  const option = optionShown(product)
+  return option ? heldBy(option, product) : product
 }
 
 type Photographed = NonNullable<Product["photographs"]>[number]
@@ -169,7 +177,7 @@ export function provenanceOf({ district, state }: Pick<Partial<Product>, "distri
 export type Fact = Readonly<{ term: string; words: string }>
 
 /** Each measurement by its name, such as "Length" and "21 cm". One that is missing or 0 says nothing. */
-const measured = ({ sizes }: Own): Fact[] =>
+const measured = ({ sizes }: Held): Fact[] =>
   (sizes ?? []).flatMap(({ measure, centimetres, of }) =>
     centimetres
       ? {
@@ -180,7 +188,7 @@ const measured = ({ sizes }: Own): Fact[] =>
   )
 
 /** What a shopper receives, such as "One diary. Pencils and vase not included." */
-function includedWords({ included, notIncluded }: Own) {
+function includedWords({ included, notIncluded }: Held) {
   const items = (included ?? []).map(
     ({ quantity, item, note }) => `${countInWords(quantity)} ${item}${note ? ` (${note})` : ""}`
   )
@@ -201,7 +209,20 @@ export const choiceOf = (
     return kind ? { term: kind.label, words: label } : []
   })
 
-type Facts = Own &
+/**
+ * What an option is called, by its values as they are now: "Small". One that it has from a kind of choice which the
+ * product had before stays with it, and is no name while it has one of the product's own kind.
+ */
+export function nameOfOption(
+  option: Pick<Variant, "options" | "title">,
+  product: Pick<Partial<Product>, "variantTypes">
+): string | null {
+  const chosen = choiceOf(option, product).map(({ words }) => words)
+  const values = option.options.filter(isRead).map(({ label }) => label)
+  return (chosen.length > 0 ? chosen : values).join(", ") || option.title?.trim() || null
+}
+
+type Facts = Held &
   WithOptions &
   Pick<Partial<Product>, "materials" | "makingMethod" | "otherFacts" | "care" | "variantTypes">
 
@@ -212,7 +233,7 @@ const sameName = (one: string, other: string) =>
 export function factsOf(product: Facts): Fact[] {
   const { materials, makingMethod, otherFacts, care } = product
   const option = optionShown(product)
-  const held = option ? heldBy(option, product) : product
+  const held = heldByShown(product)
   const chosen = option ? choiceOf(option, product) : []
   const isChosen = ({ name }: { name: string }) => chosen.some(({ term }) => sameName(term, name))
   const made = (materials ?? []).filter(isRead).map(({ title }) => title.toLowerCase())
@@ -231,18 +252,17 @@ export function factsOf(product: Facts): Fact[] {
 }
 
 /** How many pieces a shopper receives, as the law on packed goods asks: "1 piece". */
-export function netQuantity(product: Own & WithOptions): string | null {
-  const option = optionShown(product)
-  const { included } = option ? heldBy(option, product) : product
+export function netQuantity(product: Held & WithOptions): string | null {
+  const { included } = heldByShown(product)
   const count = (included ?? []).reduce((sum, { quantity }) => sum + quantity, 0)
   return count > 0 ? pieces(count) : null
 }
 
 /**
- * What the product has for an option that leaves a field to it, as the option's form says it after "The product's: "
+ * What the product has for an option that takes it from there, as the option's form says it after "The product's: "
  * (CAT-71). It is null where the product has none either.
  */
-export function leftWords(product: Own): Readonly<Record<Left, string | null>> {
+export function inheritedWords(product: Held): Readonly<Record<Inheritable, string | null>> {
   const { sizes, included, notIncluded, parcel } = heldBy({}, product)
   const { grams, length, width, height } = parcel
   const size = (centimetres: number | null) => (centimetres ? inCentimetres(centimetres) : null)

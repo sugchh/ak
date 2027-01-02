@@ -1,6 +1,6 @@
 import type { PayloadRequest, WhereField } from "payload"
 
-import { isRead } from "@/lib/product"
+import { nameOfOption } from "@/lib/product"
 import { nextSku } from "@/lib/sku"
 import { numberOf } from "@/utilities/number-of"
 
@@ -53,13 +53,13 @@ const isOfOne = (saved: Saved, by: InUse) =>
     ? by.product === saved.id
     : isItself(saved, by) || (by.option === null && by.product === saved.product)
 
-/** What has it, as the form says it: “Indigo saree” has this SKU already, for its option Red. */
+/** What has it, as the form says it: “Indigo saree” has this SKU already, for its option Small. */
 async function sayWho(req: PayloadRequest, { product, option }: InUse): Promise<string> {
   const asked = { depth: 1, disableErrors: true, draft: true, req, trash: true } as const
   const owner = await req.payload.findByID({
     collection: "products",
     id: product,
-    select: { title: true, deletedAt: true },
+    select: { title: true, deletedAt: true, variantTypes: true },
     ...asked,
   })
   const its =
@@ -71,8 +71,7 @@ async function sayWho(req: PayloadRequest, { product, option }: InUse): Promise<
           select: { options: true, title: true },
           ...asked,
         })
-  const values = (its?.options ?? []).filter(isRead).map(({ label }) => label)
-  const named = its ? `, for its option ${values.join(", ") || its.title}` : ""
+  const named = its ? `, for its option ${nameOfOption(its, owner ?? {}) ?? its.id}` : ""
   const where = owner?.deletedAt ? ", which is in the trash," : ""
   return `“${owner?.title ?? product}”${where} has this SKU already${named}. Type another.`
 }

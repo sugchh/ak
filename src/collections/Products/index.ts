@@ -23,7 +23,7 @@ import { facts } from "./facts"
 import { findByOption } from "./find-by-option"
 import { lists } from "./lists"
 import { mainPhotograph } from "./main-photograph"
-import { ofOption } from "./of-option"
+import { ofOption, withValuesToOpen } from "./of-option"
 import { offer } from "./offer"
 import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
@@ -73,18 +73,20 @@ export const VariantsCollection: CollectionOverride = ({ defaultCollection }) =>
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
-  fields: [verdictOfOption, ...withOnePrice(defaultCollection.fields), sku, ...ofOption],
+  fields: [
+    verdictOfOption,
+    ...withOnePrice(withValuesToOpen(defaultCollection.fields)),
+    sku,
+    ...ofOption,
+  ],
   versions: savesOnPress,
 })
 
-/** The values that an option is chosen by, such as Small. An option without one is kept from shoppers (CAT-7). */
-export const VariantOptionsCollection: CollectionOverride = ({ defaultCollection }) => ({
-  ...defaultCollection,
-  hooks: withRedrawnLinks(defaultCollection),
-})
-
-/** What an option is chosen by, such as Size. A product's page and the check of its claims read its name (CAT-54). */
-export const VariantTypesCollection: CollectionOverride = ({ defaultCollection }) => ({
+/**
+ * What an option is chosen by: the kinds, such as Size, and the values of each, such as Small. A product's page and the
+ * check of its claims read the names of both (CAT-54), and an option without a value is kept from shoppers (CAT-7).
+ */
+export const ChoicesCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   hooks: withRedrawnLinks(defaultCollection),
 })

@@ -2,7 +2,7 @@ import type { CollectionBeforeOperationHook, PayloadRequest, Where, WhereField }
 
 import { checkRole } from "@/access/utilities"
 import { PUBLISHED } from "@/lib/data/verdicts"
-import { leftByOption } from "@/lib/product"
+import { inheritedBy } from "@/lib/product"
 import type { Variant } from "@/payload-types"
 import { numberOf } from "@/utilities/number-of"
 
@@ -27,7 +27,7 @@ const bySku: ByOption = async (req, sku) => {
   return { or: [{ sku }, { id: { in: productsOf(docs) } }] }
 }
 
-/** By the size that holds for something that is sold: an option's own, or the product's while one leaves it to that. */
+/** By the size that holds for something that is sold: an option's own, or the product's while one takes it from there. */
 const bySize: ByOption = async (req, size) => {
   const read = async (where: Where) => {
     const { docs } = await req.payload.find({
@@ -40,17 +40,17 @@ const bySize: ByOption = async (req, size) => {
     })
     return docs
   }
-  const isLeft = (option: Pick<Variant, "sizes">) => leftByOption(option).has("sizes")
+  const takesIt = (option: Pick<Variant, "sizes">) => inheritedBy(option).has("sizes")
   const options = await read(PUBLISHED)
   const found = await read({ and: [PUBLISHED, { "sizes.centimetres": size }] })
   const isOwnRead = {
     or: [
       { enableVariants: { not_equals: true } },
-      { id: { in: productsOf(options.filter(isLeft)) } },
+      { id: { in: productsOf(options.filter(takesIt)) } },
       { id: { not_in: productsOf(options) } },
     ],
   }
-  const own = productsOf(found.filter((option) => !isLeft(option)))
+  const own = productsOf(found.filter((option) => !takesIt(option)))
   return {
     or: [
       { and: [{ "sizes.centimetres": size }, isOwnRead] },

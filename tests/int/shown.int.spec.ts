@@ -6,7 +6,7 @@ import { readFrame } from "@/lib/data/frame"
 import { readProduct } from "@/lib/data/products"
 
 import { photograph } from "../stack/photograph.mjs"
-import { lettersOf, optionOf, productCalled } from "../stack/product"
+import { kindOf, lettersOf, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
@@ -84,25 +84,17 @@ type Own = Awaited<ReturnType<typeof ownProduct>>
 
 /** It, sold as the options Small and Large. */
 async function ownWithOptions(more: Parameters<typeof productCalled>[1] = {}) {
-  const size = await payload.create({
-    collection: "variantTypes",
-    data: { name: "size", label: "Size" },
-    context,
-  })
+  const size = await kindOf(payload, "Size", "Small", "Large")
   const product = await ownProduct({ enableVariants: true, variantTypes: [size.id], ...more })
-  const sell = async (label: string, number: string) => {
-    const { id: value } = await payload.create({
-      collection: "variantOptions",
-      data: { label, value: label.toLowerCase(), variantType: size.id },
-      context,
-    })
+  const sell = async (value: number, number: string) => {
     const sku = `${product.skus}-${number}`
     const data = optionOf(product.id, [value], { inventory: 1, sku })
     const { id } = await payload.create({ collection: "variants", data, context })
     return { id, value }
   }
-  const small = await sell("Small", "002")
-  return { ...product, kind: size.id, small, large: await sell("Large", "003") }
+  const [smallOne, largeOne] = size.values as [number, number]
+  const small = await sell(smallOne, "002")
+  return { ...product, kind: size.id, small, large: await sell(largeOne, "003") }
 }
 
 /** Whether a stranger finds it, by every way in: each has to say the same. */

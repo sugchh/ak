@@ -4,13 +4,14 @@ import { amountProblem } from "@/lib/money"
 import {
   choiceOf,
   isRead,
-  leftByOption,
+  nameOfOption,
+  inheritedBy,
   offerOf,
   optionsOf,
   PARCEL,
   shownPhotographs,
-  type Left,
-  type Own,
+  type Held,
+  type Inheritable,
 } from "@/lib/product"
 import { skuProblem, skuStart } from "@/lib/sku"
 import type { MakingMethod, Material, Product, Variant } from "@/payload-types"
@@ -31,6 +32,8 @@ export type Place = Readonly<{
 export type Reason = Readonly<{
   /** What the field is of, when that isn't the product itself: "Option Small", "Photograph 2 (saree.webp)". */
   of?: string
+  /** Where that is an option, the row of a list of its own that holds the field: "Size 1". */
+  row?: string
   at: Place
   /** What is wrong, as it stands after the field's label: "missing". */
   says: string
@@ -61,12 +64,14 @@ type Finding = Reason & Readonly<{ hides: boolean }>
 type Says = string | null | undefined | false
 
 /** Makes what is found in the fields of one document: `needs` hides the product, and `notes` doesn't. */
-function formOf(list: Place["list"], id: number, of?: string) {
+function formOf(list: Place["list"], id: number, of?: string, row?: string) {
   const found =
     (hides: boolean) =>
     (path: string, ...all: Says[]): Finding[] =>
       all.flatMap((says) =>
-        says ? [{ hides, ...(of !== undefined && { of }), at: { list, id, path }, says }] : []
+        says
+          ? [{ hides, ...(of && { of }), ...(row && { row }), at: { list, id, path }, says }]
+          : []
       )
   return { needs: found(true), notes: found(false) }
 }
@@ -146,54 +151,72 @@ function judgePhotographs(product: Product, by: Backing): Finding[] {
   ]
 }
 
-/** What an option is called in its product's form, by its values as they are now. */
-const nameOf = ({ options, title, id }: Variant) => {
-  const values = options.filter(isRead).map(({ label }) => label)
-  return `Option ${values.join(", ") || title?.trim() || id}`
-}
+const nameOf = (option: Variant, product: Product) =>
+  `Option ${nameOfOption(option, product) ?? option.id}`
 
-/** Of a field that an option leaves to its product, which has nothing there. */
+/** Makes what is found in the form of an option, in a row of a list of its or not. */
+const formOfOption = (option: Variant, product: Product, row?: string) =>
+  formOf("variants", option.id, nameOf(option, product), row)
+
+/** Of a field that an option takes from its product, which has nothing there. */
 const NEITHER = "missing, and the product has none either"
-/** Of the measurements that an option leaves to its product, while another has its own (CAT-71). */
+/** Of the measurements that an option takes from its product, while another has its own (CAT-71). */
 const ARE_RIGHT =
   "the product’s, while another option has its own. Are they right for this one too?"
 
-/** What is wrong with a field, by what stands in the form that has it. */
-type ProblemIn = (own: Own) => Says
-
-/**
- * Asks for a field of all that shoppers may buy: of the product itself, or of each option, which may leave it to the
- * product. What both lack is missing for the option, and the reason names that one (CAT-71).
- */
-function ask(product: Product, as: "needs" | "notes", path: Left, problemIn: ProblemIn): Finding[] {
+/** Who holds a field: the options that have their own there, and those that take the product's. */
+function holdersOf(product: Product, path: Inheritable) {
   const options = optionsOf(product)
-  if (options.length === 0) return formOf("products", product.id)[as](path, problemIn(product))
-  return options.flatMap((option) => {
-    const says = leftByOption(option).has(path) ? problemIn(product) && NEITHER : problemIn(option)
-    return formOf("variants", option.id, nameOf(option))[as](path, says)
-  })
+  const takes = (option: Variant) => inheritedBy(option).has(path)
+  return {
+    own: options.filter((option) => !takes(option)),
+    taking: options.filter(takes),
+    isSoldAsItself: options.length === 0,
+  }
 }
 
-/** A form of the admin panel: what it holds, and how what is found in it is named, by its row if it is in a list. */
-type Form = Readonly<{ has: Own; found: (row?: string) => ReturnType<typeof formOf> }>
+/** What is wrong with a field, by what stands in the form that has it. */
+type ProblemIn = (held: Held) => Says
+
+/**
+ * Asks for a field of all that shoppers may buy: of the product itself, or of each option, which may take the
+ * product's. What both lack is missing for the option, and the reason names that one (CAT-71).
+ */
+function ask(
+  product: Product,
+  as: "needs" | "notes",
+  path: Inheritable,
+  problemIn: ProblemIn
+): Finding[] {
+  const { own, taking, isSoldAsItself } = holdersOf(product, path)
+  const ofProduct = problemIn(product)
+  if (isSoldAsItself) return formOf("products", product.id)[as](path, ofProduct)
+  return [
+    ...own.flatMap((option) => formOfOption(option, product)[as](path, problemIn(option))),
+    ...taking.flatMap((option) => formOfOption(option, product)[as](path, ofProduct && NEITHER)),
+  ]
+}
+
+/** A form of the admin panel: what it holds, and what makes the findings in it, or in a row of a list there. */
+type Form = Readonly<{ holds: Held; formAt: (row?: string) => ReturnType<typeof formOf> }>
 
 /**
  * The forms of which a field holds for something that shoppers may buy: the product's while it is sold as itself or an
- * option leaves the field to it, and that of each option which has its own.
+ * option takes the field from it, and that of each option which has its own.
  */
-function formsWith(product: Product, path: Left): Form[] {
-  const options = optionsOf(product)
-  const own = options.filter((option) => !leftByOption(option).has(path))
-  const isLeft = options.length === 0 || own.length < options.length
+function formsWith(product: Product, path: Inheritable): Form[] {
+  const { own, taking, isSoldAsItself } = holdersOf(product, path)
   const ofProduct: Form = {
-    has: product,
-    found: (row) => formOf("products", product.id, row),
+    holds: product,
+    formAt: (row) => formOf("products", product.id, row),
   }
-  const ofOption = (option: Variant): Form => ({
-    has: option,
-    found: (row) => formOf("variants", option.id, [nameOf(option), row].filter(Boolean).join(", ")),
-  })
-  return [...(isLeft ? [ofProduct] : []), ...own.map(ofOption)]
+  return [
+    ...(isSoldAsItself || taking.length > 0 ? [ofProduct] : []),
+    ...own.map((option) => ({
+      holds: option,
+      formAt: (row?: string) => formOfOption(option, product, row),
+    })),
+  ]
 }
 
 /**
@@ -201,17 +224,17 @@ function formsWith(product: Product, path: Left): Form[] {
  * their own, the product's may be wrong for the others, and nobody but the store owner knows (CAT-71).
  */
 function judgeSizes(product: Product, by: Backing): Finding[] {
-  const options = optionsOf(product)
-  const leaving = options.filter((option) => leftByOption(option).has("sizes"))
-  const isMixed = leaving.length < options.length && Boolean(product.sizes?.length)
+  const { own, taking } = holdersOf(product, "sizes")
+  // A size that is missing or 0 holds for nobody.
+  const isMixed = own.length > 0 && product.sizes?.some(({ centimetres }) => centimetres)
   return [
     ...ask(product, "notes", "sizes", ({ sizes }) => !sizes?.length && MISSING),
-    ...(isMixed ? leaving : []).flatMap((option) =>
-      formOf("variants", option.id, nameOf(option)).notes("sizes", ARE_RIGHT)
+    ...(isMixed ? taking : []).flatMap((option) =>
+      formOfOption(option, product).notes("sizes", ARE_RIGHT)
     ),
-    ...formsWith(product, "sizes").flatMap(({ has, found }) =>
-      (has.sizes ?? []).flatMap(({ centimetres, of }, at) => {
-        const { needs, notes } = found(`Size ${at + 1}`)
+    ...formsWith(product, "sizes").flatMap(({ holds, formAt }) =>
+      (holds.sizes ?? []).flatMap(({ centimetres, of }, at) => {
+        const { needs, notes } = formAt(`Size ${at + 1}`)
         return [
           ...notes(`sizes.${at}.centimetres`, numberProblem(centimetres)),
           ...needs(`sizes.${at}.of`, ...claimsIn(of, by)),
@@ -234,9 +257,9 @@ const judgeFacts = ({ id, otherFacts }: Product, by: Backing): Finding[] =>
 /** What the parcel holds. What it doesn't hold is no part of the product, so nobody reads a claim there. */
 const judgeIncluded = (product: Product, by: Backing): Finding[] => [
   ...ask(product, "needs", "included", ({ included }) => !included?.length && MISSING),
-  ...formsWith(product, "included").flatMap(({ has, found }) =>
-    (has.included ?? []).flatMap(({ item, note }, at) => {
-      const { needs } = found(`Item ${at + 1}`)
+  ...formsWith(product, "included").flatMap(({ holds, formAt }) =>
+    (holds.included ?? []).flatMap(({ item, note }, at) => {
+      const { needs } = formAt(`Item ${at + 1}`)
       return [
         ...needs(`included.${at}.item`, ...claimsIn(item, by)),
         ...needs(`included.${at}.note`, ...claimsIn(note, by)),
@@ -287,24 +310,34 @@ function judgeSold(product: Product, by: Backing): Finding[] {
 
   const all = (product.variants?.docs ?? []).filter(isRead)
   const published = optionsOf(product)
+  const hasKind = Boolean(product.variantTypes?.some(isRead))
   if (published.length === 0)
-    return own.needs("variants", all.length === 0 ? MISSING : "none is published")
+    return hasKind
+      ? own.needs("variants", all.length === 0 ? MISSING : "none is published")
+      : own.needs("variantTypes", MISSING)
   const each = all.flatMap((option) => {
-    const form = formOf("variants", option.id, nameOf(option))
+    const form = formOfOption(option, product)
     if (!published.includes(option))
       return form.notes("options", "a draft, so shoppers don’t see it")
-    // A value that was deleted leaves the option without the words that a shopper chooses it by.
+    const choice = choiceOf(option, product)
     return [
-      ...form.needs(
-        "options",
-        !option.options.some(isRead) && MISSING,
-        ...choiceOf(option, product).flatMap(({ term, words }) => claimsIn(`${term} ${words}`, by))
+      // A shopper chooses it by its value of the product's kind of choice. One that was deleted, or is of another kind,
+      // is none.
+      ...form.needs("options", hasKind && choice.length === 0 && MISSING),
+      // Its words stand in the value and in the kind, and the product's form leads to both.
+      ...formOf("products", product.id, nameOf(option, product)).needs(
+        "variantTypes",
+        ...choice.flatMap(({ term, words }) => claimsIn(`${term} ${words}`, by))
       ),
       ...judge(form, option),
     ]
   })
   const many = published.length > 1 && `${published.length} are published, ${SINGLE}`
-  return [...own.needs("variants", isSingle && many), ...each]
+  return [
+    ...own.needs("variantTypes", !hasKind && MISSING),
+    ...own.needs("variants", isSingle && many),
+    ...each,
+  ]
 }
 
 /** What is wrong with a SKU, in words (sku.ts). */
@@ -325,8 +358,8 @@ function skuWords(sku: string | null | undefined, start: string | null): string 
 /** What the invoice and the courier need of it. */
 function judgeSelling(product: Product): Finding[] {
   const { needs } = formOf("products", product.id)
-  const light = formsWith(product, "parcel.grams").flatMap(({ has, found }) =>
-    found().notes("parcel.grams", isVeryLight(has.parcel?.grams) && VERY_LIGHT)
+  const light = formsWith(product, "parcel.grams").flatMap(({ holds, formAt }) =>
+    formAt().notes("parcel.grams", isVeryLight(holds.parcel?.grams) && VERY_LIGHT)
   )
   return [
     needs("gstClass", !product.gstClass && MISSING),

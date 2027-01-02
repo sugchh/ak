@@ -1,4 +1,4 @@
-import type { Left } from "@/lib/product"
+import type { Inheritable } from "@/lib/product"
 import type { Place, Reason, Verdict } from "@/lib/verdict"
 
 // What the admin panel says of a product: whether shoppers see it now, and what it still needs (CAT-10). The rules are
@@ -8,6 +8,8 @@ import type { Place, Reason, Verdict } from "@/lib/verdict"
 export type Named = Readonly<{
   /** What the field is of, such as "Option Small", when that isn't the product itself. */
   of: string | null
+  /** The row of a list that holds the field, when it is in one of an option's: "Size 1". */
+  row?: string
   label: string
   /** The tab or the group that holds the field, or the form that does. */
   where: string
@@ -34,11 +36,19 @@ export type Told = Readonly<{
   notes: readonly Named[]
 }>
 
-/** The same, with what the product has for an option that leaves a field to it, which that one's form shows (CAT-71). */
-export type ToldOfProduct = Told & Readonly<{ left: Readonly<Record<Left, string | null>> }>
+/** The same, with what the product has for an option that takes it from there, which that one's form shows (CAT-71). */
+export type ToldOfProduct = Told &
+  Readonly<{ inherited: Readonly<Record<Inheritable, string | null>> }>
+
+/** What a reason is about, before the label of its field: "Option Small, Size 1", or nothing. */
+export const aboutOf = ({ of, row }: Pick<Named, "of" | "row">) =>
+  [of, row].filter(Boolean).join(", ")
 
 /** A reason in one line: Option Small, “Price, ₹”: missing. */
-const inOneLine = ({ of, label, says }: Named) => `${of ? `${of}, ` : ""}“${label}”: ${says}`
+function inOneLine(reason: Named) {
+  const about = aboutOf(reason)
+  return `${about && `${about}, `}“${reason.label}”: ${reason.says}`
+}
 
 /** A message names so many reasons, and the form lists them all. */
 const MOST = 3
@@ -145,4 +155,17 @@ export function told(known: Known, name: Naming): Told {
     needs: isAsked ? needs.map(name) : [],
     notes: isAsked ? notes.map(name) : [],
   }
+}
+
+/**
+ * What the form of an option lists: its own reasons, which need neither its name there nor the way to it, and how many
+ * others the product needs, which the product's form lists.
+ */
+export function toldOfOption(all: Pick<Told, "needs" | "notes">, id: number) {
+  const own = (reasons: readonly Named[]): Named[] =>
+    reasons
+      .filter(({ at }) => at.list === "variants" && at.id === id)
+      .map(({ row = null, ...reason }) => ({ ...reason, of: row, where: "" }))
+  const needs = own(all.needs)
+  return { needs, notes: own(all.notes), others: all.needs.length - needs.length }
 }

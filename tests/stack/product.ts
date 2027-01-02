@@ -53,6 +53,19 @@ export const optionOf = (
   ...more,
 })
 
+/** A kind of choice that the options of a product differ in, such as Size, and the numbers of its values in their order. */
+export async function kindOf(payload: Payload, label: string, ...values: string[]) {
+  const context = { disableRevalidate: true }
+  const data = { label, name: label.toLowerCase() }
+  const { id } = await payload.create({ collection: "variantTypes", data, context })
+  const made: number[] = []
+  for (const value of values) {
+    const choice = { label: value, value: value.toLowerCase(), variantType: id }
+    made.push((await payload.create({ collection: "variantOptions", data: choice, context })).id)
+  }
+  return { id, values: made }
+}
+
 type Chosen = {
   craft: number
   itemType: number
