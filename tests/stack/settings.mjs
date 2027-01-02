@@ -10,6 +10,9 @@ export const DEVELOPMENT_POSTGRES_PORT = 5445
 /** Where the browser's store answers, beside the 3000 of `pnpm dev`. */
 export const STORE = "http://localhost:3200"
 
+/** The name of its database, on that server. Two stores can't share a port, so the port names it. */
+export const STORE_DATABASE = `ak_e2e_${new URL(STORE).port}`
+
 /** The port that the browser's store holds from its first step to its end, so that a second one stops. */
 export const STORE_LOCK_PORT = 3201
 

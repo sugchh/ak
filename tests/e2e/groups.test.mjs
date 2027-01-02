@@ -12,8 +12,8 @@ const workflow = readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8
 const GROUPS = workflow.match(/^ {8}projects: \[(.+)\]$/m)?.[1].split(", ") ?? []
 
 /** Each test that a run of the group would start: its project, its file, and its place and name. */
-function listed(group) {
-  const out = execFileSync("pnpm", ["exec", "playwright", "test", "--list"], {
+function listed(group, ...more) {
+  const out = execFileSync("pnpm", ["exec", "playwright", "test", "--list", ...more], {
     cwd: ROOT,
     env: { ...process.env, E2E_PROJECTS: group ?? "" },
     encoding: "utf8",
@@ -50,6 +50,27 @@ test("the workflow's groups run every test once, each only its own projects' tes
 
 test("a group that names no project of the config stops the run", () => {
   assert.throws(() => listed("phone nope"), /E2E_PROJECTS names no project nope/)
+})
+
+// It holds what the others read, and has to know what is under way.
+test("the project `kept` has the store to itself, once every other one of its run has ended", async () => {
+  const { projects } = (await import("../../playwright.config.ts")).default
+  const waits = projects.map(({ name, dependencies = [] }) => [name, dependencies])
+  const others = projects.map(({ name }) => name).filter((name) => name !== "kept")
+  assert.deepEqual(Object.fromEntries(waits), {
+    ...Object.fromEntries(others.map((name) => [name, []])),
+    kept: others,
+  })
+})
+
+// Playwright would run whole what its project waits for.
+test("a case that is named alone runs alone", () => {
+  const { name } = all.find(({ project }) => project === "kept")
+  const words = name.split(" › ").at(-1)
+  assert.deepEqual(
+    listed("", "-g", words).map((each) => each.name),
+    [name]
+  )
 })
 
 // A page that no row names is never opened. A folder such as [slug] needs a row that no other page has.

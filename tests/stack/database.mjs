@@ -6,15 +6,24 @@ import { POSTGRES } from "./settings.mjs"
 /** The address of a database. Payload makes it when it first connects. */
 export const addressOf = (name) => `${POSTGRES}/${name}`
 
-/** Runs that work with the server's own database open, and closes it. */
-async function onServer(work) {
-  const server = drizzle(addressOf("postgres"))
+/**
+ * Runs that work with a database open, and closes it.
+ * @template Answer
+ * @param {string} name
+ * @param {(pool: ReturnType<typeof drizzle>["$client"]) => Promise<Answer>} work
+ */
+export async function withDatabase(name, work) {
+  const { $client: pool } = drizzle(addressOf(name))
   try {
-    return await work((...query) => server.$client.query(...query))
+    return await work(pool)
   } finally {
-    await server.$client.end()
+    await pool.end()
   }
 }
+
+/** The same with the server's own, for a question. */
+const onServer = (work) =>
+  withDatabase("postgres", (pool) => work((...query) => pool.query(...query)))
 
 /** The databases whose name starts with that word. */
 export const namesOfDatabases = (start) =>

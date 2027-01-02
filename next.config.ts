@@ -12,6 +12,8 @@ const dirname = path.dirname(__filename)
 bucketOf(process.env)
 
 const nextConfig: NextConfig = {
+  // Next.js's own way to keep a drawn page, but for one that a save overtook (docs/adr/0012).
+  cacheHandler: path.resolve(dirname, "./src/lib/kept-pages.ts"),
   // Dependabot proposes the updates (DEV-6 and DEV-17), so Next.js writes no reminders of them into AGENTS.md.
   experimental: { agentUpgrade: false },
   images: {
