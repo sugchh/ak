@@ -2,7 +2,7 @@ import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
-import type { Named, Told } from "@/lib/told"
+import type { Named, ToldOfProduct } from "@/lib/told"
 
 import { listsFor, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
@@ -33,7 +33,7 @@ const save = async (handler: typeof POST, route: string, body: object) => {
 }
 const create = (title: string, more: object = {}) =>
   save(POST, "products", productCalled(title, { ...lists, ...more }))
-const ask = async (id: number): Promise<Told> =>
+const ask = async (id: number): Promise<ToldOfProduct> =>
   (await call(GET, `products/${id}/verdict`, { token })).body
 /** A reason as the panel shows it: where it is, what it is of, its label, and what is wrong. */
 const shown = ({ where, of, label, says }: Named) => [where, of, label, says]
@@ -182,6 +182,22 @@ describe("the form's panel", () => {
       context,
     })
     expect(await ask(doc.id)).toMatchObject({ isShown: false, more: "It’s in the trash." })
+  })
+
+  // CAT-71: what stands in the product's own form, as its newest draft has it.
+  it("is told what the product has for an option that leaves a field to it", async () => {
+    const { doc } = await create("Tray to take from", { notIncluded: [] })
+    const left = {
+      ...{ sizes: "Length 30 cm", included: "One tray.", notIncluded: null },
+      ...{ "parcel.grams": "450 g", "parcel.length": "35 cm" },
+      ...{ "parcel.width": "25 cm", "parcel.height": "5 cm" },
+    }
+    expect((await ask(doc.id)).left).toEqual(left)
+    await save(PATCH, `products/${doc.id}?draft=true`, { parcel: { grams: 500, width: null } })
+    expect((await ask(doc.id)).left).toEqual({
+      ...left,
+      ...{ "parcel.grams": "500 g", "parcel.width": null },
+    })
   })
 
   // CAT-19, CAT-32, CAT-51 and CAT-53: a draft is saved with whatever it holds, and publishing it is refused then.

@@ -1,3 +1,4 @@
+import type { Left } from "@/lib/product"
 import type { Place, Reason, Verdict } from "@/lib/verdict"
 
 // What the admin panel says of a product: whether shoppers see it now, and what it still needs (CAT-10). The rules are
@@ -5,7 +6,7 @@ import type { Place, Reason, Verdict } from "@/lib/verdict"
 
 /** A reason with the names that the admin panel gives its field (CAT-12). */
 export type Named = Readonly<{
-  /** What the field is of, such as "Option Red", when that isn't the product itself. */
+  /** What the field is of, such as "Option Small", when that isn't the product itself. */
   of: string | null
   label: string
   /** The tab or the group that holds the field, or the form that does. */
@@ -33,7 +34,10 @@ export type Told = Readonly<{
   notes: readonly Named[]
 }>
 
-/** A reason in one line: Option Red, “Price, ₹”: missing. */
+/** The same, with what the product has for an option that leaves a field to it, which that one's form shows (CAT-71). */
+export type ToldOfProduct = Told & Readonly<{ left: Readonly<Record<Left, string | null>> }>
+
+/** A reason in one line: Option Small, “Price, ₹”: missing. */
 const inOneLine = ({ of, label, says }: Named) => `${of ? `${of}, ` : ""}“${label}”: ${says}`
 
 /** A message names so many reasons, and the form lists them all. */

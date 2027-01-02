@@ -436,6 +436,58 @@ test("a product with options has the price of the first that is left, and never 
   await expect(await owner.request.delete(`/api/products/${product}`)).toBeOK()
 })
 
+// PRD-40 and CAT-70, until ticket #16 brings the choice: "One saree and one blouse piece." of the one that is left.
+test("a product with options says what the one that it shows is, measures and includes", async ({
+  page,
+  admin,
+  browser,
+}) => {
+  const owner = await (await browser.newContext()).newPage()
+  await signIn(owner, admin)
+  const save = async (list: string, data: object): Promise<number> => {
+    const saved = await owner.request.post(`/api/${list}`, { data })
+    await expect(saved).toBeOK()
+    return (await saved.json()).doc.id
+  }
+  const slug = `with-its-blouse-${test.info().project.name}`
+  const variantType = await save("variantTypes", { name: slug, label: "Blouse piece" })
+  const product = await save("products", {
+    ...(await diaryOf(owner.request)),
+    title: "A saree with its blouse piece",
+    slug,
+    ...{ enableVariants: true, variantTypes: [variantType], _status: "published" },
+    sizes: [{ measure: "length", centimetres: 550 }],
+    otherFacts: [
+      { name: "Pattern", value: "Floral stripes" },
+      { name: "Blouse piece", value: "Ask us" },
+    ],
+    included: [{ quantity: 1, item: "saree" }],
+    notIncluded: ["blouse piece"],
+  })
+  const parcel = { grams: 4217 }
+  const both = { included: [...["saree", "blouse piece"].map((item) => ({ quantity: 1, item }))] }
+  for (const [label, inventory, own] of [
+    ["Not included", 0, {}],
+    ["Included", 2, { ...both, parcel }],
+  ] as const) {
+    const option = await save("variantOptions", { label, value: label, variantType })
+    const sold = { inventory, priceInINR: 380000, sku: await ownSku(owner.request) }
+    await save("variants", { product, options: [option], ...sold, ...own, _status: "published" })
+  }
+  const answer = await page.goto(`/products/${slug}`)
+  const facts = main(page).locator("dl").first().locator(":scope > div")
+  await expect(facts.filter({ hasText: /^Length/ })).toHaveText("Length550 cm")
+  await expect(facts.filter({ hasText: /^Blouse piece/ })).toHaveText("Blouse pieceIncluded")
+  await expect(facts.filter({ hasText: /^What’s included/ })).toHaveText(
+    "What’s includedOne saree and one blouse piece."
+  )
+  await main(page).getByText("Seller details").click()
+  await expect(main(page).getByText("2 pieces")).toBeVisible()
+  // Its weight is for the courier alone.
+  expect(await answer!.text()).not.toContain("4217")
+  await expect(await owner.request.delete(`/api/products/${product}`)).toBeOK()
+})
+
 // CAT-9 and CAT-55, and PRD-10 in src/lib/seo/json-ld.test.tsx.
 test("leaves out a photograph without its words, and sends no count that it doesn't show", async ({
   page,

@@ -35,6 +35,7 @@ import { RupeesDiff as RupeesDiff_10e20b62cbe2565fb64e9f4f5b7d3355 } from '@/com
 import { SkuCell as SkuCell_6b8b1e27871d68b9d47e941e498cfb25 } from '@/components/admin/sku-cell'
 import { SkuOffer as SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
 import { LightWeight as LightWeight_8b599de9ad7f90b807249d9f093b7acd } from '@/components/admin/light-weight'
+import { LeftToProduct as LeftToProduct_d842fbf395390c1d62530bcf36645318 } from '@/components/admin/left-to-product'
 import { RupeesList as RupeesList_3797bebc923a92224a894d3fafed7f0d } from '@/components/admin/rupees-list'
 import { PhotographCell as PhotographCell_fd7054b06e2ae39a6b029364cc201378 } from '@/components/admin/photograph-cell'
 import { VerdictCell as VerdictCell_c17ee8d8f986d380f44562c7d32528c1 } from '@/components/admin/verdict-cell'
@@ -91,6 +92,7 @@ export const importMap = {
   "@/components/admin/sku-cell#SkuCell": SkuCell_6b8b1e27871d68b9d47e941e498cfb25,
   "@/components/admin/offers#SkuOffer": SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
   "@/components/admin/light-weight#LightWeight": LightWeight_8b599de9ad7f90b807249d9f093b7acd,
+  "@/components/admin/left-to-product#LeftToProduct": LeftToProduct_d842fbf395390c1d62530bcf36645318,
   "@/components/admin/rupees-list#RupeesList": RupeesList_3797bebc923a92224a894d3fafed7f0d,
   "@/components/admin/photograph-cell#PhotographCell": PhotographCell_fd7054b06e2ae39a6b029364cc201378,
   "@/components/admin/verdict-cell#VerdictCell": VerdictCell_c17ee8d8f986d380f44562c7d32528c1,

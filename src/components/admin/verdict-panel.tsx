@@ -16,12 +16,14 @@ import {
   type ComponentProps,
 } from "react"
 
+import { tellLeft } from "@/components/admin/left-to-product"
 import { openField } from "@/components/admin/open-field"
 import { Reasons } from "@/components/admin/reasons"
 import { TextButton } from "@/components/admin/text-button"
 import { useAnswer } from "@/components/admin/use-answer"
 import { useComeBack } from "@/components/admin/use-come-back"
-import type { Named, Told } from "@/lib/told"
+import { LEAVABLE } from "@/lib/product"
+import type { Named, Told, ToldOfProduct } from "@/lib/told"
 import type { Place } from "@/lib/verdict"
 import { isObject } from "@/utilities/is-object"
 import { numberOf } from "@/utilities/number-of"
@@ -39,13 +41,16 @@ const isNamed = (value: unknown): value is Named =>
   typeof value["at"]["id"] === "number" &&
   isText(value["at"]["path"])
 const areNamed = (value: unknown) => Array.isArray(value) && value.every(isNamed)
-const isTold = (value: unknown): value is Told =>
+const isLeft = (value: unknown) =>
+  isObject(value) && LEAVABLE.every((path) => isTextOrNull(value[path]))
+const isTold = (value: unknown): value is ToldOfProduct =>
   isObject(value) &&
   typeof value["isShown"] === "boolean" &&
   isText(value["heading"]) &&
   isTextOrNull(value["more"]) &&
   areNamed(value["needs"]) &&
-  areNamed(value["notes"])
+  areNamed(value["notes"]) &&
+  isLeft(value["left"])
 
 /**
  * What the store says of a product, asked again after whatever may change it: a save of this form, a save or a deletion
@@ -69,6 +74,10 @@ function useTold(product: number | undefined) {
     about,
   })
   useComeBack(askAgain)
+  // The fields of an option's form say what its product has (CAT-71).
+  useEffect(() => {
+    if (product !== undefined && told) tellLeft(product, told.left)
+  }, [product, told])
   return { told, before, askAgain }
 }
 

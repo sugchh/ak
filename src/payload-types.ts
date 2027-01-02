@@ -474,6 +474,9 @@ export interface Product {
     width?: number | null;
     height?: number | null;
   };
+  /**
+   * Options are for the same piece in another size, or with and without something, such as a blouse piece. They differ in one thing, such as Size or Blouse piece, and never in two at once. The same design in another colour or pattern is a product of its own, with its own card, photographs and name, since a search doesn't read options.
+   */
   enableVariants?: boolean | null;
   variantTypes?: (number | VariantType)[] | null;
   variants?: {

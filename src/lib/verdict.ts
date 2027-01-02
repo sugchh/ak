@@ -29,7 +29,7 @@ export type Place = Readonly<{
 
 /** One thing that keeps a product from shoppers, or that would be better otherwise. */
 export type Reason = Readonly<{
-  /** What the field is of, when that isn't the product itself: "Option Red", "Photograph 2 (saree.webp)". */
+  /** What the field is of, when that isn't the product itself: "Option Small", "Photograph 2 (saree.webp)". */
   of?: string
   at: Place
   /** What is wrong, as it stands after the field's label: "missing". */

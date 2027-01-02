@@ -72,7 +72,7 @@ export const VariantsCollection: CollectionOverride = ({ defaultCollection }) =>
   versions: savesOnPress,
 })
 
-/** The values that an option is chosen by, such as Red. An option without one is kept from shoppers (CAT-7). */
+/** The values that an option is chosen by, such as Small. An option without one is kept from shoppers (CAT-7). */
 export const VariantOptionsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   hooks: withRedrawnLinks(defaultCollection),

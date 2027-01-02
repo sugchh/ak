@@ -1,7 +1,15 @@
 import { capitalise, countInWords, fullStop, listInWords, pieces } from "@/lib/copy"
 import { nameOfState } from "@/lib/india"
 import { amountProblem } from "@/lib/money"
-import { FACTS, from, inCentimetres, MEASURES, NOT_INCLUDED, STOCK } from "@/lib/product-words"
+import {
+  FACTS,
+  from,
+  inCentimetres,
+  inGrams,
+  MEASURES,
+  NOT_INCLUDED,
+  STOCK,
+} from "@/lib/product-words"
 import type { Media, Product, Variant } from "@/payload-types"
 import { numberOf } from "@/utilities/number-of"
 
@@ -84,20 +92,43 @@ export type Own = Pick<Partial<Product>, "sizes" | "included" | "notIncluded" | 
 
 /** The numbers of a parcel, in the order of the form. */
 export const PARCEL = ["grams", "length", "width", "height"] as const
-/** A field that an option may leave to its product, by its path in the form. */
-export type Left = "sizes" | "included" | "notIncluded" | `parcel.${(typeof PARCEL)[number]}`
+/** What an option may leave to its product, each by its path in the form. */
+export const LEAVABLE = [
+  "sizes",
+  "included",
+  "notIncluded",
+  "parcel.grams",
+  "parcel.length",
+  "parcel.width",
+  "parcel.height",
+] as const
+export type Left = (typeof LEAVABLE)[number]
+
+/** As much of an option as says which fields are empty, which its form knows before it is saved. */
+type Filled = Readonly<{
+  sizes?: readonly unknown[] | null | undefined
+  included?: readonly unknown[] | null | undefined
+  notIncluded?: readonly unknown[] | null | undefined
+  parcel?: Readonly<Partial<Record<(typeof PARCEL)[number], unknown>>> | undefined
+}>
 
 /**
  * The fields that an option leaves to its product, since it has nothing there (CAT-70): its measurements as one list,
  * each number of its parcel by itself, and what's included together with what isn't. A 0 is something: it counts as
  * missing where it stands (CAT-8).
  */
-export function leftByOption({ sizes, included, notIncluded, parcel }: Own): ReadonlySet<Left> {
-  const left = new Set<Left>()
-  if (!sizes?.length) left.add("sizes")
-  if (!included?.length && !notIncluded?.length) left.add("included").add("notIncluded")
-  for (const number of PARCEL) if (parcel?.[number] == null) left.add(`parcel.${number}`)
-  return left
+export function leftByOption({ sizes, included, notIncluded, parcel }: Filled): ReadonlySet<Left> {
+  const isNothingIncluded = !included?.length && !notIncluded?.length
+  const isLeft: Readonly<Record<Left, boolean>> = {
+    sizes: !sizes?.length,
+    included: isNothingIncluded,
+    notIncluded: isNothingIncluded,
+    "parcel.grams": parcel?.grams == null,
+    "parcel.length": parcel?.length == null,
+    "parcel.width": parcel?.width == null,
+    "parcel.height": parcel?.height == null,
+  }
+  return new Set(LEAVABLE.filter((path) => isLeft[path]))
 }
 
 /**
@@ -135,6 +166,19 @@ export function provenanceOf({ district, state }: Pick<Partial<Product>, "distri
   return places.length > 0 ? from(places.join(", ")) : null
 }
 
+export type Fact = Readonly<{ term: string; words: string }>
+
+/** Each measurement by its name, such as "Length" and "21 cm". One that is missing or 0 says nothing. */
+const measured = ({ sizes }: Own): Fact[] =>
+  (sizes ?? []).flatMap(({ measure, centimetres, of }) =>
+    centimetres
+      ? {
+          term: MEASURES[measure],
+          words: [of?.trim(), inCentimetres(centimetres)].filter(Boolean).join(" "),
+        }
+      : []
+  )
+
 /** What a shopper receives, such as "One diary. Pencils and vase not included." */
 function includedWords({ included, notIncluded }: Own) {
   const items = (included ?? []).map(
@@ -146,8 +190,6 @@ function includedWords({ included, notIncluded }: Own) {
   ]
   return clauses.flatMap((clause) => (clause ? fullStop(capitalise(clause)) : [])).join(" ")
 }
-
-export type Fact = Readonly<{ term: string; words: string }>
 
 /** What an option is, by the name of the choice: "Blouse piece: Not included" (PRD-40). */
 export const choiceOf = (
@@ -170,22 +212,19 @@ const sameName = (one: string, other: string) =>
 export function factsOf(product: Facts): Fact[] {
   const { materials, makingMethod, otherFacts, care } = product
   const option = optionShown(product)
-  const { sizes, ...contents } = option ? heldBy(option, product) : product
+  const held = option ? heldBy(option, product) : product
   const chosen = option ? choiceOf(option, product) : []
   const isChosen = ({ name }: { name: string }) => chosen.some(({ term }) => sameName(term, name))
   const made = (materials ?? []).filter(isRead).map(({ title }) => title.toLowerCase())
   const rows: Fact[] = [
     { term: FACTS.material, words: capitalise(listInWords(made)) },
     { term: FACTS.method, words: isRead(makingMethod) ? makingMethod.title : "" },
-    ...(sizes ?? []).map(({ measure, centimetres, of }) => ({
-      term: MEASURES[measure],
-      words: centimetres ? [of?.trim(), inCentimetres(centimetres)].filter(Boolean).join(" ") : "",
-    })),
+    ...measured(held),
     ...chosen,
     ...(otherFacts ?? [])
       .filter((fact) => !isChosen(fact))
       .map(({ name, value }) => ({ term: name, words: value })),
-    { term: FACTS.included, words: includedWords(contents) },
+    { term: FACTS.included, words: includedWords(held) },
     { term: FACTS.care, words: care ?? "" },
   ]
   return rows.filter(({ words }) => words.trim() !== "")
@@ -197,4 +236,26 @@ export function netQuantity(product: Own & WithOptions): string | null {
   const { included } = option ? heldBy(option, product) : product
   const count = (included ?? []).reduce((sum, { quantity }) => sum + quantity, 0)
   return count > 0 ? pieces(count) : null
+}
+
+/**
+ * What the product has for an option that leaves a field to it, as the option's form says it after "The product's: "
+ * (CAT-71). It is null where the product has none either.
+ */
+export function leftWords(product: Own): Readonly<Record<Left, string | null>> {
+  const { sizes, included, notIncluded, parcel } = heldBy({}, product)
+  const { grams, length, width, height } = parcel
+  const size = (centimetres: number | null) => (centimetres ? inCentimetres(centimetres) : null)
+  return {
+    sizes:
+      measured({ sizes })
+        .map(({ term, words }) => `${term} ${words}`)
+        .join(", ") || null,
+    included: includedWords({ included }) || null,
+    notIncluded: listInWords(notIncluded ?? []) || null,
+    "parcel.grams": grams ? inGrams(grams) : null,
+    "parcel.length": size(length),
+    "parcel.width": size(width),
+    "parcel.height": size(height),
+  }
 }

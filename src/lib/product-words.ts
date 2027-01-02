@@ -25,6 +25,7 @@ export const MEASURES = {
 } as const
 export const NOT_INCLUDED = "not included"
 export const inCentimetres = (size: number) => `${size} cm`
+export const inGrams = (weight: number) => `${weight} g`
 /** Where it is from, after its craft's name. */
 export const from = (place: string) => `from ${place}`
 

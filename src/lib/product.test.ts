@@ -5,6 +5,7 @@ import type { Product, Variant } from "@/payload-types"
 import {
   factsOf,
   heldBy,
+  leftWords,
   netQuantity,
   offerOf,
   provenanceOf,
@@ -257,6 +258,42 @@ describe("what holds for an option", () => {
     expect(heldBy({ included }, saree)).toEqual({ ...saree, included, notIncluded: null })
     const notIncluded = ["fall"]
     expect(heldBy({ notIncluded }, saree)).toEqual({ ...saree, included: null, notIncluded })
+  })
+})
+
+// CAT-71: what an option's form says under each of its empty fields, after "The product's: ".
+describe("what a product has for an option that leaves a field to it", () => {
+  it("is said in the units of the form, and in the words of the page", () => {
+    const basket = {
+      sizes: [
+        { measure: "diameter" as const, centimetres: 26 },
+        { measure: "height" as const, centimetres: 9.5, of: "lid" },
+      ],
+      included: [
+        { quantity: 1, item: "basket" },
+        { quantity: 1, item: "lid", note: "of cane" },
+      ],
+      notIncluded: ["cloth", "fruit"],
+      parcel: { grams: 450, length: 30, width: 20.5, height: 5 },
+    }
+    expect(leftWords(basket)).toEqual({
+      sizes: "Diameter 26 cm, Height lid 9.5 cm",
+      included: "One basket and one lid (of cane).",
+      notIncluded: "cloth and fruit",
+      ...{ "parcel.grams": "450 g", "parcel.length": "30 cm" },
+      ...{ "parcel.width": "20.5 cm", "parcel.height": "5 cm" },
+    })
+  })
+
+  it("is nothing where the product has none either, or a 0", () => {
+    const none = {
+      ...{ sizes: null, included: null, notIncluded: null },
+      ...{ "parcel.grams": null, "parcel.length": null },
+      ...{ "parcel.width": null, "parcel.height": null },
+    }
+    expect(leftWords({})).toEqual(none)
+    const sizes = [{ measure: "height" as const, centimetres: 0 }]
+    expect(leftWords({ sizes, included: [], notIncluded: [], parcel: { grams: 0 } })).toEqual(none)
   })
 })
 

@@ -38,7 +38,7 @@ export const productCalled = (title: string, more: Partial<ProductData> = {}): P
   ...more,
 })
 
-/** One option of a product, whole and published, by the values that name it, such as Red. */
+/** One option of a product, whole and published, by the values that name it, such as Small. */
 export const optionOf = (
   product: number,
   options: number[],
