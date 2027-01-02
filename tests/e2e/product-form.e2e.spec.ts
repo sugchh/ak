@@ -202,7 +202,7 @@ test("an option's form says under each empty field what holds, as it is emptied 
   await expect(field("parcel__grams")).not.toContainText("The product’s")
   await grams.fill("")
   await expect(field("parcel__grams")).toContainText("The product’s: 450 g")
-  // What's included goes with what isn't, so neither is left to the product then (CAT-70).
+  // What's included goes with what isn't, so neither is taken from the product then (CAT-70).
   await field("notIncluded").locator("input").first().fill("fall")
   await page.keyboard.press("Enter")
   await expect(included).toContainText("it needs its own “What’s included” too")

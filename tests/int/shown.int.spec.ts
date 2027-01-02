@@ -279,7 +279,7 @@ describe("a product with options", () => {
     const cases: [string, (own: Sold) => Promise<unknown>][] = [
       ["a price of 0", ({ small }) => change("variants")(small.id, { priceInINR: 0 })],
       ["a lost SKU", ({ small }) => change("variants")(small.id, { sku: null })],
-      // CAT-71: an option holds these itself, or leaves them to its product.
+      // CAT-71: an option holds these itself, or takes them from its product.
       ["a weight of 0", ({ small }) => change("variants")(small.id, { parcel: { grams: 0 } })],
       [
         "its product's weight, gone",

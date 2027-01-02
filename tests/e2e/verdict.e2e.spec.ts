@@ -331,7 +331,7 @@ test("a shopper opens neither the list of the hidden products nor a verdict", as
 })
 
 // CAT-8
-test("the list narrows to the products that are sold without a size, or with one of 0", async ({
+test("the list narrows to the products without a size of their own, or with one of 0", async ({
   page,
 }) => {
   const none = await product(page, { sizes: [] })
