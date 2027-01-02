@@ -64,8 +64,17 @@ test.describe("two tabs", () => {
       await tab.getByRole("button", { name: "Unpublish", exact: true }).click()
       await tab.getByRole("dialog").getByRole("button", { name: "Confirm" }).click()
     }
+    // Payload says that it is done, and then reads the form again. What is typed before that is put back as it was.
+    const form = `/admin/collections/products/${id}`
+    const answer = first.waitForResponse(
+      (one) => one.request().method() === "POST" && one.url().endsWith(form)
+    )
     await unpublish(first)
     await expect(success(first)).toBeVisible()
+    await (await answer).finished()
+    await first.evaluate(
+      () => new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)))
+    )
     for (const words of ["Taken out", "And back"]) {
       await title(first).fill(words)
       await publish(first).click()
