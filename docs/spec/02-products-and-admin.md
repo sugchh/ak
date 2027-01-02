@@ -76,7 +76,7 @@ The store owner changes what the store says and shows in the admin panel, withou
 | The home's sections, their order, words and photographs                            | Pages, Home                         | HOM-1, HOM-2             |
 | Which products a row shows, and in what order                                      | Pages, Home                         | HOM-28 to HOM-33, HOM-35 |
 | The words of the home's opening section, and the products in it                    | Pages, Home                         | HOM-2, HOM-14, HOM-34    |
-| The heading and the sentence of the list of crafts                                 | Pages, Crafts of India              | CRF-11                   |
+| The heading and the sentence of the list of crafts, and whether summaries show     | Pages, Crafts of India              | CRF-11                   |
 | A craft: names, place, summary, story, sources, photographs, thread                | Crafts                              | CAT-2, CRF-10            |
 | A product                                                                          | Products                            | CAT-1, CAT-15            |
 | The item types, their photographs and everyday names                               | Item types                          | CAT-2, LST-17            |
