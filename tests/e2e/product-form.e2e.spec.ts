@@ -553,6 +553,8 @@ test("the verdict and the store's own fields stand at the top, and no number of 
     await look("district", "state", "materials", "makingMethod")
     await tab(page, "Price, stock and parcel")
     await expect(page.locator("#field-stockNature")).toBeInViewport({ ratio: 1 })
+    // Who changed the count and the price last stands under each, once the store has said it.
+    await expect(page.getByText(/ changed this on /)).toHaveCount(2)
     await look("stockNature", "inventory", "priceInINR", "gstClass", "hsCode", "parcel__grams")
     return places
   }
