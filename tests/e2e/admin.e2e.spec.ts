@@ -100,6 +100,19 @@ test.describe("Admin Panel", () => {
     await expect(page.getByText("such as /about-the-stall for About the stall")).toBeVisible()
   })
 
+  /**
+   * Opens About as a visitor does after a save. Other cases save and open pages in this store too. So as this save ends,
+   * About may be being drawn for somebody who came before it, and Next.js gives each visit that comes meanwhile the same
+   * drawing, with the old words. One visit goes ahead and may be such a one. By its answer that drawing has ended, and a
+   * drawing that is still to come reads the store after the save. So the next visit is new, each time: this is no
+   * second try, and it fails where the store keeps an old drawing (src/lib/kept-pages.ts). kept-pages.e2e.spec.ts has
+   * the store to itself, and holds the very first visit to the new words.
+   */
+  async function openAfterSave(visitor: Page) {
+    await expect(await visitor.request.get("/about")).toBeOK()
+    return visitor.goto("/about")
+  }
+
   /** Opens the live preview of a page beside its form. The list of pages may hold it on a later page of its own. */
   async function openPreview(page: Page, slug: string) {
     const { doc, address } = await addressOf(page, "pages", slug)
@@ -140,7 +153,7 @@ test.describe("Admin Panel", () => {
     const added = ` Also on Sundays, ${randomUUID().slice(0, 8)}.`
     /** What a shopper reads in the notice at the next visit. */
     const shown = async () => {
-      await visitor.goto("/about")
+      await openAfterSave(visitor)
       return visitor.getByRole("main").getByRole("note").innerText()
     }
     expect(await shown()).toBe(old)
@@ -447,7 +460,7 @@ test.describe("Admin Panel", () => {
     await page.goto("/admin/globals/footer")
 
     expect(await save(changed, "/products/apron")).toBe(200)
-    await visitor.goto("/about")
+    await openAfterSave(visitor)
     await expect(stall).toHaveText(["About the stall", changed])
     await expect(stall.last()).toHaveAttribute("href", "/products/apron")
 
@@ -456,7 +469,7 @@ test.describe("Admin Panel", () => {
     await expect(page.getByText("Type a path of this store").first()).toBeVisible()
 
     expect(await save(old, "/products/tray-7")).toBe(200)
-    await visitor.goto("/about")
+    await openAfterSave(visitor)
     await expect(stall).toHaveText(["About the stall", old])
   })
 
@@ -499,7 +512,7 @@ test.describe("Admin Panel", () => {
     const visitor = await (await browser.newContext()).newPage()
     try {
       await lead({ label: "Size chart", url: `/api/media/file/${name}` })
-      await visitor.goto("/about")
+      await openAfterSave(visitor)
       await visitor.getByRole("contentinfo").getByRole("link", { name: "Size chart" }).click()
       await expect(visitor).toHaveURL(`/api/media/file/${name}`)
       // The browser draws the file by itself, as its one picture.
@@ -525,7 +538,7 @@ test.describe("Admin Panel", () => {
   }) => {
     const visitor = await (await browser.newContext()).newPage()
     const shown = async () => {
-      expect((await visitor.goto("/about"))?.status()).toBe(200)
+      expect((await openAfterSave(visitor))?.status()).toBe(200)
       const photographs = visitor.getByRole("main").getByRole("img")
       return photographs.evaluateAll((all) => all.map((each) => (each as HTMLImageElement).alt))
     }
