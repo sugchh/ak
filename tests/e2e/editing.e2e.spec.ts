@@ -1,3 +1,5 @@
+import type { Locator, Request } from "@playwright/test"
+
 import { diaryOf, expect, type Page, signIn, test } from "./fixtures"
 import { isQuestion, notice, openForm, ownCode, saved, success, title, word } from "./panel"
 
@@ -826,26 +828,151 @@ test("what was mended is named no more, whatever answer comes late", async ({ pa
   await page.request.delete(`/api/pages/${id}`)
 })
 
-// Payload takes an answer as if nothing had changed since the form asked, and asks no more about what did. Until the next
-// change a field that was mended would keep its mark, and a row that was added would stay empty.
-test("what changes while the store still answers is asked about too", async ({ page }) => {
-  const { id } = await product(page, `Crate ${word()}`)
-  await openForm(page, `collections/products/${id}`)
+// Payload takes an answer as if nothing had changed since the form asked, and asks no more about what did.
+test("a field that is mended while the store still answers loses its mark", async ({ page }) => {
+  const { id } = await saved(page, "itemTypes", {
+    title: `Crate ${word()}`,
+    plural: "Crates",
+    skuCode: ownCode(),
+  })
+  await openForm(page, `collections/itemTypes/${id}`)
   await title(page).fill("")
   await publish(page).click()
-  const mark = page.locator(".field-type.text").filter({ has: title(page) })
-  await expect(mark.getByText("This field is required.")).toBeVisible()
+  const field = page.locator(".field-type.text").filter({ has: title(page) })
+  await expect(field.getByText("This field is required.")).toBeVisible()
   const question = await holdAnswer(page)
-  await title(page).fill(" ")
+  await page.locator("input#field-plural").fill("Large crates")
   await question.asked
   await title(page).fill(`Mended ${word()}`)
-  await page.locator(".tabs-field__tab-button").filter({ hasText: "Facts" }).click()
-  const sizes = page.getByLabel("In cm")
-  const before = await sizes.count()
-  await page.getByRole("button", { name: "Add Size" }).click()
   await question.handOver()
-  await expect(sizes).toHaveCount(before + 1)
-  await expect(mark.getByText("This field is required.")).toHaveCount(0)
+  await expect(field.getByText("This field is required.")).toHaveCount(0)
+  await page.request.delete(`/api/itemTypes/${id}`)
+})
+
+// Each answer is about the form as it was when the form asked. Nobody can press anything in a form while it is saved by a
+// press. A page saves itself, and the answer after that brings what was saved for the form to take over.
+test.describe("what somebody does while the store still answers stays done", () => {
+  type Press = Readonly<{
+    /** The links that a page begins with. */
+    links?: string[]
+    tab: string
+    press: (page: Page) => Promise<void>
+    /** What the form shows of it, and what that is once the press has done its work. */
+    held: (page: Page) => Promise<unknown>
+    left: unknown
+  }>
+  const inMenu = async (page: Page, row: string, press: string) => {
+    await page.locator(`#${row} .array-actions__button`).click()
+    await page.locator(".popup-button-list").getByRole("button", { name: press }).click()
+  }
+  const values = (fields: Locator) =>
+    fields.evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value))
+
+  const sizes = (page: Page) => values(page.getByLabel("In cm", { exact: true }))
+  const box = (page: Page) => page.locator("input#field-enableVariants")
+  const IN_A_PRODUCT: Record<string, Press> = {
+    "a row is added": {
+      tab: "Facts",
+      press: (page) => page.getByRole("button", { name: "Add Size" }).click(),
+      held: sizes,
+      left: ["11", "22", ""],
+    },
+    "a row is removed": {
+      tab: "Facts",
+      press: (page) => inMenu(page, "sizes-row-0", "Remove"),
+      held: sizes,
+      left: ["22"],
+    },
+    "a row is moved": {
+      tab: "Facts",
+      press: (page) => inMenu(page, "sizes-row-1", "Move Up"),
+      held: sizes,
+      left: ["22", "11"],
+    },
+    "a box is ticked": {
+      tab: "Price, stock and parcel",
+      press: (page) => box(page).check(),
+      // The price of a product that is sold as options is each option's.
+      held: async (page) => [
+        await box(page).isChecked(),
+        await page.getByLabel("Price, ₹").isVisible(),
+      ],
+      left: [true, false],
+    },
+  }
+
+  const greeting = (page: Page) => page.locator('input[name="hero.greeting"]')
+  const labels = (page: Page) =>
+    values(page.locator('input[name^="hero.links."][name$=".link.label"]'))
+  const IN_A_PAGE: Record<string, Press> = {
+    "two fields are typed in": {
+      tab: "Hero",
+      press: async (page) => {
+        await greeting(page).fill("Aaiye!")
+        await title(page).fill("The last one")
+      },
+      held: async (page) => [await greeting(page).inputValue(), await title(page).inputValue()],
+      left: ["Aaiye!", "The last one"],
+    },
+    "a row is added": {
+      links: ["One"],
+      tab: "Hero",
+      press: (page) => page.getByRole("button", { name: "Add Link" }).click(),
+      held: labels,
+      left: ["One", ""],
+    },
+    "a row is removed": {
+      tab: "Hero",
+      press: (page) => inMenu(page, "hero-links-row-0", "Remove"),
+      held: labels,
+      left: ["Two"],
+    },
+    "a row is moved": {
+      tab: "Hero",
+      press: (page) => inMenu(page, "hero-links-row-1", "Move Up"),
+      held: labels,
+      left: ["Two", "One"],
+    },
+  }
+
+  const FORMS = {
+    "a change": {
+      presses: IN_A_PRODUCT,
+      open: async (page: Page) => {
+        const rows = [11, 22].map((centimetres) => ({ measure: "length", centimetres }))
+        const { id } = await product(page, `Crate ${word()}`, { sizes: rows })
+        return `collections/products/${id}`
+      },
+      isHeld: isQuestion,
+    },
+    "a page has saved itself": {
+      presses: IN_A_PAGE,
+      open: async (page: Page, labels = ["One", "Two"]) => {
+        const links = labels.map((label) => ({ link: { type: "custom", label, url: "/about" } }))
+        const { id } = await saved(page, "pages?draft=true", {
+          title: `Saves itself ${word()}`,
+          hero: { type: "photographs", greeting: "Namaskar!", links },
+          layout: [{ blockType: "content" }],
+        })
+        return `collections/pages/${id}`
+      },
+      // It asks where its preview is too.
+      isHeld: (request: Request) =>
+        isQuestion(request) && request.postData()!.includes("returnPreviewURL"),
+    },
+  }
+  for (const [when, { presses, open, isHeld }] of Object.entries(FORMS))
+    for (const [what, { links, tab, press, held, left }] of Object.entries(presses))
+      test(`${what}, before the answer after ${when}`, async ({ page }) => {
+        await openForm(page, await open(page, links))
+        await page.locator(".tabs-field__tab-button").filter({ hasText: tab }).click()
+        const question = await holdAnswer(page, isHeld)
+        await title(page).fill(`Changed ${word()}`)
+        await question.asked
+        await press(page)
+        await question.handOver()
+        await expect.poll(() => held(page)).toEqual(left)
+      })
 })
 
 // CAT-67

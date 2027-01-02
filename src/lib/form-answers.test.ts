@@ -1,62 +1,74 @@
 import { describe, expect, it } from "vitest"
 
-import { AGAIN, hasChanged, withoutFolds } from "./form-answers"
+import { AGAIN, hasChanged, ofNow } from "./form-answers"
 
-// The form asked with one row open and one closed, and the answer repeats it. Its third row is new to the form.
-const asked = {
-  layout: { rows: [{ id: "a" }, { id: "b", collapsed: true }] },
-  title: { value: "" },
-}
-const answer = {
-  state: {
-    layout: {
-      rows: [
-        { id: "a", collapsed: true },
-        { id: "b", collapsed: true },
-        { id: "new", collapsed: true },
-      ],
-      value: 3,
-    },
-    title: { valid: false },
-  },
-  lockedState: null,
-}
+const row = (id: string, more: object = {}) => ({ id, ...more })
 
-it("an answer says of a row that the form has nothing of its being closed", () => {
-  expect(withoutFolds(asked, answer)).toEqual({
-    state: {
-      layout: { rows: [{ id: "a" }, { id: "b" }, { id: "new", collapsed: true }], value: 3 },
-      title: { valid: false },
-    },
-    lockedState: null,
+describe("an answer about a form, as the form takes it in", () => {
+  // Two sizes, of which the second is closed.
+  const asked = {
+    title: { value: "Jar" },
+    place: { value: "Birbhum" },
+    sizes: { value: 2, rows: [row("a"), row("b", { collapsed: true })] },
+    "sizes.0.cm": { value: 11 },
+    "sizes.1.cm": { value: 22 },
+  }
+  const sizes = { value: 2, rows: [row("a", { collapsed: true }), row("b", { collapsed: true })] }
+  const state = {
+    title: { value: "Jar", valid: false },
+    place: { value: "Birbhum" },
+    sizes,
+    "sizes.0.cm": { value: 11 },
+    "sizes.1.cm": { value: 22 },
+    added: { rows: [row("new", { collapsed: true })], addedByServer: true },
+  }
+  /** What is left of it once the form holds this. */
+  const left = (now?: object) => {
+    const answer = ofNow({ state, lockedState: null }, asked, { ...asked, ...now })
+    return Object.keys((answer as { state: object }).state)
+  }
+
+  it("says nothing of a row being closed that the form has already", () => {
+    expect(ofNow({ state, lockedState: null }, asked, asked)).toEqual({
+      state: { ...state, sizes: { value: 2, rows: [row("a"), row("b")] } },
+      lockedState: null,
+    })
+  })
+
+  it("says nothing of a field that was changed since, or of any row once one was added, moved or removed", () => {
+    expect(left({ title: { value: "Jars" } })).toEqual(Object.keys(state).slice(1))
+    for (const rows of [[row("a"), row("b"), row("c")], [row("b"), row("a")], [row("b")]])
+      expect(left({ sizes: { value: rows.length, rows } })).toEqual(["title", "place", "added"])
+  })
+
+  it("stays as it is where there is no form in it, and where nobody knows what the form holds", () => {
+    for (const other of [undefined, null, { state: null }, "words"])
+      expect(ofNow(other, asked, asked)).toEqual(other)
+    expect(ofNow({ state }, undefined, asked)).toEqual({ state })
+    expect(ofNow({ state }, asked, undefined)).toEqual(ofNow({ state }, asked, asked))
   })
 })
 
-it("an answer with no form in it stays as it is", () => {
-  for (const other of [undefined, null, { state: null }, "words"])
-    expect(withoutFolds(asked, other)).toEqual(other)
-  expect(withoutFolds(undefined, answer)).toEqual(answer)
-})
-
 describe("whether a form has changed since it asked", () => {
-  const before = { title: { value: "Jar" }, sizes: { value: 1, rows: [{ id: "a" }] } }
+  const before = { title: { value: "Jar" }, sizes: { value: 1, rows: [row("a")] }, file: {} }
 
   it.each([
     ["a letter", { ...before, title: { value: "Jars" } }],
-    [
-      "a row",
-      { ...before, sizes: { value: 1, rows: [{ id: "b" }] }, "sizes.0.id": { value: "b" } },
-    ],
+    ["a row", { ...before, sizes: { value: 1, rows: [row("b")] } }],
   ])("says so of %s", (_, now) => {
     expect(hasChanged(before, now)).toBe(true)
   })
 
   it.each([
     ["a mark", { ...before, title: { value: "Jar", valid: false } }],
+    [
+      "a row that is opened",
+      { ...before, sizes: { value: 1, rows: [row("a", { collapsed: false })] } },
+    ],
     ["what has the form ask again", { ...before, [AGAIN]: { initialValue: 1 } }],
     // The form asks about its fields without the file itself.
     ["a file", { ...before, file: { value: new File(["a"], "a.jpg") } }],
   ])("says nothing of %s", (_, now) => {
-    expect(hasChanged({ ...before, file: {} }, now)).toBe(false)
+    expect(hasChanged(before, now)).toBe(false)
   })
 })
