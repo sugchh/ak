@@ -4,7 +4,7 @@ import { ServerFunctionsProvider, toast, useServerFunctions } from "@payloadcms/
 import type { ServerFunctionClient } from "payload"
 import { useCallback, useEffect, useEffectEvent, useRef, type ReactNode } from "react"
 
-import { withoutFolds } from "@/lib/form-answers"
+import { askForTheRest, withoutFolds } from "@/lib/form-answers"
 import { guardPanel, NOT_REACHED, SIGNED_OUT, type PanelLine } from "@/lib/panel-line"
 import { addressOfForm, heardAnswer } from "@/lib/refused-fields"
 import { isObject } from "@/utilities/is-object"
@@ -43,9 +43,14 @@ export function PanelGuard({ children }: Readonly<{ children?: ReactNode }>) {
       try {
         const answer = await serverFunction({ name, args: asked })
         if (name !== "form-state") return answer
-        const { formState, skipValidation } = args
-        if (skipValidation === false && isObject(answer))
-          heardAnswer(addressOfForm(args), formState, answer["state"])
+        const { collectionSlug, formState, globalSlug, schemaPath, skipValidation } = args
+        // A part of the form asks too, such as a link in a text, and by the same address.
+        if (schemaPath === (collectionSlug ?? globalSlug)) {
+          const address = addressOfForm(args)
+          if (skipValidation === false && isObject(answer))
+            heardAnswer(address, formState, answer["state"])
+          askForTheRest(address, formState)
+        }
         return withoutFolds(formState, answer)
       } catch (error) {
         const account = await line.current?.accountNow()

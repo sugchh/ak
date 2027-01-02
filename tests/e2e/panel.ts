@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto"
 
+import type { Request } from "@playwright/test"
+
 import { lettersOf } from "../stack/product"
 import { expect, test, type Page } from "./fixtures"
 
@@ -80,3 +82,12 @@ export function ownCode(): string {
   last = now > last ? now : last + config.workers
   return lettersOf(last)
 }
+
+/** Whether the form asks the store about its fields, as it does a moment after each change. */
+export const isQuestion = (request: Request) =>
+  request.method() === "POST" && Boolean(request.postData()?.includes('"form-state"'))
+/** The store's answer once the form has asked about fields that hold these words. */
+export const answerAbout = (page: Page, words: string) =>
+  page.waitForResponse(
+    (answer) => isQuestion(answer.request()) && answer.request().postData()!.includes(words)
+  )

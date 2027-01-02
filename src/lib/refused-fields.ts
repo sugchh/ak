@@ -50,6 +50,7 @@ function keep(address: string, reasons: readonly Reason[]) {
  * the same address.
  */
 export const isNoted = (address: string) => forms.has(address)
+export const fieldsAt = (address: string) => forms.get(address)
 /** Says what an open form holds, or that it is closed. */
 export function noteFields(address: string, fields: Fields | undefined) {
   if (fields) forms.set(address, fields)

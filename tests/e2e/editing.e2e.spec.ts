@@ -1,7 +1,5 @@
-import type { Request } from "@playwright/test"
-
 import { diaryOf, expect, type Page, signIn, test } from "./fixtures"
-import { notice, openForm, ownCode, saved, success, title, word } from "./panel"
+import { isQuestion, notice, openForm, ownCode, saved, success, title, word } from "./panel"
 
 // How the store owner looks after products, crafts, item types and pages in the admin panel, without breaking what
 // shoppers see (step 2, CAT-22 to CAT-33, CAT-49 and CAT-67). Each case has documents of its own. What changes About or a
@@ -709,9 +707,6 @@ test("a press on what is missing opens its field at the end of a long page too",
   await page.request.delete(`/api/pages/${id}`)
 })
 
-/** Whether the form asks the store about its fields, as it does a moment after each change. */
-const isQuestion = (request: Request) =>
-  request.method() === "POST" && Boolean(request.postData()?.includes('"form-state"'))
 /**
  * Keeps back the store's answer to the next question of the form, or to another request, and gives what hands it over:
  * it ends a moment after the form has it.
@@ -831,6 +826,28 @@ test("what was mended is named no more, whatever answer comes late", async ({ pa
   await question.handOver()
   await expect(missingIn(page)).toHaveCount(1)
   await page.request.delete(`/api/pages/${id}`)
+})
+
+// Payload takes an answer as if nothing had changed since the form asked, and asks no more about what did. Until the next
+// change a field that was mended would keep its mark, and a row that was added would stay empty.
+test("what changes while the store still answers is asked about too", async ({ page }) => {
+  const { id } = await product(page, `Crate ${word()}`)
+  await openForm(page, `collections/products/${id}`)
+  await title(page).fill("")
+  await publish(page).click()
+  const mark = page.locator(".field-type.text").filter({ has: title(page) })
+  await expect(mark.getByText("This field is required.")).toBeVisible()
+  const question = await holdAnswer(page)
+  await title(page).fill(" ")
+  await question.asked
+  await title(page).fill(`Mended ${word()}`)
+  await page.locator(".tabs-field__tab-button").filter({ hasText: "Facts" }).click()
+  const sizes = page.getByLabel("In cm")
+  const before = await sizes.count()
+  await page.getByRole("button", { name: "Add Size" }).click()
+  await question.handOver()
+  await expect(sizes).toHaveCount(before + 1)
+  await expect(mark.getByText("This field is required.")).toHaveCount(0)
 })
 
 // CAT-67
