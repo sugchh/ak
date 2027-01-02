@@ -72,6 +72,11 @@ const page = (own: object) =>
   }) as unknown as Page
 const product = (own: object) =>
   ({ id: 1, title: "A bowl", slug: "a-bowl", ...own }) as unknown as Product
+/** It, sold as one option, with what a case gives the option of its own. */
+const inOption = (own: object) => {
+  const option = { id: 1, product: 1, options: [], inventory: 9, _status: "published", ...own }
+  return product({ enableVariants: true, variants: { docs: [option] } })
+}
 const FRAME: Frame = {
   announcement: [],
   header: [],
@@ -113,6 +118,51 @@ type List = Readonly<{
   /** What its section is made of, which goes with the last of them. */
   section?: string
 }>
+
+/** The lists that a product and each of its options have alike (CAT-70), drawn by what `of` makes of them. */
+const listsIn = (list: "products" | "variants", of: typeof product): Record<string, List> => ({
+  [`${list}.sizes`]: {
+    usual: 2,
+    draw: (things) => (
+      <ProductPage
+        product={of({
+          sizes: many(things, (at) => ({
+            id: at,
+            measure: "length",
+            centimetres: 10,
+            of: `part${at}`,
+          })),
+        })}
+      />
+    ),
+    one: (at) => `part${at}`,
+    section: "dl.\\@container",
+  },
+  [`${list}.included`]: {
+    usual: 1,
+    draw: (things) => (
+      <ProductPage
+        product={of({
+          included: many(things, (at) => ({ id: at, quantity: 1, item: `bowl${at}` })),
+        })}
+      />
+    ),
+    one: (at) => `bowl${at}`,
+    section: "dl.\\@container",
+  },
+  [`${list}.notIncluded`]: {
+    usual: 3,
+    draw: (things) => (
+      <ProductPage
+        product={of({
+          included: [{ quantity: 1, item: "bowl" }],
+          notIncluded: many(things, (at) => `vase${at}`),
+        })}
+      />
+    ),
+    one: (at) => `ase${at}`,
+  },
+})
 
 const LISTS: Record<string, List> = {
   "pages.hero.links": {
@@ -201,23 +251,6 @@ const LISTS: Record<string, List> = {
     one: (at) => `ilk${at}`,
     section: "dl.\\@container",
   },
-  "products.sizes": {
-    usual: 2,
-    draw: (things) => (
-      <ProductPage
-        product={product({
-          sizes: many(things, (at) => ({
-            id: at,
-            measure: "length",
-            centimetres: 10,
-            of: `part${at}`,
-          })),
-        })}
-      />
-    ),
-    one: (at) => `part${at}`,
-    section: "dl.\\@container",
-  },
   "products.otherFacts": {
     usual: 2,
     draw: (things) => (
@@ -230,30 +263,8 @@ const LISTS: Record<string, List> = {
     one: (at) => `Fact ${at}`,
     section: "dl.\\@container",
   },
-  "products.included": {
-    usual: 1,
-    draw: (things) => (
-      <ProductPage
-        product={product({
-          included: many(things, (at) => ({ id: at, quantity: 1, item: `bowl${at}` })),
-        })}
-      />
-    ),
-    one: (at) => `bowl${at}`,
-    section: "dl.\\@container",
-  },
-  "products.notIncluded": {
-    usual: 3,
-    draw: (things) => (
-      <ProductPage
-        product={product({
-          included: [{ quantity: 1, item: "bowl" }],
-          notIncluded: many(things, (at) => `vase${at}`),
-        })}
-      />
-    ),
-    one: (at) => `ase${at}`,
-  },
+  ...listsIn("products", product),
+  ...listsIn("variants", inOption),
   "header.announcement": {
     usual: 2,
     draw: (things) => <AnnouncementBar sentences={many(things, (at) => `Sentence ${at}`)} />,
@@ -334,9 +345,10 @@ const configured = await configPromise
 /** Each list that the store owner fills and shoppers read, by its path. */
 function listsOfConfig() {
   const { collections, globals } = configured
-  const SHOWN = ["pages", "products", "crafts", "header", "footer", "business"]
+  const SHOWN = ["pages", "products", "variants", "crafts", "header", "footer", "business"]
   /** What no page lists: search reads the names, and the shop plugin has its own for options. */
-  const UNSEEN = /^(crafts\.spellings|products\.(variantTypes|variants)|products\.photographs\..+)$/
+  const UNSEEN =
+    /^(crafts\.spellings|products\.(variantTypes|variants|photographs\..+)|variants\.options)$/
   const isList = (field: Field) =>
     field.type === "array" ||
     field.type === "blocks" ||
@@ -421,25 +433,38 @@ describe("CAT-62: a field that says it shows on a product's page shows there", (
     inventory: [{ stockNature: "small_batch", inventory: 3 }, "3 left in this batch"],
     sku: [{ sku: "KANTHA-SAR-001" }, "KANTHA-SAR-001"],
   }
+  /** The fields that an option has too, in the product's own words (CAT-70). Each shows for the option that is shown. */
+  const OF_OPTION = Object.entries(SAYS).filter(([path]) =>
+    /^(sizes|included|notIncluded|priceInINR|sku)\b/.test(path)
+  )
   /** Shown somewhere else, or on this page with a later ticket. */
   const ELSEWHERE = {
     arrivedOn: "the home and the shop's order (#18 and #13)",
     "photographs.variantOption": "the choice of an option (#16)",
   }
   const { collections } = configured
-  const products = collections.find(({ slug }) => slug === "products")!
-  const claims = fieldsIn(products.fields)
-    .filter(({ field, says }) => "name" in field && field.type !== "ui" && /\bshown\b/i.test(says))
-    .map(({ path }) => path)
-    .filter((path) => !path.endsWith(".id"))
+  const claimsOf = (list: string) =>
+    fieldsIn(collections.find(({ slug }) => slug === list)!.fields)
+      .filter(
+        ({ field, says }) =>
+          "name" in field && field.type !== "ui" && /(?<!not )\bshown\b/i.test(says)
+      )
+      .map(({ path }) => path)
+      .filter((path) => !path.endsWith(".id"))
+      .sort()
 
   it("each of them is drawn here, or says where else it shows", () => {
-    expect(claims.sort()).toEqual([...Object.keys(SAYS), ...Object.keys(ELSEWHERE)].sort())
+    const known = [...Object.keys(SAYS), ...Object.keys(ELSEWHERE)].sort()
+    expect(claimsOf("products")).toEqual(known)
+    expect(claimsOf("variants")).toEqual(OF_OPTION.map(([path]) => path).sort())
   })
 
-  it.each(Object.entries(SAYS))("%s", (path, [own, says]) => {
+  it.each([
+    ...Object.entries(SAYS).map(([path, each]) => [path, product, ...each] as const),
+    ...OF_OPTION.map(([path, each]) => [`${path} of an option`, inOption, ...each] as const),
+  ])("%s", (path, of, own, says) => {
     const seen = (filled: object) => {
-      const drawn = <ProductPage product={product(filled)} />
+      const drawn = <ProductPage product={of(filled)} />
       const { body } = dom(drawn)
       const named = [...body.querySelectorAll("img, button")].map((each) =>
         each instanceof HTMLImageElement ? each.alt : each.ariaLabel

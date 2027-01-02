@@ -34,6 +34,7 @@ import { RupeesField as RupeesField_7a9af4f41181129889e192b25a69b22c } from '@/c
 import { RupeesDiff as RupeesDiff_10e20b62cbe2565fb64e9f4f5b7d3355 } from '@/components/admin/rupees-diff'
 import { SkuCell as SkuCell_6b8b1e27871d68b9d47e941e498cfb25 } from '@/components/admin/sku-cell'
 import { SkuOffer as SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
+import { LightWeight as LightWeight_8b599de9ad7f90b807249d9f093b7acd } from '@/components/admin/light-weight'
 import { RupeesList as RupeesList_3797bebc923a92224a894d3fafed7f0d } from '@/components/admin/rupees-list'
 import { PhotographCell as PhotographCell_fd7054b06e2ae39a6b029364cc201378 } from '@/components/admin/photograph-cell'
 import { VerdictCell as VerdictCell_c17ee8d8f986d380f44562c7d32528c1 } from '@/components/admin/verdict-cell'
@@ -41,7 +42,6 @@ import { CopyFrom as CopyFrom_47c5d2e98b1b1d06f54ed66e34da1544 } from '@/compone
 import { AddressOffer as AddressOffer_971c4a48b09ae9d96e4c9d14f489d9bc } from '@/components/admin/offers'
 import { StockHints as StockHints_3e5b90dcdf8044801cd6131dc5c4f224 } from '@/components/admin/stock-hints'
 import { CountCell as CountCell_35a7962f4bad60a91c15d9a5b0aa4ad7 } from '@/components/admin/count-cell'
-import { LightWeight as LightWeight_8b599de9ad7f90b807249d9f093b7acd } from '@/components/admin/light-weight'
 import { ListWays as ListWays_9a7821b5b80d541f080689b16e24da1c } from '@/components/admin/list-ways'
 import { PublishAsking as PublishAsking_ff8c794d926fa6e818d8cd1d6acc0beb } from '@/components/admin/publish-asking'
 import { HiddenProducts as HiddenProducts_7040841add778d8580c6d0e74f76a42c } from '@/components/admin/hidden-products'
@@ -90,6 +90,7 @@ export const importMap = {
   "@/components/admin/rupees-diff#RupeesDiff": RupeesDiff_10e20b62cbe2565fb64e9f4f5b7d3355,
   "@/components/admin/sku-cell#SkuCell": SkuCell_6b8b1e27871d68b9d47e941e498cfb25,
   "@/components/admin/offers#SkuOffer": SkuOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
+  "@/components/admin/light-weight#LightWeight": LightWeight_8b599de9ad7f90b807249d9f093b7acd,
   "@/components/admin/rupees-list#RupeesList": RupeesList_3797bebc923a92224a894d3fafed7f0d,
   "@/components/admin/photograph-cell#PhotographCell": PhotographCell_fd7054b06e2ae39a6b029364cc201378,
   "@/components/admin/verdict-cell#VerdictCell": VerdictCell_c17ee8d8f986d380f44562c7d32528c1,
@@ -97,7 +98,6 @@ export const importMap = {
   "@/components/admin/offers#AddressOffer": AddressOffer_971c4a48b09ae9d96e4c9d14f489d9bc,
   "@/components/admin/stock-hints#StockHints": StockHints_3e5b90dcdf8044801cd6131dc5c4f224,
   "@/components/admin/count-cell#CountCell": CountCell_35a7962f4bad60a91c15d9a5b0aa4ad7,
-  "@/components/admin/light-weight#LightWeight": LightWeight_8b599de9ad7f90b807249d9f093b7acd,
   "@/components/admin/list-ways#ListWays": ListWays_9a7821b5b80d541f080689b16e24da1c,
   "@/components/admin/publish-asking#PublishAsking": PublishAsking_ff8c794d926fa6e818d8cd1d6acc0beb,
   "@/components/admin/hidden-products#HiddenProducts": HiddenProducts_7040841add778d8580c6d0e74f76a42c,

@@ -23,6 +23,7 @@ import { facts } from "./facts"
 import { findByOptionsSku } from "./find-by-sku"
 import { lists } from "./lists"
 import { mainPhotograph } from "./main-photograph"
+import { ofOption } from "./of-option"
 import { offer } from "./offer"
 import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
@@ -59,14 +60,14 @@ const withProductsOwn = (
   afterChange: [...(hooks.afterChange ?? []), keepAddress("products")],
 })
 
-/** The options of a product, each with a price, a count and a SKU of its own. */
+/** The options of a product, each with a price, a count and a SKU of its own, and with what differs in it (CAT-70). */
 export const VariantsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   labels: { singular: "Option", plural: "Options" },
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
-  fields: [verdictOfOption, ...withOnePrice(defaultCollection.fields), sku],
+  fields: [verdictOfOption, ...withOnePrice(defaultCollection.fields), sku, ...ofOption],
   versions: savesOnPress,
 })
 

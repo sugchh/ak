@@ -3,6 +3,7 @@ import { nameOfState } from "@/lib/india"
 import { amountProblem } from "@/lib/money"
 import { FACTS, from, inCentimetres, MEASURES, NOT_INCLUDED, STOCK } from "@/lib/product-words"
 import type { Media, Product, Variant } from "@/payload-types"
+import { numberOf } from "@/utilities/number-of"
 
 // What a product's page says of its product: pure functions over the product as Payload gives it, so the page reads and
 // draws, and each rule is tried without a database. A field that nobody has filled in yet says nothing.
@@ -58,19 +59,65 @@ const asOffer = ({ priceInINR: price, inventory, sku }: Sold): Offer => ({
   sku: sku?.trim() || null,
 })
 
+type WithOptions = Pick<Partial<Product>, "enableVariants" | "variants">
+
+/** The options of a product that shoppers may buy, in the order they were made: none while it is sold as itself. */
+export const optionsOf = ({ enableVariants, variants }: WithOptions): Variant[] =>
+  enableVariants
+    ? (variants?.docs ?? [])
+        .filter((option): option is Variant => isRead(option) && option._status === "published")
+        .sort((a, b) => a.id - b.id)
+    : []
+
+/** The option that the page shows: the first that is left. Ticket #16 brings the choice between them. */
+function optionShown(product: WithOptions): Variant | undefined {
+  const options = optionsOf(product)
+  return options.find(({ inventory }) => (inventory ?? 0) > 0) ?? options[0]
+}
+
+/** What a shopper can buy of a product: the product itself, or the option that its page shows. */
+export const offerOf = (product: Sold & WithOptions): Offer =>
+  asOffer(product.enableVariants ? (optionShown(product) ?? {}) : product)
+
+/** What a shopper gets with what they buy, and how it is packed. An option may have each of its own (CAT-70). */
+type Own = Pick<Partial<Product>, "sizes" | "included" | "notIncluded" | "parcel">
+
+/** The numbers of a parcel, in the order of the form. */
+export const PARCEL = ["grams", "length", "width", "height"] as const
+/** A field that an option may leave to its product, by its path in the form. */
+export type Left = "sizes" | "included" | "notIncluded" | `parcel.${(typeof PARCEL)[number]}`
+
 /**
- * What a shopper can buy of a product: the product itself, or the first of its options that is left, in the order
- * they were made. Ticket #16 brings the choice between them.
+ * The fields that an option leaves to its product, since it has nothing there (CAT-70): its measurements as one list,
+ * each number of its parcel by itself, and what's included together with what isn't. A 0 is something: it counts as
+ * missing where it stands (CAT-8).
  */
-export function offerOf(
-  product: Sold & Pick<Partial<Product>, "enableVariants" | "variants">
-): Offer {
-  if (!product.enableVariants) return asOffer(product)
-  const options = (product.variants?.docs ?? [])
-    .filter((option): option is Variant => isRead(option) && option._status === "published")
-    .sort((a, b) => a.id - b.id)
-    .map(asOffer)
-  return options.find(({ left }) => left > 0) ?? options[0] ?? asOffer({})
+export function leftByOption({ sizes, included, notIncluded, parcel }: Own): ReadonlySet<Left> {
+  const left = new Set<Left>()
+  if (!sizes?.length) left.add("sizes")
+  if (!included?.length && !notIncluded?.length) left.add("included").add("notIncluded")
+  for (const number of PARCEL) if (parcel?.[number] == null) left.add(`parcel.${number}`)
+  return left
+}
+
+/**
+ * What holds for an option: its own, or the product's where it leaves that to it. Whoever needs to know asks here: the
+ * page, the verdict, and the option's form.
+ */
+export function heldBy(option: Own, product: Own) {
+  const left = leftByOption(option)
+  const from = (path: Left) => (left.has(path) ? product : option)
+  return {
+    sizes: from("sizes").sizes ?? null,
+    included: from("included").included ?? null,
+    notIncluded: from("notIncluded").notIncluded ?? null,
+    parcel: {
+      grams: from("parcel.grams").parcel?.grams ?? null,
+      length: from("parcel.length").parcel?.length ?? null,
+      width: from("parcel.width").parcel?.width ?? null,
+      height: from("parcel.height").parcel?.height ?? null,
+    },
+  }
 }
 
 type Photographed = NonNullable<Product["photographs"]>[number]
@@ -89,10 +136,7 @@ export function provenanceOf({ district, state }: Pick<Partial<Product>, "distri
 }
 
 /** What a shopper receives, such as "One diary. Pencils and vase not included." */
-function includedWords({
-  included,
-  notIncluded,
-}: Pick<Partial<Product>, "included" | "notIncluded">) {
+function includedWords({ included, notIncluded }: Own) {
   const items = (included ?? []).map(
     ({ quantity, item, note }) => `${countInWords(quantity)} ${item}${note ? ` (${note})` : ""}`
   )
@@ -103,32 +147,57 @@ function includedWords({
   return clauses.flatMap((clause) => (clause ? fullStop(capitalise(clause)) : [])).join(" ")
 }
 
-type Facts = Pick<
-  Partial<Product>,
-  "materials" | "makingMethod" | "sizes" | "otherFacts" | "included" | "notIncluded" | "care"
->
+/** What holds for what the page shows: the product itself, or one option of it. */
+function heldNow(product: Own & WithOptions): Own {
+  const option = optionShown(product)
+  return option ? heldBy(option, product) : product
+}
+
 export type Fact = Readonly<{ term: string; words: string }>
+
+/** What is chosen of a product with options, by the name of the choice: "Blouse piece: Not included" (PRD-40). */
+function chosenIn(product: WithOptions & Pick<Partial<Product>, "variantTypes">): Fact[] {
+  const kinds = (product.variantTypes ?? []).filter(isRead)
+  return (optionShown(product)?.options ?? []).filter(isRead).flatMap(({ label, variantType }) => {
+    const kind = kinds.find(({ id }) => id === numberOf(variantType))
+    return kind ? { term: kind.label, words: label } : []
+  })
+}
+
+type Facts = Own &
+  WithOptions &
+  Pick<Partial<Product>, "materials" | "makingMethod" | "otherFacts" | "care" | "variantTypes">
+
+const sameName = (one: string, other: string) =>
+  one.trim().toLowerCase() === other.trim().toLowerCase()
 
 /** The rows under "About this piece": what it is made of, how, its sizes, what comes with it, and its care. */
 export function factsOf(product: Facts): Fact[] {
-  const { materials, makingMethod, sizes, otherFacts, care } = product
+  const { materials, makingMethod, otherFacts, care } = product
+  const held = heldNow(product)
+  const chosen = chosenIn(product)
+  const isChosen = ({ name }: { name: string }) => chosen.some(({ term }) => sameName(term, name))
   const made = (materials ?? []).filter(isRead).map(({ title }) => title.toLowerCase())
   const rows: Fact[] = [
     { term: FACTS.material, words: capitalise(listInWords(made)) },
     { term: FACTS.method, words: isRead(makingMethod) ? makingMethod.title : "" },
-    ...(sizes ?? []).map(({ measure, centimetres, of }) => ({
+    ...(held.sizes ?? []).map(({ measure, centimetres, of }) => ({
       term: MEASURES[measure],
       words: centimetres ? [of?.trim(), inCentimetres(centimetres)].filter(Boolean).join(" ") : "",
     })),
-    ...(otherFacts ?? []).map(({ name, value }) => ({ term: name, words: value })),
-    { term: FACTS.included, words: includedWords(product) },
+    ...chosen,
+    ...(otherFacts ?? [])
+      .filter((fact) => !isChosen(fact))
+      .map(({ name, value }) => ({ term: name, words: value })),
+    { term: FACTS.included, words: includedWords(held) },
     { term: FACTS.care, words: care ?? "" },
   ]
   return rows.filter(({ words }) => words.trim() !== "")
 }
 
 /** How many pieces a shopper receives, as the law on packed goods asks: "1 piece". */
-export function netQuantity({ included }: Pick<Partial<Product>, "included">): string | null {
+export function netQuantity(product: Own & WithOptions): string | null {
+  const { included } = heldNow(product)
   const count = (included ?? []).reduce((sum, { quantity }) => sum + quantity, 0)
   return count > 0 ? pieces(count) : null
 }
