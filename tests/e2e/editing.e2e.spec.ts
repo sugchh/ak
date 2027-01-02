@@ -229,6 +229,7 @@ test("a version that is brought back says which address shoppers would find it a
   // One that was published at the address of today says nothing of it.
   const same = await question(1)
   await expect(same).toBeVisible()
+  // Both answers are here, so whatever it says is drawn by then.
   await page.waitForTimeout(500)
   await expect(same).not.toContainText("/products/")
 })
@@ -1059,4 +1060,48 @@ test("a page that can't be published says what is missing, and a press on it ope
   await publish(page).click()
   await expect(success(page)).toBeVisible()
   await page.request.delete(`/api/pages/${id}`)
+})
+
+// The store sends what the fields hold first, and then the parts that it draws for them, such as the price's. On a slow
+// line somebody types between the two, and what the panel can't draw yet it puts back.
+test("a price that is typed while the end of an answer is still on its way keeps each digit", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const own = window.fetch.bind(window)
+    window.fetch = async (input, init) => {
+      const response = await own(input, init)
+      const line = window as unknown as { isHeld?: boolean; handOver?: () => void }
+      if (!line.isHeld || !new Headers(init?.headers).has("next-action")) return response
+      const body = await response.text()
+      const end = body.indexOf("\n", body.indexOf("\n1:{") + 1) + 1
+      const bytes = new TextEncoder()
+      line.isHeld = false
+      const inTwo = new ReadableStream({
+        start(sent) {
+          sent.enqueue(bytes.encode(body.slice(0, end)))
+          line.handOver = () => {
+            sent.enqueue(bytes.encode(body.slice(end)))
+            sent.close()
+          }
+        },
+      })
+      return new Response(inTwo, response)
+    }
+  })
+  const { id } = await saved(page, "products?draft=true", { title: `Half ${word()}` })
+  await openForm(page, `collections/products/${id}`)
+  await page
+    .locator(".tabs-field__tab-button")
+    .filter({ hasText: "Price, stock and parcel" })
+    .click()
+  const price = page.getByLabel("Price, ₹")
+  await expect(price).toBeVisible()
+  await page.evaluate(() => Object.assign(window, { isHeld: true }))
+  await title(page).fill(`Half ${word()}`)
+  await page.waitForFunction(() => "handOver" in window)
+  await price.pressSequentially("1499", { delay: 100 })
+  await page.evaluate(() => (window as unknown as { handOver: () => void }).handOver())
+  await price.blur()
+  await expect(price).toHaveValue("1,499")
 })

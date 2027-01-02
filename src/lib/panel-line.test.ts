@@ -108,6 +108,32 @@ describe("a press that the store doesn't answer", () => {
   })
 })
 
+// The panel can't draw a part that hasn't come, and puts back each letter that is typed until it has.
+it("gives the panel what a server function answers once all of it is here", async () => {
+  let end = () => {}
+  const inTwo = new ReadableStream<Uint8Array>({
+    start(sent) {
+      sent.enqueue(new TextEncoder().encode("first "))
+      end = () => {
+        sent.enqueue(new TextEncoder().encode("last"))
+        sent.close()
+      }
+    },
+  })
+  answerWith({ "/admin/collections/products/5": () => new Response(inTwo) })
+  let isGiven = false
+  const given = panel
+    .fetch("/admin/collections/products/5", { method: "POST", headers: { "next-action": "4f" } })
+    .then((response) => {
+      isGiven = true
+      return response.text()
+    })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(isGiven).toBe(false)
+  end()
+  expect(await given).toBe("first last")
+})
+
 describe("a press once the session has ended", () => {
   const refused = () =>
     json({ errors: [{ message: "You are not allowed to perform this action." }] }, 403)

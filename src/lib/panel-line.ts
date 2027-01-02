@@ -124,6 +124,16 @@ async function noteRefused({ url: { pathname }, form }: Asked, response: Respons
   if (!isDraft) heardRefusal(pathname, refused)
 }
 
+/**
+ * What a server function answers, once all of it is here. Payload's form takes what the fields hold from its beginning,
+ * and the parts that the store draws for them come last. Until those are here React draws nothing of the form anew, and
+ * puts back each letter that somebody types.
+ */
+async function whole(response: Response) {
+  await response.clone().arrayBuffer()
+  return response
+}
+
 /** The router waits for a page. Its own page, given again, lets that one go (lib/offline.ts). */
 const letGo = () => history.replaceState({ ...history.state, __NA: undefined }, "", location.href)
 const never = new Promise<never>(() => {})
@@ -285,6 +295,7 @@ export function guardPanel(
       const isAhead = [...headers.keys()].some((name) => /^next-router-.*prefetch$/.test(name))
       return isAhead ? send() : open(asked, send)
     }
+    if (headers.has("next-action")) return whole(await send())
     if (!url.pathname.startsWith("/api/")) return send()
     if (url.pathname === RENEW) return renew(() => send())
     if (method === "GET") {
