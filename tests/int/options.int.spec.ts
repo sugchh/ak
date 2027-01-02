@@ -118,8 +118,10 @@ it("an option without a value of its product's kind hides the product, and is na
   expect(await owner.wrong(POST, "products", same)).toEqual({
     sku: "“Basket of another kind” has this SKU already, for its option With its lid. Type another.",
   })
-  await remove(lid.id)
-  expect(await isSeen(), "once the kind is deleted").toBe(false)
+  // Postgres keeps a kind that has values, and the admin panel puts it in the trash.
+  const deletedAt = new Date().toISOString()
+  await owner.save(`variantTypes/${lid.id}`, { deletedAt })
+  expect(await isSeen(), "once the kind is in the trash").toBe(false)
 })
 
 // CAT-70
