@@ -4,6 +4,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import { POST as askGraphQL } from "@/app/(payload)/api/graphql/route"
 import { GET, POST } from "@/app/(payload)/api/[...slug]/route"
 
+import { readProduct } from "@/lib/data/products"
+import { factsOf, netQuantity } from "@/lib/product"
+
 import { listsFor, optionOf, productCalled } from "../stack/product"
 import { STORE } from "../stack/settings.mjs"
 import { call } from "./call"
@@ -12,6 +15,7 @@ import { openStore, type Store } from "./owner"
 // A product that is sold as options, and what each of them has of its own (step 2, CAT-69 to CAT-72), by Payload's own
 // API, as the admin panel and a shopper ask it.
 
+vi.mock("next/headers", () => ({ draftMode: () => Promise.resolve({ isEnabled: false }) }))
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
 
 const context = { disableRevalidate: true }
@@ -63,6 +67,28 @@ it("an option holds its own measurements, parcel and what's included", async () 
   const { options } = await basketIn("Basket with its own", own)
   const { body } = await call(GET, `variants/${options[0]}?depth=0`, { token: owner.token })
   expect(body).toMatchObject(own)
+})
+
+// PRD-40, as a shopper's page reads it.
+it("the page of a product has what holds for the option that it shows, and says which one that is", async () => {
+  const both = [
+    { quantity: 1, item: "basket" },
+    { quantity: 1, item: "lid" },
+  ]
+  const { slug } = await basketIn(
+    "Basket to open",
+    { inventory: 0 },
+    { included: both, notIncluded: ["cloth"] }
+  )
+  const product = await readProduct(slug)
+  const facts = factsOf(product!).map(({ term, words }) => `${term}: ${words}`)
+  expect(facts).toEqual([
+    "Material: Wood",
+    "Length: 30 cm",
+    "Size: Size 2",
+    "What’s included: One basket and one lid. Cloth not included.",
+  ])
+  expect(netQuantity(product!)).toBe("2\u00a0pieces")
 })
 
 // CAT-44, as for the product's own parcel: products.int.spec.ts.
