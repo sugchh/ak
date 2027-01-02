@@ -1,21 +1,13 @@
 "use client"
 
-import {
-  Banner,
-  useDocumentInfo,
-  useFormModified,
-  useFormSubmitted,
-  useWatchForm,
-} from "@payloadcms/ui"
-import { useState } from "react"
+import { Banner, useWatchForm } from "@payloadcms/ui"
 
 import { inLine, namesOnWay, wayTo } from "@/lib/way-to-field"
 
 import { useOpenField } from "./open-field"
 import { TextButton } from "./text-button"
 import { useFormConfig } from "./use-form-config"
-
-type Reason = Readonly<{ path: string; message: string; held: string }>
+import { useRefused } from "./use-refused"
 
 const words = (label: unknown) => (typeof label === "string" ? label : "")
 
@@ -26,31 +18,11 @@ const words = (label: unknown) => (typeof label === "string" ? label : "")
  */
 export function RefusedList() {
   const { fields } = useWatchForm()
-  const isRefused = useFormSubmitted()
-  const isModified = useFormModified()
-  const { data } = useDocumentInfo()
+  const reasons = useRefused()
   const openField = useOpenField()
-  const [kept, setKept] = useState<readonly Reason[]>([])
-
-  const heldAt = (path: string) => JSON.stringify(fields[path]?.value ?? null)
-  const refused = Object.entries(fields).flatMap(([path, { valid, errorMessage }]) =>
-    isRefused && valid === false && errorMessage
-      ? [{ path, message: errorMessage, held: heldAt(path) }]
-      : []
-  )
   const config = useFormConfig()
-  const hasDrafts = Boolean(config?.versions && config.versions.drafts)
-  const isDone = !isRefused && !isModified && (!hasDrafts || data?.["_status"] === "published")
-
-  // What the last refusal named, less what was changed since.
-  const reasons =
-    refused.length > 0
-      ? refused
-      : isDone
-        ? []
-        : kept.filter(({ path, held }) => heldAt(path) === held)
-  if (JSON.stringify(reasons) !== JSON.stringify(kept)) setKept(reasons)
   if (reasons.length === 0 || !config) return null
+  const hasDrafts = Boolean(config.versions && config.versions.drafts)
 
   return (
     <Banner type="error">

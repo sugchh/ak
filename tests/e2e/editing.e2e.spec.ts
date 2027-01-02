@@ -1,3 +1,5 @@
+import type { Request } from "@playwright/test"
+
 import { diaryOf, expect, type Page, signIn, test } from "./fixtures"
 import { notice, openForm, ownCode, saved, success, title, word } from "./panel"
 
@@ -680,6 +682,155 @@ test.describe("a press that fails", () => {
     await expect(page).toHaveURL(/\/admin\/login\?redirect=/)
     await expect(notice(page, `${SIGNED_OUT} try again.`)).toBeVisible()
   })
+})
+
+/** What the form names over itself, once a page isn't published. */
+const missingIn = (page: Page) =>
+  page.locator(".banner").filter({ hasText: "isn’t published yet" }).getByRole("listitem")
+/** A part of a page, with a link that leads nowhere in a row that is closed. */
+const partWithBadLink = {
+  blockType: "content",
+  columns: [{ enableLink: true, link: { type: "custom", label: "Here", url: "/nowhere" } }],
+}
+
+// CAT-67. Payload draws only what is near the screen, and the last part of a long page is far below it.
+test("a press on what is missing opens its field at the end of a long page too", async ({
+  page,
+}) => {
+  const { id } = await saved(page, "pages?draft=true", {
+    title: `Long ${word()}`,
+    hero: { type: "none" },
+    layout: [...Array.from({ length: 11 }, () => ({ blockType: "content" })), partWithBadLink],
+  })
+  await openForm(page, `collections/pages/${id}`)
+  await publish(page).click()
+  await missingIn(page).getByRole("button").click()
+  await expect(page.locator("#field-layout__11__columns__0__link__url")).toBeFocused()
+  await page.request.delete(`/api/pages/${id}`)
+})
+
+/** Whether the form asks the store about its fields, as it does a moment after each change. */
+const isQuestion = (request: Request) =>
+  request.method() === "POST" && Boolean(request.postData()?.includes('"form-state"'))
+/**
+ * Keeps back the store's answer to the next question of the form, or to another request, and gives what hands it over:
+ * it ends a moment after the form has it.
+ */
+async function holdAnswer(page: Page, isHeld = isQuestion) {
+  const { promise: isLetGo, resolve: letGo } = Promise.withResolvers<void>()
+  const asked = page.waitForRequest(isHeld)
+  let isTaken = false
+  await page.route("**", async (route, request) => {
+    if (isTaken || !isHeld(request)) return route.fallback()
+    isTaken = true
+    const answer = await route.fetch()
+    await isLetGo
+    await route.fulfill({ response: answer })
+  })
+  return {
+    asked,
+    handOver: async () => {
+      letGo()
+      await (await (await asked).response())?.finished()
+      await page.waitForTimeout(500)
+    },
+  }
+}
+
+// Each answer says of each row whether it was closed when the form asked.
+test("a row that a press opens stays open, whatever answer comes late", async ({ page }) => {
+  const { id } = await saved(page, "pages?draft=true", {
+    title: `Folded ${word()}`,
+    hero: { type: "none" },
+    layout: [partWithBadLink],
+  })
+  await openForm(page, `collections/pages/${id}`)
+  await publish(page).click()
+  await expect(missingIn(page)).toHaveCount(1)
+  const question = await holdAnswer(page)
+  await title(page).fill(`Unfolded ${word()}`)
+  await question.asked
+  await missingIn(page).getByRole("button").click()
+  const field = page.locator("#field-layout__0__columns__0__link__url")
+  await expect(field).toBeFocused()
+
+  await question.handOver()
+  await expect(field).toBeFocused()
+  await page.request.delete(`/api/pages/${id}`)
+})
+
+// The form asks a moment after each change, and until a save was refused it asks for no check. So an answer that was on
+// its way then takes every field for a right one, and a busy browser draws the form once for both.
+test("what is missing is named when an older answer comes with the refusal", async ({ page }) => {
+  // React draws when its turn comes, by setImmediate where a browser has one. A timer waits its turn too.
+  await page.addInitScript(() => {
+    const waiting: (() => void)[] = []
+    let isBusy = false
+    const later = window.setTimeout.bind(window)
+    const inTurn =
+      (run: TimerHandler, ...given: unknown[]) =>
+      () => {
+        const go = () => typeof run === "function" && run(...given)
+        if (isBusy) waiting.push(go)
+        else go()
+      }
+    Object.assign(window, {
+      setImmediate: (run: () => void) => later(inTurn(run)),
+      setTimeout: (run: TimerHandler, wait?: number, ...given: unknown[]) =>
+        later(inTurn(run, ...given), wait),
+      setBusy(now: boolean) {
+        isBusy = now
+        if (!isBusy) waiting.splice(0).forEach((run) => later(run))
+      },
+    })
+  })
+  const setBusy = (isBusy: boolean) =>
+    page.evaluate(
+      (now) => (window as unknown as { setBusy: (now: boolean) => void }).setBusy(now),
+      isBusy
+    )
+  const { id } = await saved(page, "itemTypes", {
+    title: `Jar ${word()}`,
+    plural: "Jars",
+    skuCode: ownCode(),
+  })
+  await openForm(page, `collections/itemTypes/${id}`)
+  const question = await holdAnswer(page)
+  await title(page).fill("")
+  await question.asked
+  const refusal = await holdAnswer(page, (request) => request.method() === "PATCH")
+  await publish(page).click()
+  await refusal.asked
+
+  await setBusy(true)
+  await refusal.handOver()
+  await question.handOver()
+  await setBusy(false)
+  const named = page.locator(".banner").filter({ hasText: "isn’t saved yet" })
+  await expect(named.getByRole("listitem")).toHaveText(["Name: This field is required."])
+  // Over the form and beside the field.
+  await expect(page.getByText("This field is required.")).toHaveCount(2)
+  await page.request.delete(`/api/itemTypes/${id}`)
+})
+
+test("what was mended is named no more, whatever answer comes late", async ({ page }) => {
+  const { id } = await saved(page, "pages?draft=true", {
+    title: `Unfinished ${word()}`,
+    hero: { type: "none" },
+    layout: [partWithBadLink],
+  })
+  await openForm(page, `collections/pages/${id}`)
+  await title(page).fill("")
+  await publish(page).click()
+  await expect(missingIn(page)).toHaveCount(2)
+  // The form asks about a title of a space alone, and its answer comes once a new one is typed.
+  const question = await holdAnswer(page)
+  await title(page).fill(" ")
+  await question.asked
+  await title(page).fill(`Finished ${word()}`)
+  await question.handOver()
+  await expect(missingIn(page)).toHaveCount(1)
+  await page.request.delete(`/api/pages/${id}`)
 })
 
 // CAT-67

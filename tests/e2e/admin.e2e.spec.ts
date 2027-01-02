@@ -5,7 +5,7 @@ import sharp from "sharp"
 
 import { expect, type Page, signIn, test } from "./fixtures"
 import { login } from "../helpers/login"
-import { openForm, saved } from "./panel"
+import { addressOf, openForm, openPreview, saved } from "./panel"
 import { storeFaultsOf } from "./pages/checks"
 import { photograph } from "../stack/photograph.mjs"
 import { productCalled } from "../stack/product"
@@ -113,23 +113,6 @@ test.describe("Admin Panel", () => {
     return visitor.goto("/about")
   }
 
-  /** Opens the live preview of a page beside its form. The list of pages may hold it on a later page of its own. */
-  async function openPreview(page: Page, slug: string) {
-    const { doc, address } = await addressOf(page, "pages", slug)
-    await page.goto(`/admin/collections/pages/${doc.id}`)
-    const frame = page.locator("iframe#live-preview-iframe")
-    // The form stands in the page before its scripts run, and a press so early does nothing.
-    await expect(async () => {
-      if (!(await frame.isVisible()))
-        await page.getByRole("button", { name: "Live Preview" }).click()
-      await expect(frame).toBeVisible({ timeout: 2_000 })
-    }).toPass()
-    const preview = frame.contentFrame()
-    // A draft over the page may have another title.
-    await expect(preview.getByRole("heading", { level: 1 })).toBeVisible()
-    return { doc, address, preview }
-  }
-
   // The store's pages listen for the admin panel on a draft alone (src/app/(store)/layout.tsx).
   test("the live preview shows a draft as it saves itself", async ({ page }) => {
     const { preview } = await openPreview(page, "about")
@@ -173,9 +156,8 @@ test.describe("Admin Panel", () => {
     await words.click()
     await page.keyboard.press("End")
     await page.keyboard.type(added)
-    const typedAt = Date.now()
+    // How long that takes is preview.e2e.spec.ts's.
     await expect(notice).toContainText(added.trim())
-    expect(Date.now() - typedAt, "how long the page took to follow").toBeLessThan(2_000)
 
     for (const [device, width] of [
       ["Phone", 390],
@@ -650,11 +632,5 @@ test.describe("Admin Panel", () => {
       await input.fill(right)
       await expect(reason).toBeHidden()
     })
-  }
-
-  const addressOf = async (page: Page, collection: string, slug: string) => {
-    const found = await page.request.get(`/api/${collection}?where[slug][equals]=${slug}&depth=1`)
-    const [doc] = (await found.json()).docs
-    return { doc, address: `/api/${collection}/${doc.id}` }
   }
 })

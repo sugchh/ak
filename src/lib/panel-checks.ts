@@ -37,10 +37,22 @@ const isSavedOne = (doc: unknown): doc is Saved =>
 export const isSaved = (answer: unknown): answer is Readonly<{ doc: Saved; message: string }> =>
   isObject(answer) && typeof answer["message"] === "string" && isSavedOne(answer["doc"])
 
+const errorsIn = (answer: unknown): readonly unknown[] =>
+  isObject(answer) && Array.isArray(answer["errors"]) ? answer["errors"] : []
+
 /** The first thing that a refusal of Payload's says, or undefined. */
 export function refusalIn(answer: unknown): string | undefined {
-  const errors: unknown = isObject(answer) ? answer["errors"] : undefined
-  const first: unknown = Array.isArray(errors) ? errors[0] : undefined
+  const [first] = errorsIn(answer)
   const words = isObject(first) ? first["message"] : undefined
   return typeof words === "string" ? words : undefined
 }
+
+/** A field that the store refused, and why. */
+export type Refused = Readonly<{ path: string; message: string }>
+const isRefused = (error: unknown): error is Refused =>
+  isObject(error) && typeof error["path"] === "string" && typeof error["message"] === "string"
+/** The fields that a refusal of Payload's names. */
+export const fieldsIn = (answer: unknown): readonly Refused[] =>
+  errorsIn(answer).flatMap((error) =>
+    errorsIn(isObject(error) ? error["data"] : undefined).filter(isRefused)
+  )

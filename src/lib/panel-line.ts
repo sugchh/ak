@@ -5,7 +5,8 @@
 import { NEVER, OPENED_AT } from "@/lib/opened-at"
 import { isStoreAway } from "@/lib/patience"
 import { isPageUnsaved } from "@/lib/unsaved"
-import { refusalIn } from "@/lib/panel-checks"
+import { fieldsIn, refusalIn } from "@/lib/panel-checks"
+import { heardRefusal } from "@/lib/refused-fields"
 import { isObject } from "@/utilities/is-object"
 
 export const NOT_REACHED = "The store wasn’t reached. Check your connection, then try again."
@@ -89,25 +90,36 @@ function answer({ url, form, method }: Asked, status: number, words: string) {
   })
 }
 
-/** The words of an answer that says what went wrong, or undefined. */
-async function saidIn(response: Response) {
-  return refusalIn(
-    await response
-      .clone()
-      .json()
-      .catch(() => null)
-  )
-}
-
-/** When the document that a save gives back was saved. */
-async function savedAt(response: Response) {
-  const body: unknown = await response
+/** What an answer says, for the panel's form to read it too. */
+const bodyOf = (response: Response): Promise<unknown> =>
+  response
     .clone()
     .json()
     .catch(() => null)
+/** The words of an answer that says what went wrong, or undefined. */
+const saidIn = async (response: Response) => refusalIn(await bodyOf(response))
+
+/** The document that a save gives back. */
+async function docIn(response: Response) {
+  const body = await bodyOf(response)
   const doc = isObject(body) ? (body["doc"] ?? body["result"]) : undefined
-  const at = isObject(doc) ? doc["updatedAt"] : undefined
+  return isObject(doc) ? doc : {}
+}
+/** When it was saved. */
+async function savedAt(response: Response) {
+  const { updatedAt: at } = await docIn(response)
   return typeof at === "string" ? at : undefined
+}
+
+/**
+ * Keeps which fields the store refused, before the form hears of it (lib/refused-fields.ts). They hold until what was
+ * asked for is done: a draft that is saved meanwhile isn't published.
+ */
+async function noteRefused({ url, form, isItself }: Asked, response: Response) {
+  if (!form || isItself || form["_status"] === "draft") return
+  const refused = response.ok ? [] : fieldsIn(await bodyOf(response))
+  const isDone = response.ok && (await docIn(response))["_status"] !== "draft"
+  if (isDone || refused.length > 0) heardRefusal(url.pathname, refused)
 }
 
 /** The router waits for a page. Its own page, given again, lets that one go (lib/offline.ts). */
@@ -252,6 +264,7 @@ export function guardPanel(
       say(refusal ?? (response && (await saidIn(response))) ?? NOT_REACHED)
     if (refusal) return answer(asked, status, refusal)
     if (!response) throw new Error(NOT_REACHED)
+    await noteRefused(asked, response)
     const newest = isOne && response.ok ? await savedAt(response) : undefined
     if (newest !== undefined && opened !== undefined) {
       const own = ownSaves.get(url.pathname)

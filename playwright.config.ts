@@ -7,7 +7,7 @@ import { FAKES, STAYS_HERE, STORE } from "./tests/stack/settings.mjs"
 
 /**
  * The projects of one run. GitHub runs them in groups, each a job with a store of its own, and
- * E2E_PROJECTS names a job's group, such as "journeys admin kept". Unset, every project runs, as on your
+ * E2E_PROJECTS names a job's group, such as "journeys admin alone". Unset, every project runs, as on your
  * Mac. tests/e2e/groups.test.mjs proves that the groups hold every test.
  */
 function projectsOfGroup(projects: PlaywrightTestProject[]) {
@@ -19,14 +19,14 @@ function projectsOfGroup(projects: PlaywrightTestProject[]) {
 }
 
 /**
- * Has the project `kept` wait for every other one of its run, since it needs the store to itself. For a case that is
+ * Has the project `alone` wait for every other one of its run, since it needs the store to itself. For a case that is
  * named with -g it waits for none: Playwright would run all of theirs first.
  */
 function lastAlone(projects: PlaywrightTestProject[]) {
   if (process.argv.some((word) => /^(-g|--grep$|--grep=)/.test(word))) return projects
-  const others = projects.flatMap(({ name = "" }) => (name === "kept" ? [] : name))
+  const others = projects.flatMap(({ name = "" }) => (name === "alone" ? [] : name))
   return projects.map((project) =>
-    project.name === "kept" ? { ...project, dependencies: others } : project
+    project.name === "alone" ? { ...project, dependencies: others } : project
   )
 }
 
@@ -64,9 +64,14 @@ export default defineConfig({
       ),
       use: LAPTOP,
     },
-    // What a visitor is sent after a save. Each case holds the store's drawings for a moment, and changes what every
-    // page shows.
-    { name: "kept", testMatch: "kept-pages.e2e.spec.ts", workers: 1, use: LAPTOP },
+    // What a visitor is sent after a save, which holds the store's drawings and changes what every page shows, and how
+    // soon the preview follows, which the other cases would slow down.
+    {
+      name: "alone",
+      testMatch: ["kept-pages.e2e.spec.ts", "preview.e2e.spec.ts"],
+      workers: 1,
+      use: LAPTOP,
+    },
   ]),
   // Playwright starts both, and stops them after the tests. An address that answers already stops the
   // run, so it never tests another store.
