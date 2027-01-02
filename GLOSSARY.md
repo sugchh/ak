@@ -7,7 +7,7 @@ An online store for Indian craft goods, built on Payload. These are the store's 
 ### Products and crafts
 
 **Product**:
-One thing the store sells: a single object, or a small batch of the same object under one listing. Shoppers read "piece"; the code and the admin panel say "product".
+One thing the store sells: a single object, or a small batch of the same object under one listing. Shoppers read "piece"; the code and the admin panel say "product", and "piece" only of the object itself, where they speak of its size or of what comes with it.
 _Avoid_: SKU, article
 
 **Cart**:
