@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest"
 
-import { afterSave, inList, told, type Known, type Named } from "./told"
+import { afterSave, inList, told, toldOfOption, type Known, type Named } from "./told"
 import { verdictOf, type Reason } from "./verdict"
 import { option, whole, withOptions } from "./verdict.fixtures"
 
 // What the admin panel says of a verdict (CAT-10). Each field's own label comes from Payload's config, and
 // tests/int/told.int.spec.ts reads those: here a field is named by its path.
-const name = ({ of, at, says }: Reason): Named => ({
+const name = ({ of, row, at, says }: Reason): Named => ({
   of: of ?? null,
+  ...(row && { row }),
   label: at.path,
   where: "Its tab",
   at,
@@ -38,9 +39,9 @@ describe("after a save", () => {
     expect(afterSave(known({ live: hidden, newest: null }), name)).toBe(
       "Saved, but shoppers can’t see this product: “priceInINR”: 0, which counts as missing; “hsCode”: missing"
     )
-    const red = verdictOf(withOptions(option(1, "Red", { sku: null })))
-    expect(afterSave(known({ live: red, newest: null }), name)).toBe(
-      "Saved, but shoppers can’t see this product: Option Red, “sku”: missing"
+    const small = verdictOf(withOptions(option(1, "Small", { sku: null })))
+    expect(afterSave(known({ live: small, newest: null }), name)).toBe(
+      "Saved, but shoppers can’t see this product: Option Small, “sku”: missing"
     )
   })
 
@@ -172,4 +173,32 @@ describe("the form's panel", () => {
       { label: "parcel.grams", says: "This is very light. Is the weight in grams?" },
     ])
   })
+})
+
+// CAT-12 and CAT-71: its own form needs neither its name nor the way to itself.
+it("the form of an option lists its own reasons, each by its row, and counts the product's others", () => {
+  const sizes = [{ measure: "length" as const }, { measure: "width" as const, centimetres: 20 }]
+  const own = { sizes: [...sizes, { measure: "height" as const }], sku: null }
+  const products = { ...withOptions(option(1, "Small", own), option(2, "Large")), hsCode: null }
+  const all = told(known({ live: verdictOf(products), newest: null }), name)
+  const line = ({ of, row, where, label, says }: Named) => [of, row, where, `${label}: ${says}`]
+  expect(all.notes.filter(({ at }) => at.id === 1).map(line)).toEqual([
+    ["Option Small", "Size 1", "Its tab", "sizes.0.centimetres: missing"],
+    ["Option Small", "Size 3", "Its tab", "sizes.2.centimetres: missing"],
+  ])
+  const { needs, notes, others } = toldOfOption(all, 1)
+  expect(needs.map(line)).toEqual([[null, undefined, "", "sku: missing"]])
+  expect(notes.map(line)).toEqual([
+    ["Size 1", undefined, "", "sizes.0.centimetres: missing"],
+    ["Size 3", undefined, "", "sizes.2.centimetres: missing"],
+  ])
+  expect(others, "its HS code").toBe(1)
+  expect(afterSave(known({ live: verdictOf(products), newest: null }), name)).toContain(
+    "Option Small, “sku”: missing"
+  )
+  const claim = { included: [{ quantity: 1, item: "silk saree" }] }
+  const claiming = verdictOf(withOptions(option(1, "Small", claim)))
+  expect(afterSave(known({ live: claiming, newest: null }), name)).toBe(
+    "Saved, but shoppers can’t see this product: Option Small, Item 1, “included.0.item”: says “silk”, which needs a silk material"
+  )
 })

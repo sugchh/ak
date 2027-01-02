@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import type { Named } from "@/lib/told"
+import { aboutOf, type Named } from "@/lib/told"
 
 import "./verdict.css"
 
@@ -17,13 +17,14 @@ export const Reasons = ({
 }>) => (
   <ul className="verdict__reasons">
     {reasons.map((reason) => {
-      const { of, label, where, says, at } = reason
+      const { label, where, says, at } = reason
+      const about = aboutOf(reason)
       return (
-        <li key={`${at.list} ${at.id} ${at.path} ${says}`}>
+        <li key={`${about} ${at.list} ${at.id} ${at.path} ${says}`}>
           {toField(
             reason,
             <>
-              {of && `${of}, `}
+              {about && `${about}, `}
               <strong>{label}</strong>: {says}
             </>
           )}

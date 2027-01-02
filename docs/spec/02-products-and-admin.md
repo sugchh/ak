@@ -4,7 +4,7 @@ The data behind every page, the forms that edit it, rupee prices, photographs an
 
 ## Data
 
-- **CAT-1** A product has a title, an address (slug), a description, photographs in order, one craft, a district, an item type, materials, sizes, what's included, care, a stock nature, an arrival date, a GST class, an HS code, a parcel weight and size, options, a price, a stock count and a SKU.
+- **CAT-1** A product has a title, an address (slug), a description, photographs in order, one craft, a district, an item type, materials, sizes, what's included, care, a stock nature, an arrival date, a GST class, an HS code, a parcel weight and size, options (CAT-69, CAT-70), a price, a stock count and a SKU.
 - **CAT-2** Craft and item type are lists of their own in the admin panel. An item type holds its name, its plural, its three-letter SKU code, its everyday names and a photograph, if the store owner chooses one. Without it, Shop by type shows a photograph of its newest product. A craft holds its names, its spellings, the word that its SKUs start with, such as KANTHA, the words for its pieces, which start as "Kantha pieces" and can be typed over as in "thread and bead jewellery", its place, its summary, its story, its sources, up to three photographs and its thread (CRF-10).
 - **CAT-3** Each stock nature behaves as one of a kind, a small batch, an assorted design or made to order.
 - **CAT-4** Amounts are stored in paise and always shown in rupees with Indian grouping: ₹1,499, ₹1,25,000, and ₹4,912.63 only when there are paise. A zero amount for delivery reads "Free".
@@ -37,7 +37,14 @@ The data behind every page, the forms that edit it, rupee prices, photographs an
 - **CAT-25** The first photograph is the one on the card, unless another is marked "Main photograph". Moving a photograph changes the shop's order too. A label beside the list says so. Fixes: U68.
 - **CAT-26** A product with photographs always has a thumbnail in the admin panel. Fixes: U76.
 - **CAT-27** "Made to order" says beside it that the count is how many orders the store takes. Fixes: U73.
-- **CAT-28** A small batch with a count of 1 asks "Was only one made?" and offers One of a kind. In the seed, a small batch with a count of 1 is One of a kind. Fixes: U61.
+- **CAT-28** A small batch with a count of 1 asks "Was only one made?" and offers One of a kind. The count never decides it, by the store owner's choice of 2 January 2027: a small batch with one left stays a small batch and says "1 left" (LST-13), in the seed too, and only the store owner marks a product One of a kind. Fixes: U61.
+
+## Options
+
+- **CAT-69** Options are for the same piece in another size, or with and without something, such as a blouse piece. The same design in another colour or pattern is a product of its own, with its own card, photographs and name, since a search doesn't read options (LST-14). The options of one product differ in one thing, such as Size or Blouse piece, and never in two at once. The form takes one alone, and says all this beside "Sold as options". The store owner chose this on 2 January 2027.
+- **CAT-70** Each option can have its own measurements, its own parcel weight and size, and its own "What's included", by the store owner's choice of 2 January 2027. What is left empty takes the product's: the measurements as one list, each number of the parcel by itself, and "What's included" together with "Not included". So a basket in two sizes has its measurements twice, and a saree with its blouse piece says "One saree and one blouse piece." and takes its length from the product.
+- **CAT-71** An option's form says under each empty field what holds, such as "The product's: 450 g". When some options have measurements and others take the product's, the form asks whether those are right for them too. A parcel number, or "What's included", that is missing in both places hides the product, and the reason names the option. CAT-8, CAT-11, CAT-12, CAT-14 and CAT-17 hold for an option's fields as for the product's, and its words claim only what the product's may (CAT-54).
+- **CAT-72** A measurement is a length, a width, a height or a diameter, and for clothes a chest, a waist, a shoulder or a sleeve too, by the store owner's choice of 2 January 2027. Each is taken on the piece itself, and not on the person who wears it. The form says that a chest and a waist go all the way round, so that the numbers of two pieces can be compared.
 
 ## The admin panel
 

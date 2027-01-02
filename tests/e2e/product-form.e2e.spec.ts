@@ -1,6 +1,16 @@
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
-import { answerAbout, choose, openForm, ownCode, saved, success, title, word } from "./panel"
+import {
+  answerAbout,
+  choose,
+  kindOf,
+  openForm,
+  ownCode,
+  saved,
+  success,
+  title,
+  word,
+} from "./panel"
 
 // How the store owner fills in a product in one form, and sells it with one save (step 2, CAT-15 to CAT-20, CAT-24,
 // CAT-27, CAT-28, CAT-52 and CAT-53). Each case has products of its own.
@@ -129,10 +139,10 @@ test("a new option has the next SKU of its product's craft and item type, and as
   page,
 }) => {
   const { craft, itemType, start } = await lists(page)
-  const colour = await saved(page, "variantTypes", { name: `colour-${word()}`, label: "Colour" })
+  const size = await saved(page, "variantTypes", { name: `size-${word()}`, label: "Size" })
   const { id } = await saved(page, "products", {
-    ...{ title: `In colours ${word()}`, craft, itemType },
-    ...{ enableVariants: true, variantTypes: [colour.id] },
+    ...{ title: `In sizes ${word()}`, craft, itemType },
+    ...{ enableVariants: true, variantTypes: [size.id] },
   })
   await openForm(page, `collections/products/${id}`)
   await expect(sku(page)).toHaveCount(0)
@@ -145,6 +155,111 @@ test("a new option has the next SKU of its product's craft and item type, and as
   await expect(drawer.locator("input#field-sku")).toHaveValue(`${start}-001`)
   await page.keyboard.press("Escape")
   await expect(drawer).toHaveCount(0)
+})
+
+/** A whole product that is sold in two sizes, the second with `own`. It gives the number of each. */
+async function inTwoSizes(page: Page, own: object) {
+  const size = await kindOf(page, "Size", "Small", "Large")
+  const title = `Basket ${word()}`
+  const { id: product } = await saved(page, "products", {
+    ...(await diaryOf(page.request)),
+    ...{ title, slug: title.toLowerCase().replace(" ", "-"), _status: "published" },
+    ...{ enableVariants: true, variantTypes: [size.id] },
+  })
+  const made: number[] = []
+  for (const [at, value] of size.values.entries()) {
+    const sold = { inventory: 2, priceInINR: 50000, sku: await ownSku(page.request) }
+    const held = { ...sold, ...(at === 1 && own) }
+    const option = { product, options: [value], ...held, _status: "published" }
+    made.push((await saved(page, "variants", option)).id)
+  }
+  const [small = 0, large = 0] = made
+  return { product, small, large }
+}
+
+// CAT-71
+test("an option's form says under each empty field what holds, as it is emptied and as the product changes", async ({
+  page,
+}) => {
+  const own = { sizes: [{ measure: "length", centimetres: 30 }] }
+  const { product, small, large } = await inTwoSizes(page, own)
+  const field = (name: string) =>
+    page
+      .locator(".field-type")
+      .filter({ has: page.locator(`label[for="field-${name}"]`) })
+      .last()
+  const grams = page.locator("#field-parcel__grams")
+  await openForm(page, `collections/variants/${small}`)
+  for (const [name, holds] of [
+    ["parcel__grams", "The product’s: 450 g"],
+    ["parcel__length", "The product’s: 26 cm"],
+    ["parcel__width", "The product’s: 20 cm"],
+    ["parcel__height", "The product’s: 5 cm"],
+  ] as const)
+    await expect(field(name), name).toContainText(holds)
+  const sizes = page.locator("#field-sizes")
+  const included = page.locator("#field-included")
+  await expect(sizes).toContainText("The product’s: Length 21 cm, Width 15 cm")
+  await expect(included).toContainText("The product’s: One diary.")
+  await expect(field("notIncluded")).toContainText("The product’s: pencils, pencil sharpener, vase")
+  const asks = page.getByRole("button", {
+    name: "Sizes: the product’s, while another option has its own. Are they right for this one too?",
+  })
+  await expect(asks).toBeVisible()
+
+  // What is typed holds, and what is taken out again is the product's once more.
+  await grams.fill("620")
+  await expect(field("parcel__grams")).not.toContainText("The product’s")
+  await grams.fill("")
+  await expect(field("parcel__grams")).toContainText("The product’s: 450 g")
+  // What's included goes with what isn't, so neither is taken from the product then (CAT-70).
+  await field("notIncluded").locator("input").first().fill("fall")
+  await page.keyboard.press("Enter")
+  await expect(included).toContainText("it needs its own “What’s included” too")
+  await expect(field("notIncluded")).not.toContainText("The product’s")
+  await included.getByRole("button", { name: "Add Item" }).click()
+  await expect(included).not.toContainText("it needs its own")
+
+  // The product changes in another tab, and somebody comes back to this one.
+  await saved(page, `products/${product}`, { parcel: { grams: 480, height: null } })
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+  await expect(field("parcel__grams")).toContainText("The product’s: 480 g")
+  await expect(field("parcel__height")).toContainText("The product has none either.")
+
+  await openForm(page, `collections/variants/${large}`)
+  await expect(field("parcel__grams")).toContainText("The product’s: 480 g")
+  await expect(sizes).not.toContainText("The product’s")
+  await expect(asks).toHaveCount(0)
+
+  // A new one says so from the start, in its drawer over the product's form.
+  await openForm(page, `collections/products/${product}`)
+  await tab(page, "Price, stock and parcel")
+  const options = page.locator("#field-variants")
+  await options.getByRole("button", { name: /^(Add|Create) new/i }).click()
+  await expect(page.locator("dialog.doc-drawer")).toContainText("The product’s: 480 g")
+})
+
+// CAT-69
+test("a product takes one kind of choice, and says what options are for where it is sold as options", async ({
+  page,
+}) => {
+  const { product } = await inTwoSizes(page, {})
+  const label = `Lid ${word()}`
+  await kindOf(page, label)
+  await openForm(page, `collections/products/${product}`)
+  await tab(page, "Price, stock and parcel")
+  await expect(page.getByText("another colour or pattern is a product of its own")).toBeVisible()
+  const kinds = page.locator("#field-variantTypes")
+  await choose(page, "variantTypes", label)
+  await publish(page)
+  const words = "The options of a product differ in one thing alone, such as Size."
+  await expect(page.getByText(words).first()).toBeVisible()
+  // Nothing that was chosen is gone, and the product is saved once one of the two is taken away.
+  await expect(kinds.locator(".rs__multi-value")).toHaveCount(2)
+  await kinds.locator(".rs__multi-value").last().locator(".multi-value-remove").click()
+  await expect(kinds.locator(".rs__multi-value")).toHaveCount(1)
+  await publish(page)
+  await expect(page.getByText("Saved. This product is on sale")).toBeVisible()
 })
 
 // CAT-15 and CAT-19: a craft saves itself as a draft after the first letters of its name, before it has its word.

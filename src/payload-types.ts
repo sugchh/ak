@@ -379,11 +379,11 @@ export interface Product {
    */
   makingMethod?: (number | null) | MakingMethod;
   /**
-   * Shown among the product's facts: its own sizes, without its parcel.
+   * Shown among the product's facts: its own sizes, without its parcel. Take each on the piece itself, and not on the person who wears it.
    */
   sizes?:
     | {
-        measure: 'length' | 'width' | 'height' | 'diameter';
+        measure: 'length' | 'width' | 'height' | 'diameter' | 'chest' | 'waist' | 'shoulder' | 'sleeve';
         centimetres?: number | null;
         /**
          * Shown with the size, only where the product has several parts, such as: each basket. Up to 40 letters.
@@ -474,6 +474,9 @@ export interface Product {
     width?: number | null;
     height?: number | null;
   };
+  /**
+   * Options are for the same piece in another size, or with and without something, such as a blouse piece. They differ in one thing, such as Size or Blouse piece, and never in two at once. The same design in another colour or pattern is a product of its own, with its own card, photographs and name, since a search doesn't read options.
+   */
   enableVariants?: boolean | null;
   variantTypes?: (number | VariantType)[] | null;
   variants?: {
@@ -760,6 +763,8 @@ export interface MakingMethod {
   createdAt: string;
 }
 /**
+ * The same piece in another size, or with and without something. What you leave empty takes the product's.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "variants".
  */
@@ -780,6 +785,50 @@ export interface Variant {
    * Shown on the product's page, under Seller details. Its craft and its item type make it. Up to 18 letters.
    */
   sku?: string | null;
+  /**
+   * This option as it is packed.
+   */
+  parcel?: {
+    grams?: number | null;
+    length?: number | null;
+    width?: number | null;
+    height?: number | null;
+  };
+  /**
+   * Shown among the product's facts: its own sizes, without its parcel. Take each on the piece itself, and not on the person who wears it.
+   */
+  sizes?:
+    | {
+        measure: 'length' | 'width' | 'height' | 'diameter' | 'chest' | 'waist' | 'shoulder' | 'sleeve';
+        centimetres?: number | null;
+        /**
+         * Shown with the size, only where the product has several parts, such as: each basket. Up to 40 letters.
+         */
+        of?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown on the product's page: what a shopper receives, as it reads after its number: 2, earrings.
+   */
+  included?:
+    | {
+        quantity: number;
+        /**
+         * Shown after the number. Up to 120 letters.
+         */
+        item: string;
+        /**
+         * Shown after the item. Up to 200 letters.
+         */
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown after what's included: what the photographs show and the parcel doesn't hold. Up to 120 letters.
+   */
+  notIncluded?: string[] | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1698,6 +1747,31 @@ export interface VariantsSelect<T extends boolean = true> {
   inventory?: T;
   priceInINR?: T;
   sku?: T;
+  parcel?:
+    | T
+    | {
+        grams?: T;
+        length?: T;
+        width?: T;
+        height?: T;
+      };
+  sizes?:
+    | T
+    | {
+        measure?: T;
+        centimetres?: T;
+        of?: T;
+        id?: T;
+      };
+  included?:
+    | T
+    | {
+        quantity?: T;
+        item?: T;
+        note?: T;
+        id?: T;
+      };
+  notIncluded?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;

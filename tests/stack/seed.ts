@@ -8,7 +8,7 @@ import { getPayload } from "payload"
 import { addCatalogue } from "@/seed/add-catalogue"
 
 import { photograph } from "./photograph.mjs"
-import { listsFor, optionOf, productCalled } from "./product"
+import { kindOf, listsFor, optionOf, productCalled } from "./product"
 import { heading, line, linkTo, list, richText, say } from "./rich-text"
 import { adminOf, shopperOf, SLOTS } from "./users.mjs"
 
@@ -205,16 +205,8 @@ const about = await payload.create({
   context,
 })
 
-// A product that is sold as options, each with stock of its own.
-const colour = await payload.create({
-  collection: "variantTypes",
-  data: { name: "colour", label: "Colour" },
-})
-const colours = new Map<string, number>()
-for (const label of ["Red", "Blue"]) {
-  const data = { label, value: label.toLowerCase(), variantType: colour.id }
-  colours.set(label, (await payload.create({ collection: "variantOptions", data, context })).id)
-}
+// A product that is sold as options, each with stock and measurements of its own. Its parcel is the same for both.
+const size = await kindOf(payload, "Size", "Small", "Large")
 const withOptions = await payload.create({
   collection: "products",
   // What is left of it is counted for each option, and not here.
@@ -222,14 +214,15 @@ const withOptions = await payload.create({
     ...lists,
     inventory: 0,
     enableVariants: true,
-    variantTypes: [colour.id],
+    variantTypes: [size.id],
   }),
   context,
 })
-for (const option of colours.values()) {
+for (const [at, value] of size.values.entries()) {
+  const sizes = [{ measure: "length" as const, centimetres: 30 + 15 * at }]
   await payload.create({
     collection: "variants",
-    data: optionOf(withOptions.id, [option], { inventory: 50 }),
+    data: optionOf(withOptions.id, [value], { inventory: 50, sizes }),
     context,
   })
 }

@@ -38,7 +38,7 @@ export const productCalled = (title: string, more: Partial<ProductData> = {}): P
   ...more,
 })
 
-/** One option of a product, whole and published, by the values that name it, such as Red. */
+/** One option of a product, whole and published, by the values that name it, such as Small. */
 export const optionOf = (
   product: number,
   options: number[],
@@ -52,6 +52,19 @@ export const optionOf = (
   _status: "published",
   ...more,
 })
+
+/** A kind of choice that the options of a product differ in, such as Size, and the numbers of its values in their order. */
+export async function kindOf(payload: Payload, label: string, ...values: string[]) {
+  const context = { disableRevalidate: true }
+  const data = { label, name: label.toLowerCase() }
+  const { id } = await payload.create({ collection: "variantTypes", data, context })
+  const made: number[] = []
+  for (const value of values) {
+    const choice = { label: value, value: value.toLowerCase(), variantType: id }
+    made.push((await payload.create({ collection: "variantOptions", data: choice, context })).id)
+  }
+  return { id, values: made }
+}
 
 type Chosen = {
   craft: number

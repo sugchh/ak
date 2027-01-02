@@ -28,6 +28,7 @@ const LISTS = [
   "products",
   "variants",
   "variantOptions",
+  "variantTypes",
   "media",
   "crafts",
   "itemTypes",
@@ -96,6 +97,7 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
   // One after the other: they share the connection of a transaction, which takes one question at a time.
   const options = await read("variants", { product: { in: products.map(({ id }) => id) } })
   const values = await read("variantOptions")
+  const kinds = await read("variantTypes")
   const photographs = await read("media", {
     id: { in: used.filter((image) => typeof image === "number") },
   })
@@ -118,6 +120,7 @@ async function filledIn(payload: Payload, products: Product[], transactionID: Tr
     makingMethod: filled(methods, product.makingMethod) ?? null,
     craft: filled(crafts, product.craft) ?? null,
     itemType: filled(itemTypes, product.itemType) ?? null,
+    variantTypes: (product.variantTypes ?? []).map((kind) => filled(kinds, kind)),
     variants: { docs: optionsOf.get(product.id) ?? [] },
   }))
 }
@@ -192,11 +195,14 @@ export const seenByShoppers = async (asker: Asker, list: "pages" | "products"): 
     ? { and: [PUBLISHED, { id: { in: await shownProducts(asker) } }] }
     : { _status: { equals: "published" } }
 
+/** A product as its form holds it, with all that it is chosen from, and the verdict on it. */
+type Newest = Readonly<{ product: Product; verdict: Verdict }>
+
 /**
- * The verdict on a product as its form holds it: on its newest version, which is a draft until it is published. A draft
- * also needs whatever Publish would refuse it for. It is null when the store holds no product of that number.
+ * A product in its newest version, which is a draft until it is published, and the verdict on that. A draft also needs
+ * whatever Publish would refuse it for. It is null when the store holds no product of that number.
  */
-export async function newestVerdict(req: PayloadRequest, id: number): Promise<Verdict | null> {
+export async function newestOf(req: PayloadRequest, id: number): Promise<Newest | null> {
   const newest = await req.payload.findByID({
     collection: "products",
     id,
@@ -207,15 +213,15 @@ export async function newestVerdict(req: PayloadRequest, id: number): Promise<Ve
     trash: true,
   })
   if (!newest) return null
-  const [whole] = await filledIn(req.payload, [newest], (await req.transactionID) ?? undefined)
-  if (!whole) return null
-  const verdict = verdictOf(whole)
-  if (verdict.state !== "draft") return verdict
+  const [product] = await filledIn(req.payload, [newest], (await req.transactionID) ?? undefined)
+  if (!product) return null
+  const verdict = verdictOf(product)
+  if (verdict.state !== "draft") return { product, verdict }
   // The verdict has words of its own for most of them.
   const named = new Set(verdict.needs.map(({ at }) => `${at.list}.${at.path}`))
   const refused = (await refusedToPublish(req, "products", newest)).flatMap(
     ({ path, message }): Reason[] =>
       named.has(`products.${path}`) ? [] : [{ at: { list: "products", id, path }, says: message }]
   )
-  return { ...verdict, needs: [...verdict.needs, ...refused] }
+  return { product, verdict: { ...verdict, needs: [...verdict.needs, ...refused] } }
 }

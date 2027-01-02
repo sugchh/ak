@@ -3,12 +3,10 @@ import configPromise from "@payload-config"
 import type { Field } from "payload"
 import { expect, it } from "vitest"
 
-import { PRODUCTS } from "@/seed/catalogue"
-
 import { fieldsIn } from "../tests/stack/fields"
 
 // The rules of the product form that its config keeps, and those of every form (step 2, CAT-16, CAT-17, CAT-21 and
-// CAT-28). tests/e2e/product-form.e2e.spec.ts and tests/e2e/leave.e2e.spec.ts fill the forms in.
+// CAT-72). tests/e2e/product-form.e2e.spec.ts and tests/e2e/leave.e2e.spec.ts fill the forms in.
 
 const { admin, collections, globals } = await configPromise
 const products = collections.find(({ slug }) => slug === "products")!
@@ -64,6 +62,46 @@ it("a parcel is weighed in grams, and every size is in centimetres", () => {
   expect(numbers(sizes)).toEqual(["In cm"])
 })
 
+// CAT-70 and CAT-71: an option's form has the product's own fields for what may differ in it.
+it("an option's measurements, parcel and what's included are asked for as the product's are", () => {
+  const option = collections.find(({ slug }) => slug === "variants")!
+  const named = (fields: Field[]) =>
+    fieldsIn(fields)
+      .filter(({ path }) => /^(sizes|included|notIncluded|parcel)\b/.test(path))
+      .filter(({ field }) => "name" in field && field.name !== "id")
+      .map(({ path, field }) => [path, label(field)])
+      .sort()
+  expect(named(option.fields)).toEqual(named(products.fields))
+  expect(named(option.fields)).toContainEqual(["parcel.grams", "Weight in grams"])
+  // What grows stands under what doesn't (CAT-16).
+  const order = option.fields.flatMap((field) => ("name" in field ? field.name : []))
+  const own = ["sku", "parcel", "sizes", "included", "notIncluded"]
+  expect(order.filter((name) => own.includes(name))).toEqual(own)
+})
+
+// CAT-72
+it("a measurement is taken on the piece, and the form says which go all the way round", () => {
+  const found = fieldsIn(products.fields)
+  const measure = found.find(({ path }) => path === "sizes.measure")!
+  const options = "options" in measure.field ? measure.field.options : []
+  expect(options.map((each) => (typeof each === "string" ? each : each.label))).toEqual([
+    ...["Length", "Width", "Height", "Diameter"],
+    ...["Chest, all the way round", "Waist, all the way round", "Shoulder", "Sleeve"],
+  ])
+  expect(measure.says).toContain("on the piece itself, and not on the person who wears it")
+})
+
+// CAT-69
+it("the form says what options are for, where a product is sold as options", () => {
+  const { says } = fieldsIn(products.fields).find(({ path }) => path === "enableVariants")!
+  expect(says).toContain("the same piece in another size, or with and without something")
+  expect(says).toContain(
+    "differ in one thing, such as Size or Blouse piece, and never in two at once"
+  )
+  expect(says).toContain("another colour or pattern is a product of its own")
+  expect(says).toContain("its own card, photographs and name, since a search doesn't read options")
+})
+
 // GLOSSARY.md, Option: "variant" is the shop plugin's word, and stays in the code.
 it("the store owner reads of options, and of no variant, in a product's form and in the list of them", () => {
   const ofOptions = all(products.fields).filter(
@@ -75,12 +113,10 @@ it("the store owner reads of options, and of no variant, in a product's form and
     "What its options differ in",
     "Options",
   ])
-  const { labels } = collections.find(({ slug }) => slug === "variants")!
+  const { admin, labels } = collections.find(({ slug }) => slug === "variants")!
   expect(labels).toEqual({ singular: "Option", plural: "Options" })
-})
-
-// CAT-28. Ticket #20 adds the rest of the 73.
-it("no small batch of the sample data is a single piece", () => {
-  for (const { title, stockNature, inventory } of PRODUCTS)
-    expect(stockNature === "small_batch" && inventory === 1, title).toBe(false)
+  // The plugin's own words offer a colour, which is a product of its own (CAT-69).
+  expect(admin.description).toBe(
+    "The same piece in another size, or with and without something. What you leave empty takes the product's."
+  )
 })

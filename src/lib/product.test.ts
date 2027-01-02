@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest"
 
 import type { Product, Variant } from "@/payload-types"
 
-import { factsOf, netQuantity, offerOf, provenanceOf, shownPhotographs, stockLine } from "./product"
+import {
+  factsOf,
+  heldBy,
+  inheritedWords,
+  netQuantity,
+  offerOf,
+  provenanceOf,
+  shownPhotographs,
+  stockLine,
+} from "./product"
 import { photo } from "./verdict.fixtures"
 
 // The words that a product's page says of it. Those of the diary are the drawing's own (SoldPieceLaptop).
@@ -72,6 +81,19 @@ describe("the facts of a product", () => {
         term: "What’s included",
         words: "One necklace (with a hook), two earrings and 11 beads.",
       },
+    ])
+  })
+
+  // CAT-72: the first four are of any product, and the others of clothes.
+  it("name what each measurement is of", () => {
+    const measures = [
+      ...(["length", "width", "height", "diameter"] as const),
+      ...(["chest", "waist", "shoulder", "sleeve"] as const),
+    ]
+    const sizes = measures.map((measure, at) => ({ measure, centimetres: 40 + at }))
+    expect(factsOf({ sizes }).map(({ term, words }) => `${term} ${words}`)).toEqual([
+      ...["Length 40 cm", "Width 41 cm", "Height 42 cm", "Diameter 43 cm"],
+      ...["Chest 44 cm", "Waist 45 cm", "Shoulder 46 cm", "Sleeve 47 cm"],
     ])
   })
 
@@ -196,6 +218,164 @@ describe("what a shopper can buy of a product", () => {
   it("has no price while there is none that a shopper could pay", () => {
     for (const priceInINR of [0, null, -100, 149999.9])
       expect(offerOf({ ...own, priceInINR }).price, String(priceInINR)).toBeNull()
+  })
+})
+
+// CAT-70: a saree that is sold with its blouse piece or without, and a basket in two sizes.
+describe("what holds for an option", () => {
+  const parcel = { grams: 450, length: 30, width: 20, height: 5 }
+  const saree = {
+    sizes: [{ measure: "length" as const, centimetres: 550 }],
+    included: [{ quantity: 1, item: "saree" }],
+    notIncluded: ["blouse piece"],
+    parcel,
+  }
+  const nothing = { sizes: null, included: null, notIncluded: null, parcel: {} }
+
+  it("is the product's wherever its own field is empty", () => {
+    expect(heldBy({}, saree)).toEqual(saree)
+    expect(heldBy({ sizes: [], included: [], notIncluded: [], parcel: {} }, saree)).toEqual(saree)
+    expect(heldBy({}, {})).toEqual({
+      ...nothing,
+      parcel: { grams: null, length: null, width: null, height: null },
+    })
+  })
+
+  it("is its own measurements as one list, and never a list made of both", () => {
+    const sizes = [{ measure: "width" as const, centimetres: 110 }]
+    expect(heldBy({ sizes }, saree)).toEqual({ ...saree, sizes })
+  })
+
+  it("is each number of its parcel by itself, a 0 that somebody typed too", () => {
+    expect(heldBy({ parcel: { grams: 620, width: null } }, saree).parcel).toEqual({
+      ...{ grams: 620, length: 30, width: 20, height: 5 },
+    })
+    const none = { grams: 0, length: 0, width: 0, height: 0 }
+    expect(heldBy({ parcel: none }, saree).parcel).toEqual(none)
+  })
+
+  it("is what it includes together with what it doesn't, or both of the product's", () => {
+    const included = [...saree.included, { quantity: 1, item: "blouse piece" }]
+    expect(heldBy({ included }, saree)).toEqual({ ...saree, included, notIncluded: null })
+    const notIncluded = ["fall"]
+    expect(heldBy({ notIncluded }, saree)).toEqual({ ...saree, included: null, notIncluded })
+  })
+})
+
+// CAT-71: what an option's form says under each of its empty fields, after "The product's: ".
+describe("what a product has for an option that leaves a field to it", () => {
+  it("is said in the units of the form, and in the words of the page", () => {
+    const basket = {
+      sizes: [
+        { measure: "diameter" as const, centimetres: 26 },
+        { measure: "height" as const, centimetres: 9.5, of: "lid" },
+      ],
+      included: [
+        { quantity: 1, item: "basket" },
+        { quantity: 1, item: "lid", note: "of cane" },
+      ],
+      notIncluded: ["cloth", "fruit"],
+      parcel: { grams: 450, length: 30, width: 20.5, height: 5 },
+    }
+    expect(inheritedWords(basket)).toEqual({
+      sizes: "Diameter 26 cm, Height lid 9.5 cm",
+      included: "One basket and one lid (of cane).",
+      notIncluded: "cloth and fruit",
+      ...{ "parcel.grams": "450 g", "parcel.length": "30 cm" },
+      ...{ "parcel.width": "20.5 cm", "parcel.height": "5 cm" },
+    })
+  })
+
+  it("is nothing where the product has none either, or a 0", () => {
+    const none = {
+      ...{ sizes: null, included: null, notIncluded: null },
+      ...{ "parcel.grams": null, "parcel.length": null },
+      ...{ "parcel.width": null, "parcel.height": null },
+    }
+    expect(inheritedWords({})).toEqual(none)
+    const sizes = [{ measure: "height" as const, centimetres: 0 }]
+    expect(inheritedWords({ sizes, included: [], notIncluded: [], parcel: { grams: 0 } })).toEqual(
+      none
+    )
+  })
+})
+
+// PRD-40, as far as it holds before ticket #16: the page shows the first option that is left.
+describe("the facts of a product with options", () => {
+  const at = { updatedAt: "", createdAt: "" }
+  const kind = (label: string, id = 1) => ({ id, label, name: label.toLowerCase(), ...at })
+  const option = (id: number, label: string, more: Partial<Variant> = {}): Variant => ({
+    ...{ id, product: 1, inventory: 1, _status: "published", ...at },
+    options: [{ id, variantType: 1, label, value: label, ...at }],
+    ...more,
+  })
+  const inTwo = (choice: string, ...docs: Variant[]) => ({
+    ...{ enableVariants: true, variantTypes: [kind(choice)], variants: { docs } },
+    sizes: [{ measure: "length" as const, centimetres: 550 }],
+    included: [{ quantity: 1, item: "saree" }],
+    notIncluded: ["blouse piece"],
+  })
+  const lines = (product: Parameters<typeof factsOf>[0]) =>
+    factsOf(product).map(({ term, words }) => `${term}: ${words}`)
+  const both = [
+    { quantity: 1, item: "saree" },
+    { quantity: 1, item: "blouse piece" },
+  ]
+
+  it("are those of the option that is shown, and the product's where it has none", () => {
+    const sold = option(1, "Not included", { inventory: 0 })
+    const saree = inTwo("Blouse piece", sold, option(2, "Included", { included: both }))
+    expect(lines(saree)).toEqual([
+      "Length: 550 cm",
+      "Blouse piece: Included",
+      "What’s included: One saree and one blouse piece.",
+    ])
+    expect(netQuantity(saree)).toBe("2\u00a0pieces")
+    // Once both have sold, the first is shown again.
+    const gone = inTwo("Blouse piece", sold, option(2, "Included", { inventory: 0 }))
+    expect(lines(gone)).toEqual([
+      "Length: 550 cm",
+      "Blouse piece: Not included",
+      "What’s included: One saree. Blouse piece not included.",
+    ])
+    expect(netQuantity(gone)).toBe("1\u00a0piece")
+  })
+
+  it("have its own measurements in the place of the product's, each once", () => {
+    const sizes = [
+      { measure: "diameter" as const, centimetres: 20 },
+      { measure: "height" as const, centimetres: 18 },
+    ]
+    expect(lines(inTwo("Size", option(1, "Small", { sizes }), option(2, "Large")))).toEqual([
+      "Diameter: 20 cm",
+      "Height: 18 cm",
+      "Size: Small",
+      "What’s included: One saree. Blouse piece not included.",
+    ])
+  })
+
+  it("say what is chosen in the place of a typed fact of the same name", () => {
+    const otherFacts = [
+      { name: "Pattern", value: "Stripes" },
+      { name: "blouse piece ", value: "Included, unstitched" },
+    ]
+    const saree = { ...inTwo("Blouse piece", option(1, "Not included")), otherFacts }
+    expect(lines(saree)).toEqual([
+      "Length: 550 cm",
+      "Blouse piece: Not included",
+      "Pattern: Stripes",
+      "What’s included: One saree. Blouse piece not included.",
+    ])
+    expect(lines({ ...saree, enableVariants: false })).toContain(
+      "blouse piece : Included, unstitched"
+    )
+  })
+
+  it("leave out a choice that was deleted, and one that the product isn't sold by any more", () => {
+    const saree = inTwo("Size", option(1, "Small", { options: [1] }))
+    expect(lines(saree)).toHaveLength(2)
+    const left = { id: 4, variantType: 2, label: "Red", value: "red", ...at }
+    expect(lines(inTwo("Size", option(1, "Small", { options: [left] })))).toHaveLength(2)
   })
 })
 

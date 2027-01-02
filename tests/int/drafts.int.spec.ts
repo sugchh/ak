@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { GET, POST } from "@/app/(payload)/api/[...slug]/route"
 import { POST as GRAPHQL } from "@/app/(payload)/api/graphql/route"
 
-import { listsFor, optionOf, productCalled } from "../stack/product"
+import { kindOf, listsFor, optionOf, productCalled } from "../stack/product"
 import { STORE } from "../stack/settings.mjs"
 import { call } from "./call"
 
@@ -36,15 +36,7 @@ beforeAll(async () => {
   const asha = { email: "asha@artisankatha.test", password }
   people.set("a shopper", (await call(POST, "users/login", { body: asha })).body.token)
 
-  const size = await payload.create({
-    collection: "variantTypes",
-    data: { name: "size", label: "Size" },
-  })
-  const large = await payload.create({
-    collection: "variantOptions",
-    data: { label: "Large", value: "large", variantType: size.id },
-    context,
-  })
+  const size = await kindOf(payload, "Size", "Large")
   // Whole, so that nothing but their state keeps them from shoppers.
   const lists = await listsFor(payload)
   const create = async (title: string, more: Parameters<typeof productCalled>[1]) => {
@@ -60,7 +52,7 @@ beforeAll(async () => {
   await payload.update({ ...change, id: changed, data: draft, draft: true })
 
   const sell = async (product: number) => {
-    const data = optionOf(product, [large.id])
+    const data = optionOf(product, size.values)
     return (await payload.create({ collection: "variants", data, context })).id
   }
   options = [await sell(hidden), await sell(thrown)]

@@ -14,8 +14,6 @@ const NEEDS_NONE = {
   users: "a shopper's own",
   changes: "read in the admin panel alone",
   oldAddresses: "asked for at each visit to an address that no product has",
-  // The product's page is drawn at each visit. Once a step keeps it, this one takes the hooks (step 5).
-  variantTypes: "shown on the product's page alone",
   "payload-kv": "Payload's own",
   "payload-locked-documents": "Payload's own",
   "payload-migrations": "Payload's own",

@@ -121,6 +121,7 @@ Some findings left a choice open, or go against an earlier decision. These are t
 | A card says "1 left" in bold alone. The pink dot stands on the product's own page.                                                                                                                  | LST-13                             |
 | Only filters, search results and Crafts of India say how many products there are. Each filter has its number, though the canvas draws none there.                                                   | LST-44, LST-1, CRF-9               |
 | A card's badge says One of a kind, Assorted design, Made to order, Reserved or Sold out.                                                                                                            | LST-45                             |
+| An option is the same piece in another size, or with and without something, and has its own measurements, parcel and "What's included" where they differ. Another colour is a product of its own.   | CAT-69 to CAT-72, PRD-40           |
 | Terms of sale say that the store owns every piece before it lists it, except pieces made to order. The home and About say that the store takes every photograph itself, and no other page says how. | WRT-9, WRT-3                       |
 
 ## Before the store opens

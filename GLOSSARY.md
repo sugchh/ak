@@ -7,7 +7,7 @@ An online store for Indian craft goods, built on Payload. These are the store's 
 ### Products and crafts
 
 **Product**:
-One thing the store sells: a single object, or a small batch of the same object under one listing. Shoppers read "piece"; the code and the admin panel say "product".
+One thing the store sells: a single object, or a small batch of the same object under one listing. Shoppers read "piece"; the code and the admin panel say "product", and "piece" only of the object itself, where they speak of its size or of what comes with it.
 _Avoid_: SKU, article
 
 **Cart**:
@@ -35,7 +35,7 @@ How a product comes to be in stock: one of a kind, a small batch, an assorted de
 _Avoid_: Stock type, availability
 
 **Option**:
-One of the ways a product is sold, such as a saree with its blouse piece or without. Each has its own price, count and SKU. The shop plugin's code says "variant".
+The same piece in another size, or with and without something, such as a saree with its blouse piece or without. Each has its own price, count and SKU, and its own measurements, parcel and "What's included" where they differ. The same design in another colour or pattern is a product of its own. The shop plugin's code says "variant".
 _Avoid_: Variation, version
 
 **Arrival batch**:

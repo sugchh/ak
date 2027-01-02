@@ -64,8 +64,8 @@ describe("productJsonLd", () => {
       expect(told, String(priceInINR)).not.toHaveProperty("offers")
       expect(JSON.stringify(told)).not.toMatch(/price|schema.org\/(In|OutOf)Stock/)
     }
-    const red = withOptions(option(1, "Red", { priceInINR: 0 }))
-    expect(productJsonLd(red, ORIGIN)).not.toHaveProperty("offers")
+    const small = withOptions(option(1, "Small", { priceInINR: 0 }))
+    expect(productJsonLd(small, ORIGIN)).not.toHaveProperty("offers")
   })
 
   it("writes a price with paise, and never with commas", () => {
@@ -86,8 +86,8 @@ describe("productJsonLd", () => {
   })
 
   it("gives the price of the option that the page shows", () => {
-    const sold = option(1, "Red", { inventory: 0, priceInINR: 380000 })
-    const told = productJsonLd(withOptions(sold, option(2, "Blue")), ORIGIN)
+    const sold = option(1, "Small", { inventory: 0, priceInINR: 380000 })
+    const told = productJsonLd(withOptions(sold, option(2, "Large")), ORIGIN)
     expect(told).toMatchObject({ sku: "KANTHA-SAR-002", offers: { price: "3300" } })
   })
 

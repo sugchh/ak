@@ -6,7 +6,7 @@ import { readFrame } from "@/lib/data/frame"
 import { readProduct } from "@/lib/data/products"
 
 import { photograph } from "../stack/photograph.mjs"
-import { lettersOf, optionOf, productCalled } from "../stack/product"
+import { kindOf, lettersOf, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
@@ -82,25 +82,19 @@ async function ownProduct(more: Parameters<typeof productCalled>[1] = {}) {
 }
 type Own = Awaited<ReturnType<typeof ownProduct>>
 
-/** It, sold as the options Red and Blue. */
+/** It, sold as the options Small and Large. */
 async function ownWithOptions(more: Parameters<typeof productCalled>[1] = {}) {
-  const colour = await payload.create({
-    collection: "variantTypes",
-    data: { name: "colour", label: "Colour" },
-  })
-  const product = await ownProduct({ enableVariants: true, variantTypes: [colour.id], ...more })
-  const sell = async (label: string, number: string) => {
-    const { id: value } = await payload.create({
-      collection: "variantOptions",
-      data: { label, value: label.toLowerCase(), variantType: colour.id },
-      context,
-    })
+  const size = await kindOf(payload, "Size", "Small", "Large")
+  const product = await ownProduct({ enableVariants: true, variantTypes: [size.id], ...more })
+  const sell = async (value: number, number: string) => {
     const sku = `${product.skus}-${number}`
     const data = optionOf(product.id, [value], { inventory: 1, sku })
     const { id } = await payload.create({ collection: "variants", data, context })
     return { id, value }
   }
-  return { ...product, red: await sell("Red", "002"), blue: await sell("Blue", "003") }
+  const [smallOne, largeOne] = size.values as [number, number]
+  const small = await sell(smallOne, "002")
+  return { ...product, kind: size.id, small, large: await sell(largeOne, "003") }
 }
 
 /** Whether a stranger finds it, by every way in: each has to say the same. */
@@ -118,10 +112,16 @@ async function isShown({ id, slug }: Pick<Own, "id" | "slug">): Promise<boolean>
   return first
 }
 
-const change =
-  (collection: "media" | "materials" | "makingMethods" | "variants" | "products") =>
-  (id: number, data: object) =>
-    payload.update({ collection, id, data: data, context })
+type Changed =
+  | "media"
+  | "materials"
+  | "makingMethods"
+  | "variants"
+  | "variantOptions"
+  | "variantTypes"
+  | "products"
+const change = (collection: Changed) => (id: number, data: object) =>
+  payload.update({ collection, id, data: data, context })
 type Listed = "crafts" | "itemTypes" | "materials" | "media" | "variantOptions" | "variants"
 const remove = (collection: Listed, id: number) => payload.delete({ collection, id, context })
 /** Takes it out of the database itself, since Payload's own ways refuse that while a product has it (CAT-30). */
@@ -277,50 +277,82 @@ describe("a product with options", () => {
   it("is hidden with its options by what happens to one of them, at the very next read", async () => {
     type Sold = Awaited<ReturnType<typeof ownWithOptions>>
     const cases: [string, (own: Sold) => Promise<unknown>][] = [
-      ["a price of 0", ({ red }) => change("variants")(red.id, { priceInINR: 0 })],
-      ["a lost SKU", ({ red }) => change("variants")(red.id, { sku: null })],
-      ["its value, deleted", ({ red }) => remove("variantOptions", red.value)],
+      ["a price of 0", ({ small }) => change("variants")(small.id, { priceInINR: 0 })],
+      ["a lost SKU", ({ small }) => change("variants")(small.id, { sku: null })],
+      // CAT-71: an option holds these itself, or takes them from its product.
+      ["a weight of 0", ({ small }) => change("variants")(small.id, { parcel: { grams: 0 } })],
+      [
+        "its product's weight, gone",
+        ({ id }) => change("products")(id, { parcel: { grams: null } }),
+      ],
+      [
+        "a claim in what it includes",
+        ({ small }) =>
+          change("variants")(small.id, { included: [{ quantity: 1, item: "silk tray" }] }),
+      ],
+      [
+        "a claim in the name of its value",
+        ({ small }) => change("variantOptions")(small.value, { label: "Pure silk" }),
+      ],
+      [
+        "a claim in the name of the choice",
+        ({ kind }) => change("variantTypes")(kind, { label: "Silk lining" }),
+      ],
+      ["its value, deleted", ({ small }) => remove("variantOptions", small.value)],
       [
         "both unpublished",
-        async ({ red, blue }) => {
-          for (const { id } of [red, blue]) await change("variants")(id, { _status: "draft" })
+        async ({ small, large }) => {
+          for (const { id } of [small, large]) await change("variants")(id, { _status: "draft" })
         },
       ],
       [
         "both in the trash",
-        async ({ red, blue }) => {
+        async ({ small, large }) => {
           const deletedAt = new Date().toISOString()
-          for (const { id } of [red, blue]) await change("variants")(id, { deletedAt })
+          for (const { id } of [small, large]) await change("variants")(id, { deletedAt })
         },
       ],
       [
         "both deleted",
-        async ({ red, blue }) => {
-          for (const { id } of [red, blue]) await remove("variants", id)
+        async ({ small, large }) => {
+          for (const { id } of [small, large]) await remove("variants", id)
         },
       ],
     ]
     for (const [name, happens] of cases) {
       const own = await ownWithOptions()
-      expect([await isShown(own), await isOptionShown(own.blue.id)], `before ${name}`).toEqual([
+      expect([await isShown(own), await isOptionShown(own.large.id)], `before ${name}`).toEqual([
         true,
         true,
       ])
       await happens(own)
-      expect([await isShown(own), await isOptionShown(own.blue.id)], name).toEqual([false, false])
+      expect([await isShown(own), await isOptionShown(own.large.id)], name).toEqual([false, false])
     }
+  })
+
+  // CAT-70
+  it("stays without a parcel of its own once each option has one", async () => {
+    const own = await ownWithOptions()
+    const parcel = { grams: 450, length: 35, width: 25, height: 5 }
+    await change("variants")(own.small.id, { parcel })
+    await change("products")(own.id, {
+      parcel: { grams: null, length: null, width: null, height: null },
+    })
+    expect(await isShown(own), "while the other has none").toBe(false)
+    await change("variants")(own.large.id, { parcel })
+    expect(await isShown(own)).toBe(true)
   })
 
   it("stays while one option is left, and comes back with a second of one of a kind sold", async () => {
     const own = await ownWithOptions()
-    await change("variants")(own.red.id, { _status: "draft", priceInINR: 0 })
+    await change("variants")(own.small.id, { _status: "draft", priceInINR: 0 })
     expect(await isShown(own)).toBe(true)
-    await remove("variants", own.red.id)
+    await remove("variants", own.small.id)
     expect(await isShown(own)).toBe(true)
     await change("products")(own.id, { stockNature: "one_of_a_kind" })
-    await change("variants")(own.blue.id, { inventory: 2 })
+    await change("variants")(own.large.id, { inventory: 2 })
     expect(await isShown(own)).toBe(false)
-    await take("variants", own.blue.id, 1)
+    await take("variants", own.large.id, 1)
     expect(await isShown(own)).toBe(true)
   })
 })

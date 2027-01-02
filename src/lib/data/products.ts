@@ -16,7 +16,8 @@ export const readProduct = cache(async (slug: string) => {
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: "products",
-    depth: 1,
+    // One for its options, and one for what each of them is chosen by, such as Small.
+    depth: 2,
     draft,
     limit: 1,
     overrideAccess: draft,

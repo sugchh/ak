@@ -7,7 +7,7 @@ import { readFrame } from "@/lib/data/frame"
 import type { ItemType, Page, Product } from "@/payload-types"
 
 import { photograph } from "../stack/photograph.mjs"
-import { lettersOf, listsFor, optionOf, productCalled } from "../stack/product"
+import { kindOf, lettersOf, listsFor, optionOf, productCalled } from "../stack/product"
 import { line, linkTo, richText, say } from "../stack/rich-text"
 
 // The links and the words of the store's frame, as the store owner edits them in the Header, Footer and
@@ -283,10 +283,7 @@ describe("the settings of the store's frame", () => {
     const cover = await itemType("Cushion cover")
     await save([to("Cushion covers", "itemTypes", cover.id)])
     const isShown = async () => (await readFrame()).header.length === 1
-    const size = await payload.create({
-      collection: "variantTypes",
-      data: { name: "size", label: "Size" },
-    })
+    const size = await kindOf(payload, "Size", "Small", "Large")
     // The stock that it had before it got its options is still in its own field.
     const cushion = await productOf(cover, {
       enableVariants: true,
@@ -295,17 +292,13 @@ describe("the settings of the store's frame", () => {
     })
     expect(await isShown(), "with no option").toBe(false)
 
-    const sell = async (label: string, inventory: number, _status: "draft" | "published") => {
-      const { id } = await payload.create({
-        collection: "variantOptions",
-        data: { label, value: label.toLowerCase(), variantType: size.id },
-        context,
-      })
+    const [smallOne, largeOne] = size.values as [number, number]
+    const sell = async (id: number, inventory: number, _status: "draft" | "published") => {
       const data = optionOf(cushion.id, [id], { inventory, _status, sku: skuOf(cover) })
       return payload.create({ collection: "variants", data, context })
     }
-    const small = await sell("Small", 0, "published")
-    await sell("Large", 5, "draft")
+    const small = await sell(smallOne, 0, "published")
+    await sell(largeOne, 5, "draft")
     expect(await isShown(), "with a sold option, and a draft of one in stock").toBe(false)
     const update = { collection: "variants" as const, id: small.id, context }
     await payload.update({ ...update, data: { inventory: 1 } })

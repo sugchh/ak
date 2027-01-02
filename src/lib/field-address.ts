@@ -18,8 +18,9 @@ export const fieldAddress = (admin: string, { list, id, path }: Place) =>
 export const HIDDEN_PRODUCTS = "/collections/products/hidden"
 
 /**
- * What narrows the list of products to those without a size of their own, or with one that is missing or 0 (CAT-8), as
- * Payload's list writes its filters into its address.
+ * What narrows the list of products to those of which something is sold without a size, or with one that is missing or 0
+ * (CAT-8), as Payload's list writes its filters into its address. collections/Products/find-by-option.ts has it ask the
+ * options too.
  */
 export const WITHOUT_SIZE = [
   ["sizes.centimetres", "exists", "false"],

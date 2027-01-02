@@ -16,12 +16,14 @@ import {
   type ComponentProps,
 } from "react"
 
+import { tellInherited } from "@/components/admin/inherited"
 import { openField } from "@/components/admin/open-field"
 import { Reasons } from "@/components/admin/reasons"
 import { TextButton } from "@/components/admin/text-button"
 import { useAnswer } from "@/components/admin/use-answer"
 import { useComeBack } from "@/components/admin/use-come-back"
-import type { Named, Told } from "@/lib/told"
+import { INHERITABLE } from "@/lib/product"
+import { toldOfOption, type Named, type ToldOfProduct } from "@/lib/told"
 import type { Place } from "@/lib/verdict"
 import { isObject } from "@/utilities/is-object"
 import { numberOf } from "@/utilities/number-of"
@@ -31,6 +33,7 @@ const isTextOrNull = (value: unknown) => value === null || isText(value)
 const isNamed = (value: unknown): value is Named =>
   isObject(value) &&
   isTextOrNull(value["of"]) &&
+  (value["row"] === undefined || isText(value["row"])) &&
   isText(value["label"]) &&
   isText(value["where"]) &&
   isText(value["says"]) &&
@@ -39,13 +42,16 @@ const isNamed = (value: unknown): value is Named =>
   typeof value["at"]["id"] === "number" &&
   isText(value["at"]["path"])
 const areNamed = (value: unknown) => Array.isArray(value) && value.every(isNamed)
-const isTold = (value: unknown): value is Told =>
+const isInherited = (value: unknown) =>
+  isObject(value) && INHERITABLE.every((path) => isTextOrNull(value[path]))
+const isTold = (value: unknown): value is ToldOfProduct =>
   isObject(value) &&
   typeof value["isShown"] === "boolean" &&
   isText(value["heading"]) &&
   isTextOrNull(value["more"]) &&
   areNamed(value["needs"]) &&
-  areNamed(value["notes"])
+  areNamed(value["notes"]) &&
+  isInherited(value["inherited"])
 
 /**
  * What the store says of a product, asked again after whatever may change it: a save of this form, a save or a deletion
@@ -69,6 +75,10 @@ function useTold(product: number | undefined) {
     about,
   })
   useComeBack(askAgain)
+  // The fields of an option's form say what its product has (CAT-71), until a question has no answer.
+  useEffect(() => {
+    if (product !== undefined && told !== undefined) tellInherited(product, told?.inherited ?? null)
+  }, [product, told])
   return { told, before, askAgain }
 }
 
@@ -78,16 +88,6 @@ function FormInDrawer({ place: { list, id } }: Readonly<{ place: Place }>) {
   const open = useEffectEvent(openDrawer)
   useEffect(() => open(), [])
   return <DocumentDrawer />
-}
-
-/** What an option's own form lists: the option's reasons. Its product's form lists the others. */
-function ofThisOption(told: Told, id: number) {
-  const isOwn = ({ at }: Named) => at.list === "variants" && at.id === id
-  // Its own form needs neither its name nor the way to itself.
-  const own = (reasons: readonly Named[]) =>
-    reasons.filter(isOwn).map((reason) => ({ ...reason, of: null, where: "" }))
-  const needs = own(told.needs)
-  return { needs, notes: own(told.notes), others: told.needs.length - needs.length }
 }
 
 /**
@@ -114,7 +114,7 @@ export function VerdictPanel() {
   )
   const { needs, notes, others } =
     listed && isOption
-      ? ofThisOption(listed, Number(id))
+      ? toldOfOption(listed, Number(id))
       : { needs: listed?.needs ?? [], notes: listed?.notes ?? [], others: 0 }
 
   return (

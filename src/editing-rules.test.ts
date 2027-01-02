@@ -169,7 +169,7 @@ describe("CAT-60: no field breaks the look", () => {
     ...["indent", "link", "experimental_table", "toolbarFixed", "toolbarInline"],
   ])
   /** Sizes of a thing, and no size on the screen. */
-  const OF_A_THING = /^(products\.parcel|media|media\.sizes\..+)\.(width|height)$/
+  const OF_A_THING = /^((products|variants)\.parcel|media|media\.sizes\..+)\.(width|height)$/
   const found = all.flatMap(fieldsOf)
 
   it("none takes a piece of code, a colour or a size in pixels", () => {
@@ -240,7 +240,6 @@ describe("CAT-62: a field that shoppers see says where it shows, and how long it
     users: "no shopper reads another's",
     variantOptions: "the shop plugin's, until ticket #16 draws the choice of an option",
     variantTypes: "the shop plugin's, until ticket #16 draws the choice of an option",
-    variants: "the shop plugin's, until ticket #16 draws the choice of an option",
   }
   const UNSEEN_FIELDS: [RegExp, string][] = [
     [/\.(slug|generateSlug)$/, "an address says by itself where it stands"],
@@ -258,6 +257,11 @@ describe("CAT-62: a field that shoppers see says where it shows, and how long it
     [
       /^products\.(gstClass|hsCode|parcel\..+|variantTypes|variants|craft|itemType)$/,
       "for the courier and the invoice, or named in its own list",
+    ],
+    [/^variants\.parcel\..+$/, "for the courier"],
+    [
+      /^variants\.(title|product|options|inventory)$/,
+      "the shop plugin's, until ticket #16 draws the choice of an option",
     ],
     [/^products\.photographs\.variantOption$/, "which option the photograph is of"],
     [/^products\.daysToMake\./, "for the day that step 9 promises, and no page has them yet"],

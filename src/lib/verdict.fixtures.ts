@@ -85,6 +85,7 @@ export const whole: Product = {
 export const withOptions = (...docs: Variant[]): Product => ({
   ...whole,
   enableVariants: true,
+  variantTypes: [{ id: 1, label: "Size", name: "size", ...at }],
   priceInINR: 0,
   sku: null,
   variants: { docs },

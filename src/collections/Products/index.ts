@@ -20,15 +20,17 @@ import { savesOnPress } from "../versions"
 import { address } from "./address"
 import { saveCount, withCountInList } from "./count"
 import { facts } from "./facts"
-import { findByOptionsSku } from "./find-by-sku"
+import { findByOption } from "./find-by-option"
 import { lists } from "./lists"
 import { mainPhotograph } from "./main-photograph"
+import { ofOption, withValuesToOpen } from "./of-option"
 import { offer } from "./offer"
 import { photographs } from "./photographs"
 import { PRICE, price, withOnePrice } from "./price"
 import { selling } from "./selling"
 import { sku } from "./sku"
-import { hasOptions, inHalf, stock, withoutOptions } from "./stock"
+import { withoutOptions } from "./sold-as-options"
+import { hasOptions, inHalf, stock } from "./stock"
 import {
   optionEndpoints,
   productEndpoints,
@@ -49,29 +51,42 @@ const withRedrawnLinks = ({ hooks }: CollectionConfig): NonNullable<CollectionCo
 })
 
 const unmoved = noMoveAmongMany("products")
-/** What a product has besides: each address that it was published at leads to it, and an option's SKU finds it. */
+/** What a product has besides: each address that it was published at leads to it, and what its options hold finds it. */
 const withProductsOwn = (
   hooks: NonNullable<CollectionConfig["hooks"]>
 ): NonNullable<CollectionConfig["hooks"]> => ({
   ...hooks,
-  beforeOperation: [...(hooks.beforeOperation ?? []), findByOptionsSku, unmoved.beforeOperation],
+  beforeOperation: [...(hooks.beforeOperation ?? []), findByOption, unmoved.beforeOperation],
   beforeChange: [...(hooks.beforeChange ?? []), unmoved.beforeChange],
   afterChange: [...(hooks.afterChange ?? []), keepAddress("products")],
 })
 
-/** The options of a product, each with a price, a count and a SKU of its own. */
+/** The options of a product, each with a price, a count and a SKU of its own, and with what differs in it (CAT-70). */
 export const VariantsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   labels: { singular: "Option", plural: "Options" },
+  admin: {
+    ...defaultCollection.admin,
+    description:
+      "The same piece in another size, or with and without something. What you leave empty takes the product's.",
+  },
   access: { ...defaultCollection.access, read: adminOrShownOption, readVersions: adminOnly },
   hooks: withRedrawnLinks(defaultCollection),
   endpoints: [...(defaultCollection.endpoints || []), ...optionEndpoints],
-  fields: [verdictOfOption, ...withOnePrice(defaultCollection.fields), sku],
+  fields: [
+    verdictOfOption,
+    ...withOnePrice(withValuesToOpen(defaultCollection.fields)),
+    sku,
+    ...ofOption,
+  ],
   versions: savesOnPress,
 })
 
-/** The values that an option is chosen by, such as Red. An option without one is kept from shoppers (CAT-7). */
-export const VariantOptionsCollection: CollectionOverride = ({ defaultCollection }) => ({
+/**
+ * What an option is chosen by: the kinds, such as Size, and the values of each, such as Small. A product's page and the
+ * check of its claims read the names of both (CAT-54), and an option without a value is kept from shoppers (CAT-7).
+ */
+export const ChoicesCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
   hooks: withRedrawnLinks(defaultCollection),
 })

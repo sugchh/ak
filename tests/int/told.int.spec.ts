@@ -2,9 +2,9 @@ import type { Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
-import type { Named, Told } from "@/lib/told"
+import type { Named, ToldOfProduct } from "@/lib/told"
 
-import { listsFor, optionOf, productCalled } from "../stack/product"
+import { kindOf, listsFor, optionOf, productCalled } from "../stack/product"
 import { call } from "./call"
 import { openStore } from "./owner"
 
@@ -33,7 +33,7 @@ const save = async (handler: typeof POST, route: string, body: object) => {
 }
 const create = (title: string, more: object = {}) =>
   save(POST, "products", productCalled(title, { ...lists, ...more }))
-const ask = async (id: number): Promise<Told> =>
+const ask = async (id: number): Promise<ToldOfProduct> =>
   (await call(GET, `products/${id}/verdict`, { token })).body
 /** A reason as the panel shows it: where it is, what it is of, its label, and what is wrong. */
 const shown = ({ where, of, label, says }: Named) => [where, of, label, says]
@@ -74,25 +74,40 @@ describe("the message of a save", () => {
   })
 
   it("is the product's own after an option of it is saved too, and names the option", async () => {
-    const colour = await save(POST, "variantTypes", { name: "colour", label: "Colour" })
-    const value = { label: "Red", value: "red", variantType: colour.doc.id }
-    const red = (await save(POST, "variantOptions", value)).doc.id
-    const product = await create("Tray in colours", {
+    const size = await kindOf(payload, "Size", "Small")
+    const product = await create("Tray in sizes", {
       enableVariants: true,
-      variantTypes: [colour.doc.id],
+      variantTypes: [size.id],
     })
     expect(product.message).toBe("Saved, but shoppers can’t see this product: “Options”: missing")
-    const option = await save(POST, "variants", optionOf(product.doc.id, [red]))
+    const option = await save(POST, "variants", optionOf(product.doc.id, size.values))
     expect(option.message).toBe("Saved. This product is on sale")
     const route = `variants/${option.doc.id}`
     expect((await save(PATCH, route, { priceInINR: 0 })).message).toBe(
-      "Saved, but shoppers can’t see this product: Option Red, “Price, ₹”: 0, which counts as missing"
+      "Saved, but shoppers can’t see this product: Option Small, “Price, ₹”: 0, which counts as missing"
     )
     expect((await save(PATCH, `${route}?draft=true`, { priceInINR: 50000 })).message).toBe(
       "Saved as a draft. Shoppers don’t see this option until you publish it"
     )
     expect((await save(PATCH, `${route}?draft=true`, { priceInINR: 1000.5 })).message).toBe(
       "Saved as a draft. Shoppers don’t see this option until you publish it. It still needs: “Price, ₹”: An amount has two decimals at most, such as 1,499.50."
+    )
+  })
+
+  // CAT-71 and CAT-12
+  it("names the option that lacks what its product hasn't either, by the labels of the option's form", async () => {
+    const size = await kindOf(payload, "Size", "Large")
+    const product = await create("Tray without a weight", {
+      ...{ enableVariants: true, variantTypes: [size.id] },
+      ...{ parcel: { grams: 0, length: 35, width: 25, height: 5 }, included: [] },
+    })
+    const option = await save(POST, "variants", optionOf(product.doc.id, size.values))
+    expect(option.message).toBe(
+      "Saved, but shoppers can’t see this product: Option Large, “What's included”: missing, and the product has none either; Option Large, “Weight in grams”: missing, and the product has none either"
+    )
+    const own = { parcel: { grams: 620 }, included: [{ quantity: 1, item: "tray" }] }
+    expect((await save(PATCH, `variants/${option.doc.id}`, own)).message).toBe(
+      "Saved. This product is on sale"
     )
   })
 
@@ -182,6 +197,22 @@ describe("the form's panel", () => {
       context,
     })
     expect(await ask(doc.id)).toMatchObject({ isShown: false, more: "It’s in the trash." })
+  })
+
+  // CAT-71: what stands in the product's own form, as its newest draft has it.
+  it("is told what the product has for an option that takes it from there", async () => {
+    const { doc } = await create("Tray to take from", { notIncluded: [] })
+    const inherited = {
+      ...{ sizes: "Length 30 cm", included: "One tray.", notIncluded: null },
+      ...{ "parcel.grams": "450 g", "parcel.length": "35 cm" },
+      ...{ "parcel.width": "25 cm", "parcel.height": "5 cm" },
+    }
+    expect((await ask(doc.id)).inherited).toEqual(inherited)
+    await save(PATCH, `products/${doc.id}?draft=true`, { parcel: { grams: 500, width: null } })
+    expect((await ask(doc.id)).inherited).toEqual({
+      ...inherited,
+      ...{ "parcel.grams": "500 g", "parcel.width": null },
+    })
   })
 
   // CAT-19, CAT-32, CAT-51 and CAT-53: a draft is saved with whatever it holds, and publishing it is refused then.

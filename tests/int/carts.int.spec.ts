@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 
 import { GET, PATCH, POST } from "@/app/(payload)/api/[...slug]/route"
 
-import { productCalled } from "../stack/product"
+import { kindOf, productCalled } from "../stack/product"
 import { call } from "./call"
 
 // What the store lets a browser do with a cart, by the requests that the shop plugin's own part for the browser
@@ -138,19 +138,11 @@ describe("a product that the store owner took away", () => {
 
   /** A product that is sold as options, and one of them. */
   async function withOption() {
-    const kind = await payload.create({
-      collection: "variantTypes",
-      data: { name: `size-${made}`, label: "Size" },
-    })
-    const choice = await payload.create({
-      collection: "variantOptions",
-      data: { label: "Large", value: `large-${made}`, variantType: kind.id },
-      context,
-    })
+    const kind = await kindOf(payload, "Size", "Large")
     const id = await product({ enableVariants: true, variantTypes: [kind.id] })
     const data = {
       product: id,
-      options: [choice.id],
+      options: kind.values,
       _status: "published" as const,
       inventory: 9,
       priceInINR: 300,

@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test"
 
 import { photograph } from "../stack/photograph.mjs"
 import { diaryOf, expect, ownSku, signIn, test, type Page } from "./fixtures"
-import { saved, word } from "./panel"
+import { kindOf, saved, word } from "./panel"
 
 // What the admin panel tells the store owner of a product: whether shoppers see it, what it still needs, and where
 // that is filled in (CAT-8 to CAT-14). tests/int/told.int.spec.ts has its words, and each case here makes its own
@@ -150,19 +150,19 @@ test("a save says whether the product is on sale, and the panel never says what 
 test("an option is named by its value, and mended in the drawer that a press opens", async ({
   page,
 }) => {
-  const name = `colour-${word()}`
-  const { id: colour } = await saved(page, "variantTypes", { name, label: "Colour" })
-  const { id, form } = await product(page, { enableVariants: true, variantTypes: [colour] })
+  const name = `size-${word()}`
+  const { id: size } = await saved(page, "variantTypes", { name, label: "Size" })
+  const { id, form } = await product(page, { enableVariants: true, variantTypes: [size] })
   const options: number[] = []
-  for (const label of ["Crimson", "Indigo"]) {
+  for (const label of ["Small", "Large"]) {
     const { id: value } = await saved(page, "variantOptions", {
       label,
       value: label,
-      variantType: colour,
+      variantType: size,
     })
     const sold = {
       inventory: 2,
-      priceInINR: label === "Crimson" ? 0 : 50000,
+      priceInINR: label === "Small" ? 0 : 50000,
       sku: await ownSku(page.request),
     }
     const data = { product: id, options: [value], ...sold, _status: "published" }
@@ -170,7 +170,7 @@ test("an option is named by its value, and mended in the drawer that a press ope
   }
   await page.goto(form)
   const panel = panelOf(page).first()
-  const reason = panel.getByRole("button", { name: /^Option Crimson, Price, ₹: 0/ })
+  const reason = panel.getByRole("button", { name: /^Option Small, Price, ₹: 0/ })
   await reason.click()
   const drawer = page.getByRole("dialog").filter({ has: page.locator("#field-priceInINR") })
   await expect.poll(() => focused(page)).toBe("field-priceInINR")
@@ -191,6 +191,82 @@ test("an option is named by its value, and mended in the drawer that a press ope
     await expect(await page.request.delete(`/api/variants/${option}`)).toBeOK()
   await page.evaluate(() => window.dispatchEvent(new Event("focus")))
   await expect(panel.getByRole("button", { name: "Options: missing" })).toBeVisible()
+})
+
+/** A whole product that is sold in a size for each of `own`, with what a case gives that option of its own. */
+async function inSizes(page: Page, ...own: object[]) {
+  const size = await kindOf(page, "Size", ...["Small", "Large"].slice(0, own.length))
+  const made = await product(page, { enableVariants: true, variantTypes: [size.id] })
+  const options: number[] = []
+  for (const [at, more] of own.entries()) {
+    const sold = { inventory: 2, priceInINR: 50000, sku: await ownSku(page.request) }
+    const held = { options: [size.values[at]], ...sold, ...more, _status: "published" }
+    options.push((await saved(page, "variants", { product: made.id, ...held })).id)
+  }
+  return { ...made, size, options }
+}
+
+// CAT-12, CAT-69 and PRD-40: a shopper chooses an option by its value of the product's kind of choice.
+test("a product whose options lost their kind of choice is hidden, and a press on each reason opens where it is mended", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const { id, form } = await inSizes(page, {})
+  const piece = await kindOf(page, "Blouse piece", "Included")
+  await saved(page, `products/${id}`, { variantTypes: [piece.id] })
+  await page.goto(form)
+  const panel = panelOf(page).first()
+  const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event("focus")))
+  await panel.getByRole("button", { name: /^Option Small, Variant options: missing/ }).click()
+  await expect.poll(() => focused(page)).toBe("field-options")
+  const drawer = page.getByRole("dialog").filter({ has: page.locator("#field-priceInINR") })
+  await page.keyboard.type("Included")
+  await page.keyboard.press("Enter")
+  await drawer.getByRole("button", { name: "Publish changes" }).click()
+  await expect(page.getByText("Saved. This product is on sale")).toBeVisible()
+  await drawer.getByRole("button", { name: "Close" }).first().click()
+  await expect(drawer).toHaveCount(0)
+  await expect(panel.getByText("This product is on sale")).toBeVisible()
+
+  // The words of a claim stand in the value, which the product's form leads to. It is named by the value that it has now.
+  await saved(page, `variantOptions/${piece.values[0]}`, { label: "Silk, included" })
+  await comeBack()
+  await panel
+    .getByRole("button", {
+      name: /^Option Silk, included, What its options differ in: says “Silk”/,
+    })
+    .click()
+  await expect.poll(() => focused(page)).toBe("field-variantTypes")
+  await page.locator("#field-title").focus()
+  await saved(page, `products/${id}`, { variantTypes: [] })
+  await comeBack()
+  await panel.getByRole("button", { name: "What its options differ in: missing" }).click()
+  await expect.poll(() => focused(page)).toBe("field-variantTypes")
+})
+
+// CAT-71
+test("an option's own form says which row a reason is about, and nothing of its product once the store doesn't", async ({
+  page,
+}) => {
+  const sizes = [
+    { measure: "length" },
+    { measure: "width", centimetres: 20 },
+    { measure: "height" },
+  ]
+  const { options } = await inSizes(page, { sizes })
+  await page.goto(`/admin/collections/variants/${options[0]}`)
+  const panel = panelOf(page).first()
+  await expect(panel.getByRole("button", { name: /^Size [13], In cm: missing/ })).toHaveCount(2)
+  const weight = page.getByText("The product’s: 450 g")
+  await expect(weight).toBeVisible()
+
+  await page.route("**/verdict", (route) => route.abort())
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+  await expect(panel.getByText("The store didn’t say what shoppers see")).toBeVisible()
+  await expect(weight).toHaveCount(0)
+  await page.unrouteAll({ behavior: "wait" })
+  await panel.getByRole("button", { name: "Ask again" }).click()
+  await expect(weight).toBeVisible()
 })
 
 // CAT-9
@@ -265,7 +341,7 @@ test("the list narrows to the products without a size of their own, or with one 
   const zero = await product(page, { sizes: [{ measure: "length", centimetres: 0 }] })
   const whole = await product(page)
   await page.goto("/admin/collections/products?sort=-createdAt")
-  await page.getByRole("link", { name: "Without a size of their own" }).click()
+  await page.getByRole("link", { name: "Sold without a size" }).click()
   await expect(page).toHaveURL(/centimetres/)
   const named = (title: string) => page.getByRole("link", { name: title, exact: true })
   await expect(named(whole.title)).toHaveCount(0)

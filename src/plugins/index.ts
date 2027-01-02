@@ -8,11 +8,7 @@ import { addressIn, isMoving } from "@/lib/folders"
 import { RUPEES } from "@/lib/money"
 import { getServerSideURL } from "@/utilities/getURL"
 import { CartsCollection } from "@/collections/Carts"
-import {
-  ProductsCollection,
-  VariantOptionsCollection,
-  VariantsCollection,
-} from "@/collections/Products"
+import { ChoicesCollection, ProductsCollection, VariantsCollection } from "@/collections/Products"
 import { adminOrPublishedStatus } from "@/access/adminOrPublishedStatus"
 import { adminOnlyFieldAccess } from "@/access/adminOnlyFieldAccess"
 import { customerOnlyFieldAccess } from "@/access/customerOnlyFieldAccess"
@@ -81,7 +77,8 @@ export const plugins: Plugin[] = [
     products: {
       productsCollectionOverride: ProductsCollection,
       variants: {
-        variantOptionsCollectionOverride: VariantOptionsCollection,
+        variantOptionsCollectionOverride: ChoicesCollection,
+        variantTypesCollectionOverride: ChoicesCollection,
         variantsCollectionOverride: VariantsCollection,
       },
     },

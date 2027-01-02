@@ -43,7 +43,7 @@ test.describe("Admins", () => {
   test("can update and view prices on variants", async ({ page }) => {
     await page.goto("/admin/collections/variants")
     const testProductWithVariantsLink = page.getByRole("link", {
-      name: "Test Product With Variants — Red",
+      name: "Test Product With Variants — Small",
       exact: true,
     })
     await testProductWithVariantsLink.click()
