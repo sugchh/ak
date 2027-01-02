@@ -30,8 +30,6 @@ beforeAll(async () => {
   lists = await listsFor(payload)
 })
 
-const remove = (kind: number) => payload.delete({ collection: "variantTypes", id: kind, context })
-
 /** A whole product that is sold in sizes, an option for each of `own`, with what that one has of its own. */
 async function basketIn(title: string, own: object[], more: object = {}) {
   const size = await kindOf(payload, "Size", ...own.map((_, at) => `Size ${at + 1}`))
